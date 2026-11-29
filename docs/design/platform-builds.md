@@ -240,8 +240,9 @@ result.
   so the compiled library now carries a versioned reference to `fmod`, which on a glibc
   2.38 build machine is `fmod@GLIBC_2.38` (measured: the same `sqlite3.c` compiled with
   3.7's flags references at most GLIBC_2.34, with 3.8's GLIBC_2.38). Built on
-  `ubuntu-latest`, that would drop Ubuntu 22.04 and Debian 12, so `pubspec.yaml` holds
-  `sqlite3` below 3.8 and `dependabot.yml` ignores 3.8 and later. Lifting that cap needs a
+  `ubuntu-latest`, that would drop Ubuntu 22.04 and Debian 12. The patch release 3.7.1
+  carries the same hook change, so `pubspec.yaml` holds `sqlite3` below 3.7.1 and
+  `dependabot.yml` ignores 3.7.1 and later. Lifting that cap needs a
   hook that stops pinning `fmod` to 2.38, or a decision to raise the floor.
   appimagetool and its type2 runtime are pinned by version **and** digest. Unpinned, the
   tool fetches the runtime from a rolling release at build time, and that runtime is
