@@ -102,11 +102,12 @@ dev_dependencies:
     sdk: flutter
 
   flutter_lints: ^6.0.0
-  # Used by tests to build an old-schema DB for migration checks. Held below 3.8,
-  # whose build hook links libm on Linux: built on glibc 2.38 or newer, the
-  # library then needs fmod@GLIBC_2.38, above the Linux bundle's glibc floor
-  # (docs/design/platform-builds.md). The cap binds the app's sqlite3 too.
-  sqlite3: ">=3.7.0 <3.8.0"
+  # Used by tests to build an old-schema DB for migration checks. Held below
+  # 3.7.1, whose build hook (like 3.8's) links libm on Linux: built on glibc
+  # 2.38 or newer, the library then needs fmod@GLIBC_2.38, above the Linux
+  # bundle's glibc floor (docs/design/platform-builds.md). The cap binds the
+  # app's sqlite3 too.
+  sqlite3: ">=3.7.0 <3.7.1"
 
   # Code generation: `dart run build_runner build --delete-conflicting-outputs`.
   build_runner: ^2.17.1
