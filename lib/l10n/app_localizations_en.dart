@@ -2624,6 +2624,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutReportIssue => 'Report a problem';
 
   @override
+  String get aboutWebsite => 'Website';
+
+  @override
+  String get aboutImprint => 'Imprint';
+
+  @override
+  String get aboutPrivacy => 'Privacy policy';
+
+  @override
   String get aboutContact => 'Contact';
 
   @override

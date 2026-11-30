@@ -4378,6 +4378,24 @@ abstract class AppLocalizations {
   /// **'Report a problem'**
   String get aboutReportIssue;
 
+  /// No description provided for @aboutWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get aboutWebsite;
+
+  /// No description provided for @aboutImprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Imprint'**
+  String get aboutImprint;
+
+  /// No description provided for @aboutPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get aboutPrivacy;
+
   /// No description provided for @aboutContact.
   ///
   /// In en, this message translates to:

@@ -134,3 +134,13 @@ request off Google. With nothing at that path the requests 404, the characters d
 boxes, and the engine gives up retrying after a handful of failures. Neither edit survives
 a rebuild, so if the docs ever promise more than a hand edit, they have to say which build
 flag does it.
+
+**The imprint and privacy policy *About* links are the serving page's, named in `<meta>`
+tags** (`pappus-imprint`, `pappus-privacy`, optionally per `lang`; `core/legal_links.dart`).
+Whoever serves the zip operates that site, so a link baked into the build would name this
+project's publisher as the operator of a stranger's instance. A define would need a
+rebuild, which a host does not do, and a check for the publisher's host would leave every
+other host with no way to link their own. The zip therefore ships without the tags and the
+rows stay hidden until a host adds them, the same hand edit as `<base href>`; the
+publisher's own deploy adds them for `pappus.calyptra-software.org`. Installed builds have
+one publisher and link its pages directly.

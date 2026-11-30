@@ -2636,6 +2636,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get aboutReportIssue => 'Problem melden';
 
   @override
+  String get aboutWebsite => 'Website';
+
+  @override
+  String get aboutImprint => 'Impressum';
+
+  @override
+  String get aboutPrivacy => 'Datenschutzerklärung';
+
+  @override
   String get aboutContact => 'Kontakt';
 
   @override
