@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/features/route_planner/domain/piste_difficulty.dart';
 import 'package:travelplanner/features/route_planner/domain/routed_path.dart';
+import 'package:travelplanner/features/route_planner/domain/route_turn.dart';
 
 LatLng _p(double i) => LatLng(47 + i / 100, 11);
 
@@ -67,6 +68,35 @@ void main() {
     ]);
 
     expect(joined.points, [_p(0), _p(1), _p(1.01), _p(2)]);
+  });
+
+  test('keeps each turn at its point of the joined line', () {
+    final first = RoutedPath(
+      points: [_p(0), _p(1), _p(2)],
+      lengthMeters: 200,
+      turns: const [RouteTurn(1, TurnKind.left)],
+    );
+    // Starts where the first ends, so that point is kept once.
+    final shared = RoutedPath(
+      points: [_p(2), _p(3), _p(4)],
+      lengthMeters: 200,
+      turns: const [RouteTurn(1, TurnKind.right)],
+    );
+    // Starts elsewhere, so its first point is a point of its own.
+    final apart = RoutedPath(
+      points: [_p(5), _p(6)],
+      lengthMeters: 100,
+      turns: const [RouteTurn(0, TurnKind.keepLeft)],
+    );
+
+    final joined = joinPaths([first, shared, apart]);
+
+    expect(joined.points, [_p(0), _p(1), _p(2), _p(3), _p(4), _p(5), _p(6)]);
+    expect(joined.turns, const [
+      RouteTurn(1, TurnKind.left),
+      RouteTurn(3, TurnKind.right),
+      RouteTurn(5, TurnKind.keepLeft),
+    ]);
   });
 
   test('no heights or duration where one path has none', () {

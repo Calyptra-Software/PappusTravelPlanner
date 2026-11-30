@@ -190,6 +190,10 @@ RoutePlan _planOf(TourLeg leg, String tourId, Map<String, Pace> paces) {
         ),
     ],
     seconds: leg.path.duration?.inSeconds,
+    turns: [
+      for (final turn in leg.path.turns)
+        (index: turn.index, kind: turn.kind.name, exit: turn.exit),
+    ],
     pace: pace == null || pace == Pace.average ? null : pace.factor,
     meters: leg.path.lengthMeters,
   );

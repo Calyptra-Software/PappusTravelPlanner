@@ -9,6 +9,7 @@ import '../../map/elevation.dart';
 import '../../map/map_features.dart';
 import '../domain/pace.dart';
 import '../domain/piste_difficulty.dart';
+import '../domain/route_turn.dart';
 import '../domain/route_profile.dart';
 import '../domain/routed_path.dart';
 import '../domain/tour.dart';
@@ -414,6 +415,14 @@ RoutedPath? _storedPath(List<Track> tracks, RoutePlan plan) {
       elevations: trackElevationsOrNull(track.elevations, points.length),
       lengthMeters: plan.meters ?? lineLength(points),
       duration: seconds == null ? null : Duration(seconds: seconds),
+      // A turn named by a point the line does not have, or by a kind this
+      // version does not know, is left out.
+      turns: [
+        for (final turn in plan.turns)
+          if (turn.index >= 0 && turn.index < points.length)
+            if (TurnKind.byName(turn.kind) case final kind?)
+              RouteTurn(turn.index, kind, exit: turn.exit),
+      ],
     );
   }
   return null;
