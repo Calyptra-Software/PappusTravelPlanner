@@ -2356,6 +2356,96 @@ class AppLocalizationsDe extends AppLocalizations {
       'Schalte auf der Karte deinen Standort ein, um zu sehen, ob du im Plan liegst.';
 
   @override
+  String get navigationTitle => 'Navigation';
+
+  @override
+  String get navigationStart => 'Navigieren';
+
+  @override
+  String get navigationWaiting => 'Warte auf deine Position …';
+
+  @override
+  String get navigationWayBack => 'Weg zurück';
+
+  @override
+  String get navigationOnWayBack => 'Auf dem Weg zurück zur Route';
+
+  @override
+  String get navigationFollow => 'Meiner Position folgen';
+
+  @override
+  String navigationRemaining(String distance) {
+    return 'noch $distance';
+  }
+
+  @override
+  String get navigationNoTurns =>
+      'Diese Route wurde ohne Abbiegehinweise gespeichert. Plane sie neu, um welche zu bekommen.';
+
+  @override
+  String get navigationStraight => 'Geradeaus';
+
+  @override
+  String get navigationLeft => 'Links abbiegen';
+
+  @override
+  String get navigationSlightLeft => 'Leicht links';
+
+  @override
+  String get navigationSharpLeft => 'Scharf links';
+
+  @override
+  String get navigationRight => 'Rechts abbiegen';
+
+  @override
+  String get navigationSlightRight => 'Leicht rechts';
+
+  @override
+  String get navigationSharpRight => 'Scharf rechts';
+
+  @override
+  String get navigationKeepLeft => 'Links halten';
+
+  @override
+  String get navigationKeepRight => 'Rechts halten';
+
+  @override
+  String get navigationUTurn => 'Wenden';
+
+  @override
+  String get navigationRoundabout => 'In den Kreisverkehr';
+
+  @override
+  String navigationRoundaboutExit(int exit) {
+    return 'Im Kreisverkehr die $exit. Ausfahrt nehmen';
+  }
+
+  @override
+  String get navigationExitLeft => 'Links ausfahren';
+
+  @override
+  String get navigationExitRight => 'Rechts ausfahren';
+
+  @override
+  String get navigationRideLift => 'Lift nehmen';
+
+  @override
+  String navigationRide(String name) {
+    return '$name nehmen';
+  }
+
+  @override
+  String get navigationDescend => 'Abfahren';
+
+  @override
+  String navigationDescendNamed(String name) {
+    return 'Abfahrt über $name';
+  }
+
+  @override
+  String get navigationArrive => 'Ziel';
+
+  @override
   String get journeyVehicleEstimated => 'Geschätzte Position des Fahrzeugs';
 
   @override

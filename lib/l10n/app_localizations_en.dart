@@ -2344,6 +2344,96 @@ class AppLocalizationsEn extends AppLocalizations {
       'Switch on your location on the map to see whether you\'re on plan.';
 
   @override
+  String get navigationTitle => 'Navigation';
+
+  @override
+  String get navigationStart => 'Navigate';
+
+  @override
+  String get navigationWaiting => 'Waiting for your position…';
+
+  @override
+  String get navigationWayBack => 'Way back';
+
+  @override
+  String get navigationOnWayBack => 'On the way back to the route';
+
+  @override
+  String get navigationFollow => 'Follow my position';
+
+  @override
+  String navigationRemaining(String distance) {
+    return '$distance to go';
+  }
+
+  @override
+  String get navigationNoTurns =>
+      'This route was saved without turns. Plan it again to get them.';
+
+  @override
+  String get navigationStraight => 'Go straight on';
+
+  @override
+  String get navigationLeft => 'Turn left';
+
+  @override
+  String get navigationSlightLeft => 'Bear left';
+
+  @override
+  String get navigationSharpLeft => 'Turn sharp left';
+
+  @override
+  String get navigationRight => 'Turn right';
+
+  @override
+  String get navigationSlightRight => 'Bear right';
+
+  @override
+  String get navigationSharpRight => 'Turn sharp right';
+
+  @override
+  String get navigationKeepLeft => 'Keep left';
+
+  @override
+  String get navigationKeepRight => 'Keep right';
+
+  @override
+  String get navigationUTurn => 'Turn around';
+
+  @override
+  String get navigationRoundabout => 'Enter the roundabout';
+
+  @override
+  String navigationRoundaboutExit(int exit) {
+    return 'Take exit $exit at the roundabout';
+  }
+
+  @override
+  String get navigationExitLeft => 'Take the exit on the left';
+
+  @override
+  String get navigationExitRight => 'Take the exit on the right';
+
+  @override
+  String get navigationRideLift => 'Take the lift';
+
+  @override
+  String navigationRide(String name) {
+    return 'Take $name';
+  }
+
+  @override
+  String get navigationDescend => 'Ski down';
+
+  @override
+  String navigationDescendNamed(String name) {
+    return 'Ski down $name';
+  }
+
+  @override
+  String get navigationArrive => 'Destination';
+
+  @override
   String get journeyVehicleEstimated => 'Estimated position of the vehicle';
 
   @override

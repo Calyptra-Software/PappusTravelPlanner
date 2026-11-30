@@ -212,6 +212,8 @@ void main() {
     );
     // Where the plan has the walker, on the line.
     expect(find.bySemanticsLabel('Where the plan has you now'), findsOneWidget);
+    // And it can be navigated.
+    expect(find.text('Navigate'), findsOneWidget);
     semantics.dispose();
   });
 }

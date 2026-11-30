@@ -3898,6 +3898,168 @@ abstract class AppLocalizations {
   /// **'Switch on your location on the map to see whether you\'re on plan.'**
   String get routeProgressNoLocation;
 
+  /// No description provided for @navigationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation'**
+  String get navigationTitle;
+
+  /// No description provided for @navigationStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigate'**
+  String get navigationStart;
+
+  /// No description provided for @navigationWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your position…'**
+  String get navigationWaiting;
+
+  /// No description provided for @navigationWayBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Way back'**
+  String get navigationWayBack;
+
+  /// No description provided for @navigationOnWayBack.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way back to the route'**
+  String get navigationOnWayBack;
+
+  /// No description provided for @navigationFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow my position'**
+  String get navigationFollow;
+
+  /// No description provided for @navigationRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} to go'**
+  String navigationRemaining(String distance);
+
+  /// No description provided for @navigationNoTurns.
+  ///
+  /// In en, this message translates to:
+  /// **'This route was saved without turns. Plan it again to get them.'**
+  String get navigationNoTurns;
+
+  /// No description provided for @navigationStraight.
+  ///
+  /// In en, this message translates to:
+  /// **'Go straight on'**
+  String get navigationStraight;
+
+  /// No description provided for @navigationLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn left'**
+  String get navigationLeft;
+
+  /// No description provided for @navigationSlightLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Bear left'**
+  String get navigationSlightLeft;
+
+  /// No description provided for @navigationSharpLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sharp left'**
+  String get navigationSharpLeft;
+
+  /// No description provided for @navigationRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn right'**
+  String get navigationRight;
+
+  /// No description provided for @navigationSlightRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Bear right'**
+  String get navigationSlightRight;
+
+  /// No description provided for @navigationSharpRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sharp right'**
+  String get navigationSharpRight;
+
+  /// No description provided for @navigationKeepLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep left'**
+  String get navigationKeepLeft;
+
+  /// No description provided for @navigationKeepRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep right'**
+  String get navigationKeepRight;
+
+  /// No description provided for @navigationUTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn around'**
+  String get navigationUTurn;
+
+  /// No description provided for @navigationRoundabout.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the roundabout'**
+  String get navigationRoundabout;
+
+  /// No description provided for @navigationRoundaboutExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Take exit {exit} at the roundabout'**
+  String navigationRoundaboutExit(int exit);
+
+  /// No description provided for @navigationExitLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the exit on the left'**
+  String get navigationExitLeft;
+
+  /// No description provided for @navigationExitRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the exit on the right'**
+  String get navigationExitRight;
+
+  /// No description provided for @navigationRideLift.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the lift'**
+  String get navigationRideLift;
+
+  /// No description provided for @navigationRide.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {name}'**
+  String navigationRide(String name);
+
+  /// No description provided for @navigationDescend.
+  ///
+  /// In en, this message translates to:
+  /// **'Ski down'**
+  String get navigationDescend;
+
+  /// No description provided for @navigationDescendNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Ski down {name}'**
+  String navigationDescendNamed(String name);
+
+  /// No description provided for @navigationArrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination'**
+  String get navigationArrive;
+
   /// Accessibility label of the vehicle icon placed on a journey's line and map, estimated from its timetable and last known delays.
   ///
   /// In en, this message translates to:
