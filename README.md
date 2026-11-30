@@ -41,6 +41,10 @@ website is [calyptra-software.org/pappus](https://calyptra-software.org/pappus/)
   <a href="https://github.com/Calyptra-Software/PappusTravelPlanner/releases/latest"><img src="docs/badges/get-it-on-github.png" alt="Get it on GitHub" height="80"></a>
 </p>
 
+To try it without installing anything, open
+[pappus.calyptra-software.org](https://pappus.calyptra-software.org/) in a browser. The
+trips stay in that browser; *Export database…* in the settings takes them to another device.
+
 On Android, the simplest way is [F-Droid](https://f-droid.org/packages/dev.calyptra.pappus/),
 which keeps the app up to date. Every release on the
 [Releases page](https://github.com/Calyptra-Software/PappusTravelPlanner/releases) has builds
