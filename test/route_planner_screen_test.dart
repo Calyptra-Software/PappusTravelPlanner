@@ -998,6 +998,37 @@ void main() {
     });
   });
 
+  testWidgets('an entry with no point yet opens where its trip is', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      editing: entryAsSavedTour(
+        itemId: 1,
+        groupId: null,
+        tourId: 't',
+        mode: const RoutedMode(RouteProfile.foot),
+        fromName: 'Hut',
+        toName: 'Summit',
+      ),
+    );
+
+    final camera = MapCamera.of(
+      tester.element(
+        find
+            .descendant(
+              of: find.byType(FlutterMap),
+              matching: find.byType(TileLayer),
+            )
+            .first,
+      ),
+    );
+    // The trip's points, not the whole world.
+    expect(camera.zoom, greaterThan(8));
+    expect(camera.visibleBounds.contains(const LatLng(47.45, 11.1)), isTrue);
+    expect(find.text('Tap the map where Hut is.'), findsOneWidget);
+  });
+
   group('opened on a saved tour', () {
     const start = LatLng(47.4, 11.0);
     const end = LatLng(47.5, 11.2);

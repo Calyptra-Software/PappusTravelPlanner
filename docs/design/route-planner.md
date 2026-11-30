@@ -369,7 +369,8 @@ answered (*Ski runs*).
   as a walk); a timetabled one is the connection search's. The form is saved first, so a
   note typed a moment ago stays with the entry the route keeps, and the planner starts from
   the entry as edited; a field the form refuses stops it there. The form closes once the
-  route is saved, as after a search.
+  route is saved, as after a search. With no point of its own yet, the map opens on the
+  trip's positions, as the door under a day does, not on the whole world.
 
 ## The screen
 

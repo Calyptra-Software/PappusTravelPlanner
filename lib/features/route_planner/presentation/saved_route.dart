@@ -9,6 +9,7 @@ import '../../../data/database/app_database.dart';
 import '../../../data/database/route_plan.dart';
 import '../../../data/repositories/trip_repository.dart';
 import '../../../data/database/tables.dart';
+import '../../map/map_features.dart' show itemPositions;
 import '../application/tour_planner_controller.dart';
 import '../data/saved_tour.dart';
 import '../domain/route_profile.dart';
@@ -109,13 +110,17 @@ Future<bool> planRouteForEntry(
   int? startMinutes,
 }) async {
   final navigator = Navigator.of(context);
-  final trip = await ref.read(repositoryProvider).findTrip(item.tripId);
+  final repository = ref.read(repositoryProvider);
+  final trip = await repository.findTrip(item.tripId);
+  // Where the trip is, for a map opened on an entry with no position yet.
+  final nearby = itemPositions(await repository.itemsFor(item.tripId));
   if (trip == null || !navigator.mounted) return false;
   return planRoute(
     navigator.context,
     tripId: item.tripId,
     day: item.date,
     color: Color(trip.colorValue),
+    nearby: nearby,
     editing: entryAsSavedTour(
       itemId: item.id,
       groupId: item.groupId,
