@@ -5,6 +5,10 @@ exact commits.
 
 ## Unreleased
 
+- **Website, imprint and privacy policy.** *About* in the settings links the app's website,
+  imprint and privacy policy, and the contact address is now info@calyptra-software.org. A
+  self-hosted web app links its host's imprint and privacy policy instead, if the host names
+  them.
 - **Where the plan has you on a route.** *Show journey* on a planned route marks where the
   plan expects you, slower uphill as its times were reckoned, and with your location on says
   whether you are ahead of the plan or behind and when you will arrive. A route of one leg

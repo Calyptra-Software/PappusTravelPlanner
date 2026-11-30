@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:travelplanner/core/app_info.dart';
+import 'package:travelplanner/core/legal_links.dart';
 import 'package:travelplanner/core/providers.dart';
 import 'package:travelplanner/features/settings/presentation/about_settings.dart';
 import 'package:travelplanner/l10n/app_localizations.dart';
@@ -21,6 +22,7 @@ void main() {
     WidgetTester tester, {
     String version = '9.8.7+42',
     bool isCi = false,
+    Locale locale = const Locale('en'),
   }) {
     return tester.pumpWidget(
       ProviderScope(
@@ -36,7 +38,12 @@ void main() {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const Scaffold(body: AboutSettings()),
+          locale: locale,
+          // Scrollable as in the settings screen: the rows outgrow the test's
+          // 600-pixel surface.
+          home: const Scaffold(
+            body: SingleChildScrollView(child: AboutSettings()),
+          ),
         ),
       ),
     );
@@ -67,6 +74,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(kAppContact), findsOneWidget);
+  });
+
+  testWidgets('links the website, imprint and privacy policy', (tester) async {
+    await pumpAbout(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text(appWebsiteUrl('en')), findsOneWidget);
+    expect(find.text(calyptraLegalLinks('en').imprint!), findsOneWidget);
+    expect(find.text(calyptraLegalLinks('en').privacy!), findsOneWidget);
+  });
+
+  testWidgets('links the German pages in German', (tester) async {
+    await pumpAbout(tester, locale: const Locale('de'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Impressum'), findsOneWidget);
+    expect(
+      find.text('https://calyptra-software.org/de/imprint/'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('https://calyptra-software.org/de/privacy/'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('tapping the version copies it', (tester) async {
@@ -100,6 +131,7 @@ void main() {
     await pumpAbout(tester);
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Open-source licenses'));
     await tester.tap(find.text('Open-source licenses'));
     // Not pumpAndSettle: the page spins a progress indicator while it collects
     // the licenses, so it never settles.

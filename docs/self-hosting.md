@@ -49,6 +49,20 @@ HTTPS (see below).
   in the browser deletes the trips. Visitors keep their trips across either with *Export
   database…* and *Import database…* in the settings.
 
+## Imprint and privacy policy
+
+*About* in the app's settings links an imprint and a privacy policy only if `index.html`
+names them, in its `<head>`:
+
+```html
+<meta name="pappus-imprint" content="https://example.org/imprint/">
+<meta name="pappus-privacy" content="https://example.org/privacy/">
+```
+
+A tag with a `lang` attribute, such as `lang="de"`, applies to the app in that language, and
+one without applies to every other. Without the tags, both links are hidden. Like
+`<base href>`, they have to be added again to each release's `index.html`.
+
 ## What you take on
 
 - **The routing service's [usage policy](https://transitous.org/api/).** Connection

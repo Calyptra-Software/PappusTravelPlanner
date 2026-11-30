@@ -20,7 +20,8 @@ and heights, and the map, whose background tiles are fetched while you look at t
 
 You can plan all kinds of trips: an afternoon out, the daily commute, and two weeks abroad
 are planned the same way, and differ only in their dates. The primary target is
-**Android**, but the same code base runs on Web, Linux, Windows, macOS, and iOS.
+**Android**, but the same code base runs on Web, Linux, Windows, macOS, and iOS. The app's
+website is [calyptra-software.org/pappus](https://calyptra-software.org/pappus/).
 
 ## Screenshots
 

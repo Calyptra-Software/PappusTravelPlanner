@@ -2576,6 +2576,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutReportIssue => '反馈问题';
 
   @override
+  String get aboutWebsite => 'Website';
+
+  @override
+  String get aboutImprint => 'Imprint';
+
+  @override
+  String get aboutPrivacy => 'Privacy policy';
+
+  @override
   String get aboutContact => '联系我们';
 
   @override

@@ -22,7 +22,7 @@ const String kAppName = 'PappusTravelPlanner';
 /// How to reach the maintainer, for anything that is not about this client's
 /// traffic — the traffic itself is answered by [kAppRepositoryUrl], see
 /// [buildUserAgent].
-const String kAppContact = 'calyptra-software@proton.me';
+const String kAppContact = 'info@calyptra-software.org';
 
 /// Where this app's own source lives.
 ///
@@ -31,6 +31,22 @@ const String kAppContact = 'calyptra-software@proton.me';
 /// and not only in the README.
 const String kAppRepositoryUrl =
     'https://github.com/Calyptra-Software/PappusTravelPlanner';
+
+/// The site the app is published on, which also carries the operator's
+/// imprint and privacy policy ([calyptraLegalLinks]).
+const String kCalyptraSiteUrl = 'https://calyptra-software.org';
+
+/// A page of [kCalyptraSiteUrl] in the language the app is shown in: German
+/// under `/de/`, every other language in English at the root, since the site
+/// has no third language.
+String calyptraSitePage(String page, String languageCode) =>
+    languageCode == 'de'
+    ? '$kCalyptraSiteUrl/de/$page/'
+    : '$kCalyptraSiteUrl/$page/';
+
+/// The app's page on that site, in [languageCode] where the site has it.
+String appWebsiteUrl(String languageCode) =>
+    calyptraSitePage('pappus', languageCode);
 
 /// Where a user reports something that went wrong. The same repository, one
 /// level in — kept beside it so the two cannot drift apart.

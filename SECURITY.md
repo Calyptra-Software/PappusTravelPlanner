@@ -7,7 +7,7 @@ before there is a fix. Two private routes:
 
 - **GitHub** — the *Report a vulnerability* button on this repository's
   *Advisories* page, under the security tab.
-- **E-mail** — calyptra-software@proton.me.
+- **E-mail** — info@calyptra-software.org.
 
 Either is fine; the first keeps the discussion attached to the repository. Say
 what you did, what happened, and what you expected instead — a crafted file, a
