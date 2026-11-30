@@ -28,6 +28,10 @@ import 'package:travelplanner/l10n/app_localizations.dart';
 
 import 'currency_fixture.dart';
 import 'support/attachment_overrides.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:travelplanner/features/route_planner/presentation/route_planner_screen.dart'
+    show RoutePlannerScreen;
+import 'support/terrain_overrides.dart';
 
 /// Covers what an edit must *not* touch. Saving the sheet replaces the whole
 /// row, so every column the form does not show has to be written back — the
@@ -102,8 +106,10 @@ void main() {
   Widget wrap(
     Widget sheet, {
     List<ItineraryItem> items = const [],
+    List<Override> extra = const [],
   }) => ProviderScope(
     overrides: [
+      ...extra,
       ...currencyOverrides,
       repositoryProvider.overrideWithValue(repo),
       ...attachmentTestOverrides,
@@ -322,6 +328,41 @@ void main() {
       await open(tester, await leg(mode: 1, routePlan: plan));
 
       expect(find.text('Plan route'), findsNothing);
+    });
+
+    testWidgets('opens the planner on the entry, asking for its ends', (
+      tester,
+    ) async {
+      final typed = await leg(mode: 1);
+      await tester.pumpWidget(
+        wrap(
+          ItemFormSheet(tripId: 1, kind: ItemKind.transport, existing: typed),
+          items: [typed],
+          extra: [
+            appVersionProvider.overrideWithValue('0.0.0-test'),
+            noTerrainHeights,
+            noRememberedPaces,
+          ],
+        ),
+      );
+      await tester.pump();
+
+      // The trip is read off the database on the real event loop.
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Plan route'));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pumpAndSettle();
+
+      // Its ends have no position: the map asks for them by their names.
+      expect(find.byType(RoutePlannerScreen), findsOneWidget);
+      expect(find.text('Tap the map where Hut is.'), findsOneWidget);
+
+      // Closed without saving, the form is still there.
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(RoutePlannerScreen), findsNothing);
+      expect(find.text('Plan route'), findsOneWidget);
     });
 
     testWidgets('nor a new leg, which has no entry to keep yet', (
