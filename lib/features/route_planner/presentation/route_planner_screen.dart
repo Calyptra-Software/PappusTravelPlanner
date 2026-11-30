@@ -168,13 +168,15 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
   /// The tour this screen plans: its own, so two planners never share one.
   late final _planner = tourPlannerProvider(widget.editing);
 
-  /// What the map opens on: a saved tour's own points, else the trip's.
-  late final List<LatLng> _opensOn = widget.editing == null
-      ? widget.nearby
-      : [
-          for (final waypoint in widget.editing!.tour.waypoints)
-            waypoint.position,
-        ];
+  /// What the map opens on: a saved tour's own points, else the trip's. An
+  /// entry given its route may have no point yet, and then opens where its
+  /// trip is rather than on the whole world.
+  late final List<LatLng> _opensOn = switch (widget.editing?.tour.waypoints) {
+    final waypoints? when waypoints.isNotEmpty => [
+      for (final waypoint in waypoints) waypoint.position,
+    ],
+    _ => widget.nearby,
+  };
 
   bool _saving = false;
 

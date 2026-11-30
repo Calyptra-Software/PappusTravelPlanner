@@ -346,17 +346,34 @@ void main() {
         ),
       );
       await tester.pump();
+      // Typed a moment ago, and not saved by hand.
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Notes (optional)'),
+        'Bring water',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'From'),
+        'Upper hut',
+      );
 
-      // The trip is read off the database on the real event loop.
+      await tester.ensureVisible(find.text('Plan route'));
+      await tester.pumpAndSettle();
+      // The entry and the trip are read off the database on the real event
+      // loop.
       await tester.runAsync(() async {
         await tester.tap(find.text('Plan route'));
         await Future<void>.delayed(const Duration(milliseconds: 100));
       });
       await tester.pumpAndSettle();
 
-      // Its ends have no position: the map asks for them by their names.
+      // Its ends have no position: the map asks for them by their names, as
+      // the form had them.
       expect(find.byType(RoutePlannerScreen), findsOneWidget);
-      expect(find.text('Tap the map where Hut is.'), findsOneWidget);
+      expect(find.text('Tap the map where Upper hut is.'), findsOneWidget);
+      // What the form held was saved first, so the route keeps it.
+      final row = (await tester.runAsync(() => reread(typed.id)))!;
+      expect(row.notes, 'Bring water');
+      expect(row.fromLocation, 'Upper hut');
 
       // Closed without saving, the form is still there.
       await tester.tap(find.byType(CloseButton));
