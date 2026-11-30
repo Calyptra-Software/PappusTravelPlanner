@@ -16,6 +16,8 @@ import '../../map/map_features.dart';
 import '../../map/widgets/item_color_field.dart';
 import '../../map/widgets/track_field.dart';
 import '../../map/presentation/map_picker_screen.dart';
+import '../../route_planner/domain/tour.dart';
+import '../../route_planner/presentation/saved_route.dart';
 import '../../trips/planned_journey.dart';
 import '../../trips/widgets/routine_day_field.dart';
 import '../../costs/application/cost_providers.dart';
@@ -386,6 +388,47 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
     if (done && mounted) navigator.pop();
   }
 
+  /// How the route planner would route this entry, when it offers to: an
+  /// entry already saved, typed in by hand rather than planned, of a way of
+  /// travel the planner knows ([plannerModeForEntry]). A mode the user made
+  /// is walked, as no mode is.
+  SectionMode? _routeModeAmong(List<TransportModeRow> modes) {
+    final existing = widget.existing;
+    if (!_isEditing || !_isTransport || isPlannedLeg(existing!)) return null;
+    final key = modes.where((m) => m.id == _mode).firstOrNull?.builtinKey;
+    return plannerModeForEntry(
+      key == null ? null : TransportMode.values.asNameMap()[key],
+    );
+  }
+
+  /// Gives this entry its route in the planner, from what the form holds now,
+  /// and closes the form once the route is saved: the entry it shows has been
+  /// rewritten, as after a connection was searched for it.
+  Future<void> _planRoute() async {
+    final mode = _routeModeAmong(
+      ref.read(transportModesProvider).value ?? const [],
+    );
+    if (mode == null) return;
+    final navigator = Navigator.of(context);
+    String? named(TextEditingController c) {
+      final text = c.text.trim();
+      return text.isEmpty ? null : text;
+    }
+
+    final saved = await planRouteForEntry(
+      context,
+      ref,
+      item: widget.existing!,
+      mode: mode,
+      fromName: named(_fromController),
+      from: _fromPosition?.toLatLng(),
+      toName: named(_toController),
+      to: _toPosition?.toLatLng(),
+      startMinutes: _times[_TimeSlot.plannedStart],
+    );
+    if (saved && mounted) navigator.pop();
+  }
+
   /// Re-reads this entry's coordinates after an import wrote them.
   ///
   /// The import has to write straight to the row — it places the *other*
@@ -705,6 +748,9 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final localeName = Localizations.localeOf(context).languageCode;
+    final routeMode = _routeModeAmong(
+      ref.watch(transportModesProvider).value ?? const [],
+    );
     final String heading;
     if (_isTransport) {
       heading = _isEditing ? l10n.editTransport : l10n.addTransport;
@@ -730,12 +776,26 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(heading, style: theme.textTheme.titleLarge),
-                if (_isTransport && (!_isEditing || _canReplaceLeg)) ...[
+                if (_isTransport &&
+                    (!_isEditing || _canReplaceLeg || routeMode != null)) ...[
                   const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.travel_explore),
-                    label: Text(l10n.connectionSearchOnline),
-                    onPressed: _searchOnline,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (!_isEditing || _canReplaceLeg)
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.travel_explore),
+                          label: Text(l10n.connectionSearchOnline),
+                          onPressed: _searchOnline,
+                        ),
+                      if (routeMode != null)
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.route),
+                          label: Text(l10n.routePlanTitle),
+                          onPressed: _planRoute,
+                        ),
+                    ],
                   ),
                 ],
                 const SizedBox(height: 16),

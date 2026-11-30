@@ -974,6 +974,7 @@
   "routePlanTitle": "Route planen",
   "routePlanHintStart": "Tippe auf die Karte, um den Start zu setzen.",
   "routePlanHintNext": "Tippe auf die Karte, um den nächsten Punkt zu setzen.",
+  "routePlanHintEnd": "Tippe in der Karte auf {name}.",
   "routePlanStraightHint": "Wird als gerade Linie zwischen deinen Punkten gezeichnet.",
   "routePlanRouting": "Route wird berechnet …",
   "routePlanStartTime": "Startzeit",

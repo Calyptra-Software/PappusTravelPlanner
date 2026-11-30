@@ -1596,6 +1596,13 @@
   "routePlanTitle": "Plan route",
   "routePlanHintStart": "Tap the map to set the start.",
   "routePlanHintNext": "Tap the map to set the next point.",
+  "routePlanHintEnd": "Tap the map where {name} is.",
+  "@routePlanHintEnd": {
+    "description": "Asks for an end of an entry being given its route, by the name the entry has for it.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
   "routePlanStraightHint": "Drawn as a straight line between your points.",
   "routePlanRouting": "Finding the route…",
   "routePlanStartTime": "Start time",

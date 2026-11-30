@@ -30,9 +30,30 @@ class TourPlannerState {
     this.loading = const {},
     this.failures = const {},
     this.paces = const {},
+    this.adoptedEnds,
   });
 
   final Tour tour;
+
+  /// The names of the ends of an entry being given its route
+  /// ([SavedTour.adoptedEnds]); null otherwise.
+  final ({String? from, String? to})? adoptedEnds;
+
+  /// The key the next point set takes while it is one of an adopted entry's
+  /// ends: 0 or 1, the first not yet on the tour. Null once both are, and
+  /// for a tour that adopted no entry.
+  int? get nextAdoptedKey {
+    if (adoptedEnds == null || tour.waypoints.length >= 2) return null;
+    final used = {for (final waypoint in tour.waypoints) waypoint.key};
+    return [0, 1].where((key) => !used.contains(key)).firstOrNull;
+  }
+
+  /// The name of the end the next point set stands for, if it has one.
+  String? get nextAdoptedName => switch (nextAdoptedKey) {
+    0 => adoptedEnds?.from,
+    1 => adoptedEnds?.to,
+    _ => null,
+  };
 
   /// The pace each way of travel is timed at, by `paceKeyOf`; [Pace.average]
   /// where none is set. One per way of travel for the whole tour.
@@ -189,6 +210,7 @@ class TourPlannerState {
     Map<String, RouteEngineFailure>? failures,
     Map<String, Pace>? paces,
   }) => TourPlannerState(
+    adoptedEnds: adoptedEnds,
     tour: tour ?? this.tour,
     mode: mode ?? this.mode,
     paths: paths ?? this.paths,
@@ -224,9 +246,13 @@ class TourPlannerController extends Notifier<TourPlannerState> {
     return TourPlannerState(
       tour: saved.tour,
       // The next section goes on as the tour ended.
-      mode: saved.tour.modes.lastOrNull ?? const RoutedMode(RouteProfile.foot),
+      mode:
+          saved.tour.modes.lastOrNull ??
+          saved.nextMode ??
+          const RoutedMode(RouteProfile.foot),
       paths: saved.paths,
       paces: paces,
+      adoptedEnds: saved.adoptedEnds,
     );
   }
 
@@ -242,9 +268,18 @@ class TourPlannerController extends Notifier<TourPlannerState> {
     unawaited(ref.read(rememberedPacesProvider.notifier).remember(key, pace));
   }
 
-  /// Adds a waypoint at the end, reached by the selected mode.
-  void addWaypoint(LatLng position) =>
-      _setTour(state.tour.extendedBy(TourWaypoint(position), state.mode));
+  /// Adds a waypoint at the end, reached by the selected mode. While it is one
+  /// of an adopted entry's ends it takes that end's key and name.
+  void addWaypoint(LatLng position) => _setTour(
+    state.tour.extendedBy(
+      TourWaypoint(
+        position,
+        key: state.nextAdoptedKey,
+        name: state.nextAdoptedName,
+      ),
+      state.mode,
+    ),
+  );
 
   void updateWaypoint(int index, TourWaypoint waypoint) =>
       _setTour(state.tour.withWaypoint(index, waypoint));
@@ -462,7 +497,7 @@ class TourPlannerController extends Notifier<TourPlannerState> {
       tripId: tripId,
       date: date,
       resolveMode: builtinModeResolver(await repository.transportModes()),
-      tourId: saved?.tourId ?? _newTourId(),
+      tourId: saved?.tourId ?? newTourId(),
       startMinutes: startMinutes,
       pisteColor: pisteColor,
       paces: state.paces,
@@ -510,7 +545,7 @@ class TourPlannerController extends Notifier<TourPlannerState> {
 
   /// A mark no other tour of the trip carries: the moment it was saved, which
   /// is all it has to be told apart by.
-  static String _newTourId() =>
+  static String newTourId() =>
       DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 }
 

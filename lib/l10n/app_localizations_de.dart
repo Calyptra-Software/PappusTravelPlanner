@@ -2865,6 +2865,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Tippe auf die Karte, um den nächsten Punkt zu setzen.';
 
   @override
+  String routePlanHintEnd(String name) {
+    return 'Tippe in der Karte auf $name.';
+  }
+
+  @override
   String get routePlanStraightHint =>
       'Wird als gerade Linie zwischen deinen Punkten gezeichnet.';
 
