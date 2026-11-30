@@ -355,6 +355,19 @@ answered (*Ski runs*).
   entry's form untouched.
 - **The reversed routine turns the plan round with the line** (`reversedRoutePlan`), so
   the way back can be opened too.
+- **An entry typed in by hand is given its route as a route edited again**
+  (`planRouteForEntry`, *Plan route* in the entry's form). `entryAsSavedTour` makes the
+  entry a saved tour of one leg keyed 0 to 1 (`legItems`), so saving keeps its row by the
+  rule above: its notes, costs, files and actual times stay, a route grown into several
+  legs keeps the row for the first and puts the rest in a group with it. Its ends are the
+  tour's first waypoints where they have a position, the end alone not, since it would be
+  a start; an end without one is set on the map, the hint asking for it by the entry's name
+  for it (`nextAdoptedName`), and the points set first take keys 0 and 1 and those names.
+  The name is never looked up, by the rule that a position is pointed at. The form offers
+  it for an entry saved and not planned, of a way of travel the planner routes
+  (`plannerModeForEntry`: on foot, by bike, car or ski, and no mode or a mode of the user's
+  as a walk); a timetabled one is the connection search's. The form's values are the
+  planner's start, and the form closes once the route is saved, as after a search.
 
 ## The screen
 

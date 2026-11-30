@@ -2795,6 +2795,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get routePlanHintNext => 'Tap the map to set the next point.';
 
   @override
+  String routePlanHintEnd(String name) {
+    return 'Tap the map where $name is.';
+  }
+
+  @override
   String get routePlanStraightHint =>
       'Drawn as a straight line between your points.';
 

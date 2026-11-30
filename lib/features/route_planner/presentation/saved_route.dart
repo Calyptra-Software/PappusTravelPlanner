@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers.dart';
@@ -7,7 +8,11 @@ import '../../../l10n/app_localizations.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/route_plan.dart';
 import '../../../data/repositories/trip_repository.dart';
+import '../../../data/database/tables.dart';
+import '../application/tour_planner_controller.dart';
 import '../data/saved_tour.dart';
+import '../domain/route_profile.dart';
+import '../domain/tour.dart';
 import 'route_planner_screen.dart';
 
 /// Whether [item] is a leg the route planner made, and so opens its route in
@@ -72,4 +77,55 @@ Future<({SavedTour tour, Color color})?> loadSavedRoute(
   final trip = await repository.findTrip(item.tripId);
   if (tour == null || trip == null) return null;
   return (tour: tour, color: Color(trip.colorValue));
+}
+
+/// How the planner routes an entry typed in by hand that has the built-in
+/// mode [mode] (null for none), or null when it does not: a train, a bus or a
+/// flight runs to a timetable, which the connection search asks, and a lift
+/// is the ski router's to find within a ski day.
+SectionMode? plannerModeForEntry(TransportMode? mode) => switch (mode) {
+  null || TransportMode.walk => const RoutedMode(RouteProfile.foot),
+  TransportMode.bike => const RoutedMode(RouteProfile.bike),
+  TransportMode.car => const RoutedMode(RouteProfile.car),
+  TransportMode.ski => const SkiMode(),
+  _ => null,
+};
+
+/// Opens the planner to give the entry [item], typed in by hand, its route,
+/// from what its form holds now: its ends (with positions where set), its
+/// start time and its way of travel [mode]. Saving keeps the entry, its notes,
+/// costs, files and actual times, as saving a route edited again does; a route
+/// that grows into several legs puts them in a group with it. Answers whether
+/// it was saved.
+Future<bool> planRouteForEntry(
+  BuildContext context,
+  WidgetRef ref, {
+  required ItineraryItem item,
+  required SectionMode mode,
+  String? fromName,
+  LatLng? from,
+  String? toName,
+  LatLng? to,
+  int? startMinutes,
+}) async {
+  final navigator = Navigator.of(context);
+  final trip = await ref.read(repositoryProvider).findTrip(item.tripId);
+  if (trip == null || !navigator.mounted) return false;
+  return planRoute(
+    navigator.context,
+    tripId: item.tripId,
+    day: item.date,
+    color: Color(trip.colorValue),
+    editing: entryAsSavedTour(
+      itemId: item.id,
+      groupId: item.groupId,
+      tourId: TourPlannerController.newTourId(),
+      mode: mode,
+      from: from,
+      fromName: fromName,
+      to: to,
+      toName: toName,
+      startMinutes: startMinutes,
+    ),
+  );
 }

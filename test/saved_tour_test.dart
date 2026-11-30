@@ -25,6 +25,8 @@ import 'package:travelplanner/features/route_planner/domain/terrain.dart'
     show densify;
 import 'package:travelplanner/features/route_planner/domain/tour.dart';
 import 'package:travelplanner/features/route_planner/tour_entries.dart';
+import 'package:travelplanner/features/route_planner/presentation/saved_route.dart'
+    show plannerModeForEntry;
 import 'support/terrain_overrides.dart';
 
 const _car = RoutedMode(RouteProfile.car);
@@ -876,6 +878,201 @@ void main() {
       expect(again.startMinutes, 420);
       expect(again.tour.modes, _tour.modes);
     });
+  });
+
+  test('an entry is routed the way it is traveled, if the planner can', () {
+    expect(plannerModeForEntry(null), _foot);
+    expect(plannerModeForEntry(TransportMode.walk), _foot);
+    expect(
+      plannerModeForEntry(TransportMode.bike),
+      const RoutedMode(RouteProfile.bike),
+    );
+    expect(plannerModeForEntry(TransportMode.car), _car);
+    expect(plannerModeForEntry(TransportMode.ski), isA<SkiMode>());
+    for (final timetabled in [
+      TransportMode.train,
+      TransportMode.bus,
+      TransportMode.flight,
+      TransportMode.gondola,
+    ]) {
+      expect(plannerModeForEntry(timetabled), isNull, reason: '$timetabled');
+    }
+  });
+
+  test('an entry starts its tour from the ends it has a position for', () {
+    SavedTour of({LatLng? from, LatLng? to}) => entryAsSavedTour(
+      itemId: 9,
+      groupId: null,
+      tourId: 't',
+      mode: _foot,
+      from: from,
+      fromName: 'A',
+      to: to,
+      toName: 'B',
+    );
+
+    final both = of(from: _carPark, to: _summit).tour;
+    expect(
+      [for (final w in both.waypoints) (w.key, w.name)],
+      [(0, 'A'), (1, 'B')],
+    );
+    expect(both.modes, [_foot]);
+    // The end alone would be a start, so it waits to be set.
+    expect(of(to: _summit).tour.waypoints, isEmpty);
+    expect(of(from: _carPark).tour.waypoints.single.key, 0);
+    expect(of().legItems, {(0, 1): 9});
+  });
+
+  group('an entry typed in by hand, given its route', () {
+    late _CountingEngine engine;
+    late ProviderContainer container;
+
+    /// A walk typed into the day: names, a note and a toll, and the ends'
+    /// positions where [placed].
+    Future<int> typeWalk({bool placed = true}) async {
+      final id = await db.itineraryDao.addItem(
+        ItineraryItemsCompanion.insert(
+          tripId: tripId,
+          date: _day,
+          kind: ItemKind.transport,
+          fromLocation: const Value('Car park'),
+          toLocation: const Value('Summit'),
+          notes: const Value('Bring water'),
+          startMinutes: const Value(9 * 60),
+          fromLat: Value(placed ? _carPark.latitude : null),
+          fromLon: Value(placed ? _carPark.longitude : null),
+          toLat: Value(placed ? _summit.latitude : null),
+          toLon: Value(placed ? _summit.longitude : null),
+        ),
+      );
+      await db
+          .into(db.costs)
+          .insert(
+            CostsCompanion.insert(
+              itemId: Value(id),
+              amountMinor: 500,
+              currency: (await db.select(db.currencies).get()).first.id,
+              reason: 'Parking',
+            ),
+          );
+      return id;
+    }
+
+    TourPlannerController openOn(SavedTour saved) {
+      engine = _CountingEngine();
+      container = ProviderContainer(
+        overrides: [
+          routeEngineProvider.overrideWithValue(engine),
+          noTerrainHeights,
+          noRememberedPaces,
+          databaseProvider.overrideWithValue(db),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(tourPlannerProvider(saved), (_, _) {});
+      return container.read(tourPlannerProvider(saved).notifier);
+    }
+
+    SavedTour entryTour(int id, {bool placed = true}) => entryAsSavedTour(
+      itemId: id,
+      groupId: null,
+      tourId: 'typed',
+      mode: _foot,
+      from: placed ? _carPark : null,
+      fromName: 'Car park',
+      to: placed ? _summit : null,
+      toName: 'Summit',
+      startMinutes: 9 * 60,
+    );
+
+    test(
+      'keeps the entry, its note and its cost, and gives it the line',
+      () async {
+        final id = await typeWalk();
+        final saved = entryTour(id);
+        final planner = openOn(saved);
+        await Future<void>.delayed(Duration.zero);
+        // Its ends are known, so the way between them is asked for at once.
+        expect(engine.asked.single.$1, [_carPark, _summit]);
+
+        final ids = await planner.save(
+          tripId: tripId,
+          date: _day,
+          startMinutes: 9 * 60,
+        );
+
+        expect(ids, [id]);
+        final row = (await items()).single;
+        expect(row.notes, 'Bring water');
+        expect((row.fromLocation, row.toLocation), ('Car park', 'Summit'));
+        expect(decodeRoutePlan(row.routePlan)!.isLeg, isTrue);
+        // Timed from its start by the route.
+        expect(row.startMinutes, 9 * 60);
+        expect(row.endMinutes, greaterThan(9 * 60));
+        expect(await db.select(db.costs).get(), hasLength(1));
+        expect((await db.select(db.costs).getSingle()).itemId, id);
+        expect(
+          (await db.select(db.tracks).get()).single.source,
+          TrackSource.routed,
+        );
+      },
+    );
+
+    test('without positions, the first points set are its ends', () async {
+      final id = await typeWalk(placed: false);
+      final saved = entryTour(id, placed: false);
+      final planner = openOn(saved);
+      final state = container.read(tourPlannerProvider(saved));
+      expect(state.tour.waypoints, isEmpty);
+      expect(state.nextAdoptedName, 'Car park');
+
+      planner.addWaypoint(_carPark);
+      expect(
+        container.read(tourPlannerProvider(saved)).nextAdoptedName,
+        'Summit',
+      );
+      planner.addWaypoint(_summit);
+      await Future<void>.delayed(Duration.zero);
+      final waypoints = container
+          .read(tourPlannerProvider(saved))
+          .tour
+          .waypoints;
+      expect(
+        [for (final w in waypoints) (w.key, w.name)],
+        [(0, 'Car park'), (1, 'Summit')],
+      );
+      expect(
+        container.read(tourPlannerProvider(saved)).nextAdoptedName,
+        isNull,
+      );
+
+      final ids = await planner.save(tripId: tripId, date: _day);
+
+      expect(ids, [id]);
+      expect((await items()).single.notes, 'Bring water');
+    });
+
+    test(
+      'grown into several legs, the first keeps it and a group holds all',
+      () async {
+        final id = await typeWalk();
+        final saved = entryTour(id);
+        final planner = openOn(saved);
+        await Future<void>.delayed(Duration.zero);
+
+        planner
+          ..selectMode(_car)
+          ..addWaypoint(_home);
+        await Future<void>.delayed(Duration.zero);
+        final ids = await planner.save(tripId: tripId, date: _day);
+
+        expect(ids, hasLength(2));
+        expect(ids!.first, id);
+        final rows = await items();
+        expect(rows.map((r) => r.groupId).toSet(), hasLength(1));
+        expect(rows.first.groupId, isNotNull);
+      },
+    );
   });
 
   group('keptEntryIds', () {

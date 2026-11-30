@@ -3,6 +3,12 @@
 Notable changes per release. Dates are release dates; the git tags carry the
 exact commits.
 
+## Unreleased
+
+- **A route for an entry typed in by hand.** *Plan route* in the form of a walk, ride, drive
+  or ski entry opens the planner on its ends and start time, and saving keeps the entry with
+  its notes, costs and photos.
+
 ## 1.18.0 — 2026-11-30
 
 - **Website, imprint and privacy policy.** *About* in the settings links the app's website,

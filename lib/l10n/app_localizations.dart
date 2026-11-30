@@ -4720,6 +4720,12 @@ abstract class AppLocalizations {
   /// **'Tap the map to set the next point.'**
   String get routePlanHintNext;
 
+  /// Asks for an end of an entry being given its route, by the name the entry has for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map where {name} is.'**
+  String routePlanHintEnd(String name);
+
   /// No description provided for @routePlanStraightHint.
   ///
   /// In en, this message translates to:

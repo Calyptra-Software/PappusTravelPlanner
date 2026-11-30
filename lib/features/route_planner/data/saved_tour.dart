@@ -28,7 +28,19 @@ class SavedTour {
     this.placeItems = const {},
     this.runParts = const {},
     this.paces = const {},
+    this.adoptedEnds,
+    this.nextMode,
   });
+
+  /// For an entry typed in by hand and given its route now
+  /// ([entryAsSavedTour]): the names of its two ends. The points set first
+  /// take the first missing of keys 0 and 1 and that end's name, so the leg
+  /// between them is the entry and keeps its row. Null for a tour the planner
+  /// saved.
+  final ({String? from, String? to})? adoptedEnds;
+
+  /// How the first section is traveled while the tour has none yet.
+  final SectionMode? nextMode;
 
   /// The pace each way of travel in the tour was timed at, by `paceKeyOf`:
   /// [Pace.average] where a leg's plan names none, so the tour opens with the
@@ -66,6 +78,43 @@ class SavedTour {
 
   /// When the first entry starts, if it was given a time.
   final int? startMinutes;
+}
+
+/// The entry [itemId], typed in by hand, as a tour of its one leg to be
+/// planned, so that saving the route keeps the entry (`keptEntryIds`).
+///
+/// Its ends are the tour's first waypoints, keyed 0 and 1, where they have a
+/// position: the end alone where the start has none would be a start. An end
+/// without one is set on the map by the user, who is told its name
+/// ([SavedTour.adoptedEnds]); it is never looked up by the name.
+SavedTour entryAsSavedTour({
+  required int itemId,
+  required int? groupId,
+  required String tourId,
+  required SectionMode mode,
+  LatLng? from,
+  String? fromName,
+  LatLng? to,
+  String? toName,
+  int? startMinutes,
+}) {
+  final waypoints = [
+    if (from != null) ...[
+      TourWaypoint(from, name: fromName, key: 0),
+      if (to != null) TourWaypoint(to, name: toName, key: 1),
+    ],
+  ];
+  return SavedTour(
+    tourId: tourId,
+    itemIds: [itemId],
+    groupId: groupId,
+    tour: Tour(waypoints: waypoints, modes: [if (waypoints.length == 2) mode]),
+    paths: const {},
+    startMinutes: startMinutes,
+    legItems: {(0, 1): itemId},
+    adoptedEnds: (from: fromName, to: toName),
+    nextMode: mode,
+  );
 }
 
 /// The entries of the tour [opened] belongs to, in plan order, or empty when

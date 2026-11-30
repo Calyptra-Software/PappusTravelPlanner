@@ -1046,6 +1046,11 @@ class _PlannerPanel extends StatelessWidget {
         style: style,
       );
     }
+    // An entry given its route asks for its ends by their names; where it
+    // has none, as for any tour.
+    if (state.nextAdoptedName case final name?) {
+      return Text(l10n.routePlanHintEnd(name));
+    }
     return Text(
       state.tour.waypoints.isEmpty
           ? l10n.routePlanHintStart

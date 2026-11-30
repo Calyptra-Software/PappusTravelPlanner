@@ -28,6 +28,10 @@ import 'package:travelplanner/l10n/app_localizations.dart';
 
 import 'currency_fixture.dart';
 import 'support/attachment_overrides.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:travelplanner/features/route_planner/presentation/route_planner_screen.dart'
+    show RoutePlannerScreen;
+import 'support/terrain_overrides.dart';
 
 /// Covers what an edit must *not* touch. Saving the sheet replaces the whole
 /// row, so every column the form does not show has to be written back — the
@@ -102,8 +106,10 @@ void main() {
   Widget wrap(
     Widget sheet, {
     List<ItineraryItem> items = const [],
+    List<Override> extra = const [],
   }) => ProviderScope(
     overrides: [
+      ...extra,
       ...currencyOverrides,
       repositoryProvider.overrideWithValue(repo),
       ...attachmentTestOverrides,
@@ -263,6 +269,114 @@ void main() {
     expect(saved.groupId, 1);
     expect(saved.stopovers, refreshed);
   });
+  group('giving a leg typed in by hand its route', () {
+    Future<ItineraryItem> leg({int? mode, String? routePlan}) async {
+      final id = await db.itineraryDao.addItem(
+        ItineraryItemsCompanion.insert(
+          tripId: 1,
+          date: day,
+          kind: ItemKind.transport,
+          mode: Value(mode),
+          fromLocation: const Value('Hut'),
+          toLocation: const Value('Summit'),
+          routePlan: Value(routePlan),
+        ),
+      );
+      return reread(id);
+    }
+
+    Future<void> open(WidgetTester tester, ItineraryItem leg) async {
+      await tester.pumpWidget(
+        wrap(
+          ItemFormSheet(tripId: 1, kind: ItemKind.transport, existing: leg),
+          items: [leg],
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('a walk, or a leg of no mode, offers the planner', (
+      tester,
+    ) async {
+      await open(tester, await leg(mode: 1));
+      expect(find.text('Plan route'), findsOneWidget);
+
+      await open(tester, await leg());
+      expect(find.text('Plan route'), findsOneWidget);
+    });
+
+    testWidgets('a train does not: the timetable is the search\'s', (
+      tester,
+    ) async {
+      await open(tester, await leg(mode: 6));
+
+      expect(find.text('Plan route'), findsNothing);
+      expect(find.text('Search online'), findsOneWidget);
+    });
+
+    testWidgets('nor does a leg the planner already made', (tester) async {
+      final plan = encodeRoutePlan(
+        const RoutePlan(
+          tour: 't1',
+          profile: 'foot',
+          waypoints: [
+            RoutePlanPoint(lat: 47, lon: 11),
+            RoutePlanPoint(lat: 47.1, lon: 11),
+          ],
+        ),
+      );
+      await open(tester, await leg(mode: 1, routePlan: plan));
+
+      expect(find.text('Plan route'), findsNothing);
+    });
+
+    testWidgets('opens the planner on the entry, asking for its ends', (
+      tester,
+    ) async {
+      final typed = await leg(mode: 1);
+      await tester.pumpWidget(
+        wrap(
+          ItemFormSheet(tripId: 1, kind: ItemKind.transport, existing: typed),
+          items: [typed],
+          extra: [
+            appVersionProvider.overrideWithValue('0.0.0-test'),
+            noTerrainHeights,
+            noRememberedPaces,
+          ],
+        ),
+      );
+      await tester.pump();
+
+      // The trip is read off the database on the real event loop.
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Plan route'));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pumpAndSettle();
+
+      // Its ends have no position: the map asks for them by their names.
+      expect(find.byType(RoutePlannerScreen), findsOneWidget);
+      expect(find.text('Tap the map where Hut is.'), findsOneWidget);
+
+      // Closed without saving, the form is still there.
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(RoutePlannerScreen), findsNothing);
+      expect(find.text('Plan route'), findsOneWidget);
+    });
+
+    testWidgets('nor a new leg, which has no entry to keep yet', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(const ItemFormSheet(tripId: 1, kind: ItemKind.transport)),
+      );
+      await tester.pump();
+
+      expect(find.text('Plan route'), findsNothing);
+    });
+  });
+
   group('replacing a leg with a searched connection', () {
     /// A leg typed in by hand: station names, no ids, nothing imported.
     Future<ItineraryItem> manualLeg({int? groupId}) async {
