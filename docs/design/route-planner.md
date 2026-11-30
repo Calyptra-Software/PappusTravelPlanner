@@ -477,6 +477,31 @@ answered (*Ski runs*).
   (`deviceLocationProvider`): read, never asked for, and never stored or sent. The
   projection is a function of its own, for a navigation mode to build on.
 
+- **Navigating is a screen of its own** (`NavigationScreen`, *Navigate* on the journey of
+  a planned route), for the screen on (`ScreenAwake`: Android's `FLAG_KEEP_SCREEN_ON`, a
+  window flag that needs no permission and ends with the app leaving the front, rather
+  than a wake lock or a dependency). The press that opens it starts the position, as the
+  locate button's does. The legs are laid out as one `NavRoute` (`navLegsOf`): each
+  planned leg's stored line, else its chord, with the turns its plan keeps; a ski run's
+  legs give their own cues (a ride's lift and name, a descent's pistes), and the arrival
+  is the last cue. The camera follows the fix at zoom 17 until the map is dragged, and a
+  button follows again. The next cue is shown with its distance, and the phone vibrates
+  once as it comes within `kCueAlertMeters` (40 m), through `HapticFeedback`, which needs
+  no permission. A route saved before turns were asked for says so in the footer.
+- **The fix is followed along the route, not looked up on it each time**
+  (`trackOnRoute`): of the points within reach, only those about as near as the nearest
+  (`kAlongsideMeters`, 30 m) count, and of those the one nearest to where the traveler was
+  last. So a path walked out and back, whose two ways lie a few meters apart, is followed
+  the way it is traveled, while a stretch beside it does not win by being near on the
+  route: past a bend, scoring along and off together tied the bend's end with the point
+  after it, which the test for it pins. It needs no times, unlike `progressAgainstPlan`.
+- **Off the route the way back is asked on a press** (*Way back*), once, from the fix to
+  the point of the route nearest to it at or past the traveler's last place, never
+  behind; asked as the route's first routed leg was (`navigationProfileOf`), and not
+  offered on a ski run or a line drawn by hand, whose way back no router knows. The answer
+  is drawn dashed and followed with its own turns until the route is reached again. No
+  request is sent without the press, by the router's policy.
+
 ## Not built, on purpose
 
 - **Timetabled sections inside a tour** (decided 2026-11-22). A connection depends on the
@@ -488,10 +513,9 @@ answered (*Ski runs*).
 
 ## Not built yet
 
-- A navigation mode on top of `progressAgainstPlan`: turn instructions (BRouter answers
-  them only when asked, as `voicehints`, and a saved route stores none), the camera
-  following the traveler, a foreground service to go on with the screen off (a permission
-  for `SECURITY.md`), and asking the router again once off the route.
+- Navigating with the screen off: a foreground service (the recording's) with the next
+  cue in its notification, a permission for `SECURITY.md`; and spoken cues (system
+  text-to-speech, a dependency).
 
 - The door from the overview, for a route planned before there is a trip: where it is
   saved (a trip picked as for a connection, or a new routine) is still to decide.
