@@ -449,6 +449,16 @@ answered (*Ski runs*).
 
 ## Under way
 
+- **The turns come in the router's own answer** (`timode=3`, BRouter's `voicehints`:
+  `[point, command, exit, distance, angle]`, the commands as `VoiceHint.java` numbers
+  them), so navigating asks nothing more than planning did. `parseBrouterResponse` reads
+  them as `RouteTurn`s at their point of the line, kept on a point a skipped coordinate
+  shifts; hints that are no turn (off route, a straight line, the end) are left out.
+  `joinPaths` keeps each at its point of the joined line, and a leg's plan stores them by
+  point of its stored line (`RoutePlan.turns`, the kind by name), which `savedTourOf`
+  reads back. A plan turned round for a reversed routine drops them, a left one way being
+  no right the other; a route saved before turns were asked for has none. A ski run's
+  turns are its legs, and a straight line has none.
 - **A saved route shows where its plan has its traveler, on the journey screen.** A route
   of one leg offers *Show journey* on its tile (`offersOwnJourney`), as a route of several
   does on its label. The map places the traveler the plan expects the way it places a

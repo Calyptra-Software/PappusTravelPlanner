@@ -53,6 +53,7 @@ class RoutePlan {
     this.ski,
     this.part,
     this.pace,
+    this.turns = const [],
   });
 
   /// Shared by the entries one tour was saved as.
@@ -90,9 +91,15 @@ class RoutePlan {
   /// ignores it.
   final double? pace;
 
+  /// Where the router said to turn along the leg's stored line, by point of
+  /// that line, with the kind of turn by name (`TurnKind` in the route
+  /// planner) and a roundabout's exit. Empty where it said nothing.
+  final List<RoutePlanTurn> turns;
+
   bool get isLeg => waypoints.length >= 2;
 
-  /// The plan of the same leg traveled the other way.
+  /// The plan of the same leg traveled the other way. Without its [turns]: a
+  /// left one way is no right the other at the same junction.
   RoutePlan get reversed => RoutePlan(
     tour: tour,
     profile: profile,
@@ -128,6 +135,11 @@ String encodeRoutePlan(RoutePlan plan) => jsonEncode({
   'ski': ?plan.ski,
   'part': ?plan.part,
   'pace': ?plan.pace,
+  if (plan.turns.isNotEmpty)
+    'turns': [
+      for (final turn in plan.turns)
+        [turn.index, turn.kind, if (turn.exit != 0) turn.exit],
+    ],
 });
 
 /// Reads back what [encodeRoutePlan] wrote, or null for anything else: an
@@ -173,6 +185,7 @@ RoutePlan? decodeRoutePlan(String? encoded) {
   final ski = json['ski'];
   final part = json['part'];
   final pace = json['pace'];
+  final turns = json['turns'];
   return RoutePlan(
     tour: tour,
     profile: profile is String ? profile : null,
@@ -184,8 +197,22 @@ RoutePlan? decodeRoutePlan(String? encoded) {
     ski: ski is String ? ski : null,
     part: part is String ? part : null,
     pace: pace is num ? pace.toDouble() : null,
+    turns: [
+      if (turns is List)
+        for (final turn in turns)
+          if (turn is List && turn.length >= 2)
+            if ((turn[0], turn[1]) case (final int index, final String kind))
+              (
+                index: index,
+                kind: kind,
+                exit: turn.length > 2 && turn[2] is int ? turn[2] as int : 0,
+              ),
+    ],
   );
 }
+
+/// A turn as a leg's plan keeps it ([RoutePlan.turns]).
+typedef RoutePlanTurn = ({int index, String kind, int exit});
 
 /// [encoded] with its leg traveled the other way, for a copy that runs back
 /// along the same way. Unreadable or absent stays as it is.

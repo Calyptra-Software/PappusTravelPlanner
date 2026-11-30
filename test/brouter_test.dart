@@ -10,6 +10,7 @@ import 'package:travelplanner/features/route_planner/application/route_engine.da
 import 'package:travelplanner/features/route_planner/data/brouter_client.dart';
 import 'package:travelplanner/features/route_planner/data/brouter_parser.dart';
 import 'package:travelplanner/features/route_planner/domain/route_profile.dart';
+import 'package:travelplanner/features/route_planner/domain/route_turn.dart';
 
 String _fixture(String name) => File('test/fixtures/$name').readAsStringSync();
 
@@ -81,6 +82,96 @@ void main() {
     });
   });
 
+  group('voice hints', () {
+    Map<String, Object?> answer(List<Object?> coordinates, Object? hints) => {
+      'type': 'FeatureCollection',
+      'features': [
+        {
+          'type': 'Feature',
+          'properties': {'track-length': '300', 'voicehints': hints},
+          'geometry': {'type': 'LineString', 'coordinates': coordinates},
+        },
+      ],
+    };
+
+    test('are read as turns at their points', () {
+      final path = parseBrouterResponse(
+        answer(
+          [
+            [11.0, 47.0, 500],
+            [11.001, 47.0, 500],
+            [11.002, 47.001, 500],
+            [11.003, 47.002, 500],
+          ],
+          [
+            [1, 5, 0, 120.0, 95],
+            [2, 3, 0, 40.0, -30],
+            [3, 13, 2, 10.0, 0],
+          ],
+        ),
+      );
+
+      expect(path.turns, const [
+        RouteTurn(1, TurnKind.right),
+        RouteTurn(2, TurnKind.slightLeft),
+        RouteTurn(3, TurnKind.roundabout, exit: 2),
+      ]);
+    });
+
+    test('keep their point when a coordinate before it is left out', () {
+      final path = parseBrouterResponse(
+        answer(
+          [
+            [11.0, 47.0],
+            ['bad', 47.0],
+            [11.002, 47.001],
+            [11.003, 47.002],
+          ],
+          [
+            [2, 2, 0, 0, -90],
+            [1, 5, 0, 0, 90],
+          ],
+        ),
+      );
+
+      // The answer's third coordinate is the line's second point; the hint
+      // on the coordinate left out goes with it.
+      expect(path.turns, const [RouteTurn(1, TurnKind.left)]);
+    });
+
+    test('that are no turns, or do not read, are left out', () {
+      final path = parseBrouterResponse(
+        answer(
+          [
+            [11.0, 47.0],
+            [11.001, 47.0],
+            [11.002, 47.001],
+          ],
+          [
+            [1, 12, 0, 0, 0], // Off route.
+            [1, 16, 0, 0, 0], // A straight line.
+            [2, 100, 0, 0, 0], // The end.
+            [1, 99, 0, 0, 0], // A command this version does not know.
+            [7, 5, 0, 0, 0], // A point the line does not have.
+            'nonsense',
+            [1],
+          ],
+        ),
+      );
+
+      expect(path.turns, isEmpty);
+      expect(
+        parseBrouterResponse(
+          answer(const [
+            [11.0, 47.0],
+            [11.1, 47.0],
+          ], null),
+        ).turns,
+        isEmpty,
+      );
+    });
+  });
+
   group('BrouterRouteEngine', () {
     const waypoints = [LatLng(47.422, 11.085), LatLng(47.405, 11.07)];
 
@@ -114,6 +205,8 @@ void main() {
         );
         expect(sent.url.queryParameters['profile'], 'hiking-mountain');
         expect(sent.url.queryParameters['format'], 'geojson');
+        // The turns come in the same answer, asked for here.
+        expect(sent.url.queryParameters['timode'], '3');
         expect(sent.headers['User-Agent'], buildUserAgent('1.2.3'));
       },
     );

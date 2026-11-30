@@ -30,6 +30,41 @@ void main() {
     ]);
   });
 
+  test('a leg keeps its turns, and drops them turned round', () {
+    const turned = RoutePlan(
+      tour: 't1',
+      profile: 'foot',
+      waypoints: [
+        RoutePlanPoint(lat: 47, lon: 11),
+        RoutePlanPoint(lat: 47.1, lon: 11.02),
+      ],
+      turns: [
+        (index: 3, kind: 'right', exit: 0),
+        (index: 9, kind: 'roundabout', exit: 2),
+      ],
+    );
+
+    final read = decodeRoutePlan(encodeRoutePlan(turned))!;
+
+    expect(read.turns, turned.turns);
+    // A left one way is no right the other.
+    expect(read.reversed.turns, isEmpty);
+    // A plan without turns writes none, and reads back without.
+    expect(encodeRoutePlan(leg), isNot(contains('turns')));
+    expect(decodeRoutePlan(encodeRoutePlan(leg))!.turns, isEmpty);
+  });
+
+  test('a turn that does not read is left out', () {
+    final read = decodeRoutePlan(
+      '{"tour":"t1","turns":[[1,"left"],["x","right"],[2],[4,"right",3]]}',
+    )!;
+
+    expect(read.turns, [
+      (index: 1, kind: 'left', exit: 0),
+      (index: 4, kind: 'right', exit: 3),
+    ]);
+  });
+
   test('a straight leg keeps the mode it was given', () {
     final read = decodeRoutePlan(
       encodeRoutePlan(

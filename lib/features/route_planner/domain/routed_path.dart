@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../data/database/tables.dart';
 import '../../map/elevation.dart';
 import 'piste_difficulty.dart';
+import 'route_turn.dart';
 
 /// What a router answered for one stretch: the line, and what it measured
 /// along it.
@@ -19,6 +20,7 @@ class RoutedPath {
     this.duration,
     this.segments,
     this.waypointIndices,
+    this.turns = const [],
   }) : assert(elevations == null || elevations.length == points.length);
 
   /// A path whose climb is counted from its [elevations] (`climbOf`), the way
@@ -28,6 +30,7 @@ class RoutedPath {
     required double lengthMeters,
     List<double>? elevations,
     Duration? duration,
+    List<RouteTurn> turns = const [],
   }) {
     final climb = elevations == null ? null : climbOf(elevations);
     return RoutedPath(
@@ -37,6 +40,7 @@ class RoutedPath {
       ascentMeters: climb?.ascent,
       descentMeters: climb?.descent,
       duration: duration,
+      turns: turns,
     );
   }
 
@@ -71,6 +75,11 @@ class RoutedPath {
   /// [segments], since only then does a waypoint have to be placed in one of
   /// them.
   final List<int>? waypointIndices;
+
+  /// Where the router said to turn, in order along [points], for navigating
+  /// it. Empty where it said nothing: a line drawn by hand, a ski run (whose
+  /// turns are its legs), one saved before turns were asked for.
+  final List<RouteTurn> turns;
 }
 
 /// [paths], one after the other, as one path: the sections of a run, each
@@ -89,6 +98,7 @@ RoutedPath joinPaths(List<RoutedPath> paths) {
   final withHeights = paths.every((path) => path.elevations != null);
   final withSegments = paths.every((path) => path.segments != null);
   final segments = <PathSegment>[];
+  final turns = <RouteTurn>[];
   final reached = <int>[0];
   var seconds = 0;
   var timed = true;
@@ -138,6 +148,9 @@ RoutedPath joinPaths(List<RoutedPath> paths) {
         }
       }
     }
+    // A turn keeps its point: the path's first lands on [base], the rest
+    // follow it.
+    turns.addAll([for (final turn in path.turns) turn.at(turn.index + base)]);
     reached.add(points.length - 1);
     meters += path.lengthMeters;
     if (path.duration == null) timed = false;
@@ -158,6 +171,7 @@ RoutedPath joinPaths(List<RoutedPath> paths) {
     duration: measured.duration,
     segments: withSegments ? foldTransfers(segments) : null,
     waypointIndices: withSegments ? reached : null,
+    turns: turns,
   );
 }
 

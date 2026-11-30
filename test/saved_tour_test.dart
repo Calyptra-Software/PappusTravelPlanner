@@ -20,6 +20,7 @@ import 'package:travelplanner/features/route_planner/data/tour_mapper.dart';
 import 'package:travelplanner/features/map/map_features.dart' show lineLength;
 import 'package:travelplanner/features/route_planner/domain/pace.dart';
 import 'package:travelplanner/features/route_planner/domain/route_profile.dart';
+import 'package:travelplanner/features/route_planner/domain/route_turn.dart';
 import 'package:travelplanner/features/route_planner/domain/routed_path.dart';
 import 'package:travelplanner/features/route_planner/domain/terrain.dart'
     show densify;
@@ -185,6 +186,41 @@ void main() {
   });
 
   group('reading a tour back', () {
+    test('gives a leg back the turns the router named on it', () async {
+      final walk = _answer(const [_carPark, _bend, _summit], minutes: 120);
+      final turned = RoutedPath.measured(
+        points: walk.points,
+        elevations: walk.elevations,
+        lengthMeters: walk.lengthMeters,
+        duration: walk.duration,
+        turns: const [
+          RouteTurn(1, TurnKind.left),
+          RouteTurn(3, TurnKind.slightRight),
+        ],
+      );
+      final mapped = tourToItems(
+        tourEntries(_tour, {
+          0: _answer(const [_home, _carPark], minutes: 45),
+          1: turned,
+        })!,
+        tripId: tripId,
+        date: _day,
+        resolveMode: builtinModeResolver(await repo.transportModes()),
+        tourId: 't1',
+      );
+      await repo.insertJourney(
+        tripId,
+        mapped.items,
+        shapes: mapped.shapes,
+        elevations: mapped.elevations,
+      );
+
+      final saved = (await open((await items()).first))!;
+      final run = tourRuns(saved.tour)[1];
+
+      expect(saved.paths[runKey(saved.tour, run)]!.turns, turned.turns);
+    });
+
     test('a way of travel saved at the average pace opens at it', () async {
       await saveTour(startMinutes: 8 * 60);
 

@@ -72,6 +72,9 @@ class BrouterRouteEngine implements RouteEngine {
         'profile': brouterProfileFor(profile),
         'alternativeidx': '0',
         'format': 'geojson',
+        // The turns along the way, for navigating it, in the same answer:
+        // `voicehints` (OsmAnd-style, the mode its geojson carries them in).
+        'timode': '3',
       },
     );
     final http.Response response;
