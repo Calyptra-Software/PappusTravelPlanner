@@ -420,11 +420,11 @@ route on a map with where the plan has you now, slower uphill as the times were 
 With your location on, it says whether you are ahead of the plan or behind and when that
 has you arrive, or that you are off the route.
 
-*Plan route* in the form of a walk, ride, drive or ski entry typed in by hand opens the
-planner on that entry: its ends where they have a position, else the map asks for them by
-their names, and its start time. Saving gives the entry its route and keeps it, with its
-notes, actual times, photos and costs; a route that grows into several legs puts them in a
-group with it.
+*Plan route* in the form of a walk, ride, drive or ski entry typed in by hand saves the
+form and opens the planner on that entry: its ends where they have a position, else the
+map asks for them by their names, and its start time. Saving gives the entry its route and
+keeps it, with its notes, actual times, photos and costs; a route that grows into several
+legs puts them in a group with it.
 
 *Edit route* on the route's label, beside *Show journey* (or on the leg itself, for a
 route of one leg), opens the whole route in the planner again, as it was saved. Saving

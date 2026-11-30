@@ -366,8 +366,10 @@ answered (*Ski runs*).
   The name is never looked up, by the rule that a position is pointed at. The form offers
   it for an entry saved and not planned, of a way of travel the planner routes
   (`plannerModeForEntry`: on foot, by bike, car or ski, and no mode or a mode of the user's
-  as a walk); a timetabled one is the connection search's. The form's values are the
-  planner's start, and the form closes once the route is saved, as after a search.
+  as a walk); a timetabled one is the connection search's. The form is saved first, so a
+  note typed a moment ago stays with the entry the route keeps, and the planner starts from
+  the entry as edited; a field the form refuses stops it there. The form closes once the
+  route is saved, as after a search.
 
 ## The screen
 
