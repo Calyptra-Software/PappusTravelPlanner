@@ -401,30 +401,40 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
     );
   }
 
-  /// Gives this entry its route in the planner, from what the form holds now,
-  /// and closes the form once the route is saved: the entry it shows has been
-  /// rewritten, as after a connection was searched for it.
+  /// Gives this entry its route in the planner, and closes the form once the
+  /// route is saved: the entry it shows has been rewritten, as after a
+  /// connection was searched for it.
+  ///
+  /// What the form holds is saved first, so a note typed a moment ago is
+  /// kept with the entry the route keeps, and the planner starts from the
+  /// entry as edited: its ends, its start time, its day. A field the form
+  /// refuses stops it there, as it stops saving.
   Future<void> _planRoute() async {
     final mode = _routeModeAmong(
       ref.read(transportModesProvider).value ?? const [],
     );
     if (mode == null) return;
     final navigator = Navigator.of(context);
-    String? named(TextEditingController c) {
-      final text = c.text.trim();
-      return text.isEmpty ? null : text;
-    }
+    final repo = ref.read(repositoryProvider);
+    if (!await _write()) return;
+    final id = widget.existing!.id;
+    final entry = (await repo.itemsFor(
+      widget.tripId,
+    )).where((item) => item.id == id).firstOrNull;
+    if (entry == null || !mounted) return;
+    LatLng? at(double? lat, double? lon) =>
+        lat == null || lon == null ? null : LatLng(lat, lon);
 
     final saved = await planRouteForEntry(
       context,
       ref,
-      item: widget.existing!,
+      item: entry,
       mode: mode,
-      fromName: named(_fromController),
-      from: _fromPosition?.toLatLng(),
-      toName: named(_toController),
-      to: _toPosition?.toLatLng(),
-      startMinutes: _times[_TimeSlot.plannedStart],
+      fromName: entry.fromLocation,
+      from: at(entry.fromLat, entry.fromLon),
+      toName: entry.toLocation,
+      to: at(entry.toLat, entry.toLon),
+      startMinutes: entry.startMinutes,
     );
     if (saved && mounted) navigator.pop();
   }
@@ -449,13 +459,19 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (await _write() && mounted) Navigator.of(context).pop();
+  }
+
+  /// Writes what the form holds, and answers whether it could: not while a
+  /// field is refused.
+  Future<bool> _write() async {
+    if (!_formKey.currentState!.validate()) return false;
     // An end before its start is refused rather than saved: everything that
     // measures the entry would read it as a moment at its start, which is how a
     // night train used to vanish from "you are here" the minute it left.
     if (endsBeforeStart(_entryTimes)) {
       setState(() => _endBeforeStart = true);
-      return;
+      return false;
     }
     // No end, no end day: a count of days after nothing would say the entry
     // ends on a day without saying when, and it would still widen the plan.
@@ -563,7 +579,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
         ),
       );
     }
-    if (mounted) Navigator.of(context).pop();
+    return true;
   }
 
   /// Opens the map on [current] (or, failing that, near whatever else this trip
