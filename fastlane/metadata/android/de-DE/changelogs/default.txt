@@ -1,7 +1,5 @@
-1.17.0:
-• Routen auf der Karte planen, mit Länge, Höhenmetern und Dauer
-• Skitage über die Pisten und Lifte eines Skigebiets planen
-• Höhenprofile für Routen, GPX-Dateien und aufgezeichnete Tracks
-• Lifte sind jetzt eingebaute Verkehrsmittel
-• Gruppen lassen sich unter ihrem Titel einklappen
-• Die Verbindungssuche kann einen eigenen MOTIS-Server nutzen
+1.18.0:
+• „Reise anzeigen“ zeigt auf einer geplanten Route, wo du laut Plan sein solltest
+• Mit Standort siehst du, ob du vor oder hinter dem Plan liegst und wann du ankommst
+• „Reise anzeigen“ gibt es jetzt auch für Routen mit nur einem Abschnitt
+• Unter „Über die App“ findest du Website, Impressum und Datenschutzerklärung

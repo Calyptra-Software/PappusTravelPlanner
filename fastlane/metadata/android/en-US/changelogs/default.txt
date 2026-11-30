@@ -1,7 +1,5 @@
-1.17.0:
-• Plan a route on the map, with its length, climb and duration
-• Ski days routed over the pistes and lifts of a ski area
-• Elevation profiles for routes, GPX files and recorded tracks
-• Lifts are built-in transport modes
-• Groups fold away under their label
-• The connection search can ask your own MOTIS server
+1.18.0:
+• Show journey on a planned route marks where the plan expects you
+• With your location on, it says whether you are ahead of the plan or behind, and when you will arrive
+• Show journey for a route of a single leg too
+• About links the website, imprint and privacy policy

@@ -3,7 +3,7 @@
 Notable changes per release. Dates are release dates; the git tags carry the
 exact commits.
 
-## Unreleased
+## 1.18.0 — 2026-11-30
 
 - **Website, imprint and privacy policy.** *About* in the settings links the app's website,
   imprint and privacy policy, and the contact address is now info@calyptra-software.org. A
