@@ -26,6 +26,8 @@ import 'journey_map.dart';
 import 'journey_sheet.dart';
 import 'run_button.dart';
 import '../../route_planner/presentation/plan_status.dart';
+import '../../route_planner/presentation/saved_route.dart' show isPlannedLeg;
+import '../../route_planner/presentation/navigation_screen.dart';
 
 /// Opens a journey the trip already holds on its own screen: the run of legs
 /// bundled as [groupId], or the lone leg [itemId].
@@ -276,6 +278,25 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
               // against the plan.
               if (clock != null)
                 PlanStatus(tripId: tripId, legs: journey, clock: clock),
+              // A route the planner laid out can be navigated; a routine has
+              // no today to be under way on.
+              if (clock != null && journey.any(isPlannedLeg))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.navigation),
+                    label: Text(l10n.navigationStart),
+                    onPressed: () => openNavigation(
+                      context,
+                      tripId: tripId,
+                      legIds: [
+                        for (final item in journey)
+                          if (item.kind == ItemKind.transport) item.id,
+                      ],
+                      color: accent,
+                    ),
+                  ),
+                ),
               const Divider(height: 1),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
