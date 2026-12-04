@@ -1052,6 +1052,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trackImport => '导入 GPX…';
 
   @override
+  String get trackOpen => 'Open in another app…';
+
+  @override
   String get trackRemove => '移除';
 
   @override

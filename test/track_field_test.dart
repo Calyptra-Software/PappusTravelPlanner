@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:drift/drift.dart' hide isNull;
@@ -12,9 +14,11 @@ import 'package:travelplanner/core/providers.dart';
 import 'package:travelplanner/data/database/app_database.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/data/database/track_points.dart';
+import 'package:travelplanner/features/attachments/attachment_flow.dart';
 import 'package:travelplanner/features/itinerary/application/itinerary_providers.dart';
 import 'package:travelplanner/features/map/widgets/track_field.dart';
 import 'package:travelplanner/l10n/app_localizations.dart';
+import 'package:xml/xml.dart';
 
 /// What the item form says about the lines an entry followed.
 ///
@@ -101,6 +105,8 @@ void main() {
     // Nothing to remove, either one at a time or all at once.
     expect(find.byIcon(Icons.close), findsNothing);
     expect(find.text('Remove all'), findsNothing);
+    // And nothing to hand to another app.
+    expect(find.text('Open in another app…'), findsNothing);
   });
 
   testWidgets('a line reads as its name, where it came from and how far', (
@@ -260,8 +266,10 @@ void main() {
     late AppDatabase db;
     late int trip;
     late int leg;
+    late List<({String fileName, String gpx, String mimeType})> handed;
 
     setUp(() async {
+      handed = [];
       db = AppDatabase.forTesting(NativeDatabase.memory());
       trip = await db
           .into(db.trips)
@@ -296,6 +304,22 @@ void main() {
           overrides: [
             databaseProvider.overrideWithValue(db),
             itemTracksProvider(leg).overrideWith((ref) => Stream.value(rows)),
+            appVersionProvider.overrideWithValue('1.0.0'),
+            // `flutter test` has no program to hand a file to; this records
+            // what would have been handed and says it was taken.
+            openBytesProvider.overrideWithValue(({
+              required fileName,
+              required bytes,
+              required mimeType,
+              required slot,
+            }) async {
+              handed.add((
+                fileName: fileName,
+                gpx: utf8.decode(bytes),
+                mimeType: mimeType,
+              ));
+              return true;
+            }),
           ],
           child: MaterialApp(
             localizationsDelegates: const [
@@ -350,6 +374,26 @@ void main() {
       await tester.pump();
 
       expect(await db.select(db.tracks).get(), isEmpty);
+    });
+
+    testWidgets('the lines are handed to another app as one GPX file', (
+      tester,
+    ) async {
+      await pumpAgainstDb(tester);
+
+      await tester.tap(find.text('Open in another app…'));
+      // The bundle is read from a real database, which takes real time.
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      expect(handed, hasLength(1));
+      expect(handed.single.mimeType, 'application/gpx+xml');
+      // An entry with no label leaves under its trip's title.
+      expect(handed.single.fileName, 'T.gpx');
+      final tracks = XmlDocument.parse(
+        handed.single.gpx,
+      ).findAllElements('trk');
+      expect(tracks.map((t) => t.getElement('name')!.innerText), ['A', 'B']);
     });
   });
 }

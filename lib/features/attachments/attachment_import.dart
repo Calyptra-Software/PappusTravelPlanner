@@ -484,7 +484,24 @@ const Map<String, String> _documentTypes = {
   'json': 'application/json',
   'ics': 'text/calendar',
   'zip': 'application/zip',
+  // A route to follow in a navigation app, which only offers itself for this
+  // type: Android hands an untyped file to nothing (`DocumentOpener.kt`).
+  'gpx': 'application/gpx+xml',
 };
+
+/// The media type to open a stored document as: the one it was stored with,
+/// or, for one stored as `application/octet-stream`, what the extension of its
+/// [name] says.
+///
+/// A document is typed once, when it is attached, so one attached before the
+/// table above learned its extension (a `.gpx` until it did) would stay untyped
+/// for good, and Android hands an untyped file to nothing. Read at open time
+/// rather than migrated, since the extension is a guess and the stored type a
+/// fact wherever there is one.
+String mimeTypeForOpening(String mimeType, String? name) =>
+    mimeType == 'application/octet-stream'
+    ? _mimeForExtension(_extensionOf(name))
+    : mimeType;
 
 /// The extension a file of [mimeType] is written out with, or null for a type
 /// this app has no name for.

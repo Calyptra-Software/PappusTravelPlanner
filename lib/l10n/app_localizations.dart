@@ -1870,6 +1870,12 @@ abstract class AppLocalizations {
   /// **'Import GPX…'**
   String get trackImport;
 
+  /// Button that hands the lines stored on this entry, as a GPX file, to an app that opens GPX, such as a navigation app; where none takes it, to the share sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in another app…'**
+  String get trackOpen;
+
   /// Tooltip of the button that deletes one of the lines stored on this entry.
   ///
   /// In en, this message translates to:

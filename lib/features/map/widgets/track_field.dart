@@ -7,6 +7,7 @@ import '../../../data/database/tables.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../itinerary/application/itinerary_providers.dart';
 import '../track_import_flow.dart';
+import '../track_open_flow.dart';
 import '../track_summary.dart';
 import 'track_row.dart';
 
@@ -33,6 +34,11 @@ import 'track_row.dart';
 /// Beneath them, wherever the leg has both ends, the **straight segment**
 /// between those ends as one more row ([ChordRow]) — the line the map draws when
 /// none of the stored ones is, and the one line whose only act is the eye.
+///
+/// Once there is a line, *Open in another app* hands the entry's lines out as a
+/// GPX file ([openItemLines]), for following the leg in a navigation app. An
+/// act on the entry, not on a row: the leg is what is followed, and a recording
+/// that stopped and started again is one walk however many rows it fills.
 ///
 /// What is still not offered is a way to *type* a line: a track cannot be
 /// written, only imported, and the map is where one is looked at.
@@ -145,6 +151,13 @@ class TrackField extends ConsumerWidget {
               icon: const Icon(Icons.timeline),
               label: Text(l10n.trackImport),
             ),
+            if (tracks.isNotEmpty)
+              TextButton.icon(
+                onPressed: () =>
+                    openItemLines(ref, tripId: tripId, itemId: itemId),
+                icon: const Icon(Icons.open_in_new),
+                label: Text(l10n.trackOpen),
+              ),
             // One line is removed by its own row; this is only worth a button
             // once it says something that button cannot.
             if (tracks.length > 1)

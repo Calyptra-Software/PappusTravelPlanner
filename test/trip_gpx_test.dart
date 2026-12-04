@@ -182,6 +182,58 @@ void main() {
     }
   });
 
+  group('one entry', () {
+    test('takes its lines and no others, live or not', () {
+      // Opened from the entry itself, so an option the trip does not follow
+      // is still what was asked for.
+      final bundle = bundleWith(
+        alternativeSets: [
+          BundleAlternativeSet(
+            localId: 10,
+            date: DateTime(2026, 5, 1),
+            alternatives: const [
+              BundleAlternative(localId: 100, chosen: true),
+              BundleAlternative(localId: 101),
+            ],
+          ),
+        ],
+        items: [
+          leg(
+            1,
+            title: 'Ferry',
+            alternativeLocalId: 100,
+            tracks: [track(walked)],
+          ),
+          leg(
+            2,
+            title: 'Bridge',
+            alternativeLocalId: 101,
+            tracks: [track(computed)],
+          ),
+        ],
+      );
+
+      final names = [
+        for (final trk in parse(
+          buildTripGpx(bundle: bundle, itemId: 2, exportedAt: exportedAt),
+        ).findAllElements('trk'))
+          trk.getElement('name')!.innerText,
+      ];
+      expect(names, ['Bridge']);
+      expect(buildTripGpx(bundle: bundle, itemId: 3), isNull);
+    });
+
+    test("leaves under its label, else the trip's title", () {
+      final bundle = bundleWith();
+      expect(
+        itemGpxFileName(bundle, leg(1, title: 'Hamburg / Altona: walk.')),
+        'Hamburg _ Altona_ walk.gpx',
+      );
+      // An untitled leg is named after its ends.
+      expect(itemGpxFileName(bundle, leg(1)), 'Jungfernstieg → Winterhude.gpx');
+    });
+  });
+
   test('the road not taken does not leave the app', () {
     // The rule the PDF and the calendar already follow.
     final doc = parse(
