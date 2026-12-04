@@ -8,6 +8,8 @@ exact commits.
 - **A route for an entry typed in by hand.** *Plan route* in the form of a walk, ride, drive
   or ski entry opens the planner on its ends and start time, and saving keeps the entry with
   its notes, costs and photos.
+- **Line colors in the GPX export.** *Export lines (GPX)…* writes each line in the color the
+  map draws it in, which OsmAnd and Organic Maps show when they open the file.
 
 ## 1.18.0 — 2026-11-30
 
