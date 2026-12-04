@@ -40,6 +40,28 @@ void main() {
       expect(right.along, closeTo(200, 0.5));
     });
 
+    test('says no "straight on", and knows how each leg is traveled', () {
+      final route = NavRoute([
+        NavLeg(
+          points: [_north(0), _north(100), _north(200)],
+          turns: const [RouteTurn(1, TurnKind.straight)],
+        ),
+        NavLeg(points: [_north(200), _north(300)], mode: NavMode.bike),
+      ]);
+
+      expect(route.cues.single, isA<ArriveCue>());
+      expect(route.modeAt(150), NavMode.foot);
+      expect(route.modeAt(route.along[2]), NavMode.bike, reason: 'its start');
+      expect(route.modeAt(250), NavMode.bike);
+    });
+
+    test('a cue is said ahead by the time it is away, not the meters', () {
+      expect(NavMode.foot.alertMeters, 30);
+      expect(NavMode.car.alertMeters, 210);
+      expect(NavMode.foot.nowMeters, 10);
+      expect(NavMode.car.nowMeters, 42);
+    });
+
     test('a ski run\'s legs say what to ride and what to ski down', () {
       final route = NavRoute([
         NavLeg(
@@ -118,6 +140,27 @@ void main() {
       );
     });
 
+    test('just past a point of a straight line, past it', () {
+      final line = NavRoute([
+        NavLeg(points: [_north(0), _north(500), _north(1000)]),
+      ]);
+
+      // The first stretch's end lies 20 m behind, and is no pass of its own.
+      final fix = trackOnRoute(line, _north(520), lastAlong: 503)!;
+      expect(fix.along, closeTo(520, 1));
+    });
+
+    test('at the end of a path walked out and back, the way back', () {
+      final outAndBack = NavRoute([
+        NavLeg(points: [_north(0), _north(1000), _north(0)]),
+      ]);
+
+      // At the end, then a reading 2 m short of it: as near the way out as
+      // the way back.
+      final fix = trackOnRoute(outAndBack, _at(998, 1), lastAlong: 1000)!;
+      expect(fix.along, closeTo(1002, 1));
+    });
+
     test('past a bend, the stretch after it, not the bend', () {
       // North 500 m, then east: last seen before the bend, now 100 m past it.
       final bend = NavRoute([
@@ -141,6 +184,73 @@ void main() {
       // off, though its point there lies only some 500 m on.
       final fix = trackOnRoute(hairpin, _at(300, 5), lastAlong: 280)!;
       expect(fix.along, closeTo(300, 1));
+    });
+  });
+  group('NavFollower', () {
+    final straight = NavRoute([
+      NavLeg(points: [_north(0), _north(1000)]),
+    ]);
+
+    test('off the route after three readings off it, on after one', () {
+      final follower = NavFollower()..update(straight, _north(100), 5);
+      expect(follower.off, isFalse);
+
+      // 60 m beside the way on foot: off, but not at the first reading.
+      for (final meters in <double>[110, 120]) {
+        follower.update(straight, _at(meters, 60), 5);
+        expect(follower.off, isFalse);
+      }
+      follower.update(straight, _at(130, 60), 5);
+      expect(follower.off, isTrue);
+      // Still put on the route, as the place to return to.
+      expect(follower.along, closeTo(130, 1));
+
+      follower.update(straight, _at(140, 10), 5);
+      expect(follower.off, isFalse);
+    });
+
+    test('never on the route, off it at once', () {
+      final follower = NavFollower()..update(straight, _at(100, 300), 5);
+      expect(follower.off, isTrue);
+      expect(follower.along, isNull);
+    });
+
+    test('how far off still counts as on depends on the way of travel', () {
+      final ski = NavRoute([
+        NavLeg(points: [_north(0), _north(1000)], mode: NavMode.ski),
+      ]);
+      final follower = NavFollower();
+      for (final meters in <double>[100, 110, 120, 130]) {
+        follower.update(ski, _at(meters, 60), 5);
+      }
+      expect(follower.off, isFalse);
+    });
+
+    test('a poor reading is not put on the route', () {
+      final follower = NavFollower()..update(straight, _north(100), 5);
+      follower.update(straight, _north(400), kNavAccuracyMeters + 1);
+
+      expect(follower.poor, isTrue);
+      expect(follower.fix, isNull);
+      expect(follower.along, closeTo(100, 1));
+    });
+
+    test('going back along the route is the wrong way, until turned', () {
+      final follower = NavFollower();
+      for (final meters in <double>[100, 150, 200, 190, 180]) {
+        follower.update(straight, _north(meters), 5);
+      }
+      expect(follower.wrongWay, isFalse, reason: 'a step back is no turn');
+
+      follower.update(straight, _north(170), 5);
+      expect(follower.wrongWay, isTrue);
+      follower.update(straight, _north(150), 5);
+      expect(follower.wrongWay, isTrue);
+
+      follower.update(straight, _north(160), 5);
+      expect(follower.wrongWay, isTrue, reason: 'not yet far enough');
+      follower.update(straight, _north(170), 5);
+      expect(follower.wrongWay, isFalse);
     });
   });
 }

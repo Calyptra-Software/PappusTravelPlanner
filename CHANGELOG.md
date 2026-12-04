@@ -6,8 +6,9 @@ exact commits.
 ## Unreleased
 
 - **Navigate a planned route.** *Navigate* on a route's journey follows you along it, shows
-  the next turn, lift or descent with its distance and vibrates as it comes near, and off
-  the route offers the way back. The screen stays on while navigating.
+  the next turn, lift or descent with its distance and vibrates as it comes near, says when
+  you go the wrong way, and off the route offers the way back. The screen stays on while
+  navigating.
 - **A route for an entry typed in by hand.** *Plan route* in the form of a walk, ride, drive
   or ski entry opens the planner on its ends and start time, and saving keeps the entry with
   its notes, costs and photos.

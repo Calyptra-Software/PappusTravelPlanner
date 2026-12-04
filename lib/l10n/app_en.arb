@@ -1438,6 +1438,9 @@
     }
   },
   "navigationArrive": "Destination",
+  "navigationNow": "Now",
+  "navigationInaccurate": "Position too inaccurate",
+  "navigationWrongWay": "Wrong way",
   "journeyVehicleEstimated": "Estimated position of the vehicle",
   "@journeyVehicleEstimated": {
     "description": "Accessibility label of the vehicle icon placed on a journey's line and map, estimated from its timetable and last known delays."

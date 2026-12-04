@@ -16,6 +16,7 @@ import '../../itinerary/application/itinerary_providers.dart';
 import '../../map/basemap_provider.dart';
 import '../../map/finite_camera.dart';
 import '../../map/location/device_location.dart';
+import '../../map/location/position_feed.dart';
 import '../../map/map_features.dart';
 import '../../map/widgets/device_location_overlay.dart';
 import '../../map/widgets/map_overlays.dart';
@@ -26,9 +27,6 @@ import '../domain/route_profile.dart';
 import '../domain/route_turn.dart';
 import 'plan_status.dart';
 import 'route_planner_screen.dart' show routeFailureText;
-
-/// Within how many meters of a cue the phone vibrates for it, once.
-const double kCueAlertMeters = 40;
 
 /// The zoom the map follows the traveler at: streets and paths to be told
 /// apart, the next turn in view.
@@ -58,6 +56,7 @@ List<NavLeg> navLegsOf(
                           RouteTurn(turn.index, kind, exit: turn.exit),
                   ]
                 : const [],
+            mode: _navModeOf(plan),
             ride: switch (plan.part) {
               null || 'descent' || 'walk' => null,
               final lift => (
@@ -68,6 +67,25 @@ List<NavLeg> navLegsOf(
             descent: plan.part == 'descent' ? (name: leg.title) : null,
           ),
 ];
+
+/// How a planned leg is traveled: by its routing profile, a ski run's leg
+/// by its part, a line drawn by hand by the mode it was given; on foot where
+/// nothing says otherwise.
+NavMode _navModeOf(RoutePlan plan) {
+  if (plan.ski != null) return plan.part == 'walk' ? NavMode.foot : NavMode.ski;
+  final mode = plan.straight
+      ? TransportMode.values.asNameMap()[plan.straightMode]
+      : RouteProfile.byName(plan.profile)?.transportMode;
+  return switch (mode) {
+    TransportMode.bike => NavMode.bike,
+    TransportMode.car || TransportMode.taxi || TransportMode.bus => NavMode.car,
+    TransportMode.ski ||
+    TransportMode.gondola ||
+    TransportMode.chairLift ||
+    TransportMode.dragLift => NavMode.ski,
+    _ => NavMode.foot,
+  };
+}
 
 /// The line a planned leg is navigated along: its stored routed or drawn
 /// line, else the chord between its ends. Null without either.
@@ -142,15 +160,17 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
   final MapController _controller = MapController();
   final ScreenAwake _awake = const ScreenAwake();
 
-  /// Where the traveler was last put on the route, in meters along it.
-  double? _along;
-
-  /// Where they were last put on the way back, while there is one.
-  double? _backAlong;
+  /// The traveler on the route, and on the way back to it while there is one.
+  final NavFollower _onRoute = NavFollower();
+  NavFollower _onBack = NavFollower();
 
   /// The way back to the route the router gave on the press, until the route
   /// is reached again.
   NavRoute? _back;
+
+  /// A reading every second while navigating, asked once the map's mark has
+  /// its first, so the permission is settled by then.
+  PositionListening? _often;
 
   bool _asking = false;
   String? _backProblem;
@@ -163,10 +183,6 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
 
   /// The route as the last build laid it out, which a new fix is put on.
   NavRoute? _route;
-
-  /// Where the last fix was put: on the route, or on the way back to it.
-  NavFix? _onRoute;
-  NavFix? _onBack;
 
   @override
   void initState() {
@@ -184,6 +200,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
   @override
   void dispose() {
     _awake.set(false);
+    _often?.cancel();
     super.dispose();
   }
 
@@ -205,7 +222,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
     RouteProfile profile,
     AppLocalizations l10n,
   ) async {
-    final to = _rejoinPoint(route, from, _along ?? 0);
+    final to = _rejoinPoint(route, from, _onRoute.along ?? 0);
     setState(() {
       _asking = true;
       _backProblem = null;
@@ -216,8 +233,14 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
           .route(waypoints: [from, to], profile: profile);
       if (!mounted) return;
       setState(() {
-        _back = NavRoute([NavLeg(points: path.points, turns: path.turns)]);
-        _backAlong = null;
+        _back = NavRoute([
+          NavLeg(
+            points: path.points,
+            turns: path.turns,
+            mode: route.modeAt(_onRoute.along ?? 0),
+          ),
+        ]);
+        _onBack = NavFollower();
       });
       // The traveler is on the way back from now, not at the next fix.
       if (ref.read(deviceLocationProvider).fix case final fix?) _place(fix);
@@ -249,52 +272,43 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
   /// Puts [fix] on the route, or on the way back while off it, and vibrates
   /// once as the next cue comes near.
   void _place(DeviceFix fix) {
+    _often ??= ref
+        .read(positionFeedProvider)
+        .listen(PositionDemand.navigation, onData: (_) {});
     final route = _route;
     if (route == null || route.points.length < 2) return;
-    final onRoute = trackOnRoute(
-      route,
-      fix.position,
-      lastAlong: _along,
-      accuracyMeters: fix.accuracyMeters,
-    );
-    NavFix? onBack;
-    final back = _back;
-    if (onRoute == null && back != null) {
-      onBack = trackOnRoute(
-        back,
-        fix.position,
-        lastAlong: _backAlong,
-        accuracyMeters: fix.accuracyMeters,
-      );
-    }
     setState(() {
-      _onRoute = onRoute;
-      _onBack = onBack;
-      if (onRoute != null) {
-        _along = onRoute.along;
+      _onRoute.update(route, fix.position, fix.accuracyMeters);
+      final back = _back;
+      if (!_onRoute.off && !_onRoute.poor) {
         // Back on the route: the way back has done its work.
         _back = null;
-        _backAlong = null;
-      } else if (onBack != null) {
-        _backAlong = onBack.along;
+      } else if (back != null) {
+        _onBack.update(back, fix.position, fix.accuracyMeters);
       }
     });
     _alertFor(_next(route));
     if (_following) _controller.move(fix.position, kNavigationZoom);
   }
 
-  /// The next cue: on the route, else on the way back while on it.
-  ({NavCue cue, double meters})? _next(NavRoute route) =>
-      switch ((_onRoute, _onBack, _back)) {
-        (final NavFix fixed, _, _) => route.nextCue(fixed.along),
-        (null, final NavFix fixed, final NavRoute back) => back.nextCue(
-          fixed.along,
-        ),
-        _ => null,
-      };
+  /// The next cue, with how far it is and how the traveler goes there: on the
+  /// route, else on the way back while on it.
+  ({NavCue cue, double meters, NavMode mode})? _next(NavRoute route) {
+    final (follower, line) = switch ((_onRoute, _back)) {
+      (NavFollower(off: false), _) => (_onRoute, route),
+      (_, final back?) when !_onBack.off => (_onBack, back),
+      _ => (null, null),
+    };
+    if (follower?.along case final along?) {
+      if (line!.nextCue(along) case (:final cue, :final meters)) {
+        return (cue: cue, meters: meters, mode: line.modeAt(along));
+      }
+    }
+    return null;
+  }
 
-  void _alertFor(({NavCue cue, double meters})? next) {
-    if (next == null || next.meters > kCueAlertMeters) return;
+  void _alertFor(({NavCue cue, double meters, NavMode mode})? next) {
+    if (next == null || next.meters > next.mode.alertMeters) return;
     if (_alerted == next.cue.along) return;
     _alerted = next.cue.along;
     HapticFeedback.vibrate();
@@ -320,9 +334,10 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
     final route = NavRoute(navLegsOf(legs, tracks));
     _route = route;
     final fix = location.fix;
-    final onRoute = fix == null ? null : _onRoute;
-    final onBack = fix == null ? null : _onBack;
-    final next = fix == null ? null : _next(route);
+    final placed = fix != null && !_onRoute.poor;
+    final offRoute = placed && _onRoute.off;
+    final onBack = offRoute && _back != null && !_onBack.off;
+    final next = placed ? _next(route) : null;
 
     final profile = navigationProfileOf(legs);
     final stretches = plannedStretches(legs, tracks);
@@ -343,9 +358,11 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
         children: [
           _CueBanner(
             fix: fix,
+            poor: fix != null && _onRoute.poor,
             next: next,
-            offRoute: fix != null && onRoute == null && onBack == null,
-            onBack: onBack != null,
+            offRoute: offRoute && !onBack,
+            wrongWay: onBack ? _onBack.wrongWay : _onRoute.wrongWay,
+            onBack: onBack,
             asking: _asking,
             problem: _backProblem,
             onWayBack: profile == null || fix == null
@@ -427,7 +444,10 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
           ),
           MapAttributionBar(basemap: basemap, overlays: overlays),
           _NavigationFooter(
-            remaining: onRoute == null ? null : route.length - onRoute.along,
+            remaining: switch (_onRoute.along) {
+              final along? when placed && !offRoute => route.length - along,
+              _ => null,
+            },
             status: status,
             noTurns: !hasTurns && profile != null,
           ),
@@ -442,8 +462,10 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
 class _CueBanner extends StatelessWidget {
   const _CueBanner({
     required this.fix,
+    required this.poor,
     required this.next,
     required this.offRoute,
+    required this.wrongWay,
     required this.onBack,
     required this.asking,
     required this.problem,
@@ -451,8 +473,10 @@ class _CueBanner extends StatelessWidget {
   });
 
   final DeviceFix? fix;
-  final ({NavCue cue, double meters})? next;
+  final bool poor;
+  final ({NavCue cue, double meters, NavMode mode})? next;
   final bool offRoute;
+  final bool wrongWay;
   final bool onBack;
   final bool asking;
   final String? problem;
@@ -468,6 +492,19 @@ class _CueBanner extends StatelessWidget {
       content = Text(
         l10n.navigationWaiting,
         style: theme.textTheme.titleMedium,
+      );
+    } else if (poor) {
+      content = Row(
+        children: [
+          Icon(Icons.location_searching, color: scheme.error, size: 32),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              l10n.navigationInaccurate,
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
+        ],
       );
     } else if (offRoute) {
       content = Row(
@@ -500,7 +537,26 @@ class _CueBanner extends StatelessWidget {
                   ),
         ],
       );
-    } else if (next case (:final cue, :final meters)) {
+    } else if (wrongWay) {
+      content = Row(
+        children: [
+          Icon(Icons.u_turn_left, size: 40, color: scheme.error),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.navigationWrongWay,
+                  style: theme.textTheme.headlineSmall,
+                ),
+                Text(l10n.navigationUTurn, style: theme.textTheme.titleMedium),
+              ],
+            ),
+          ),
+        ],
+      );
+    } else if (next case (:final cue, :final meters, :final mode)) {
       content = Row(
         children: [
           Icon(cueIcon(cue), size: 40, color: scheme.primary),
@@ -510,7 +566,10 @@ class _CueBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  formatDistance(meters),
+                  // Within a few seconds of it, and past it by a few meters.
+                  meters <= mode.nowMeters
+                      ? l10n.navigationNow
+                      : formatDistance(meters),
                   style: theme.textTheme.headlineSmall,
                 ),
                 Text(cueText(cue, l10n), style: theme.textTheme.titleMedium),

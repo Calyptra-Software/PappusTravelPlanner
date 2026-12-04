@@ -4060,6 +4060,24 @@ abstract class AppLocalizations {
   /// **'Destination'**
   String get navigationArrive;
 
+  /// No description provided for @navigationNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get navigationNow;
+
+  /// No description provided for @navigationInaccurate.
+  ///
+  /// In en, this message translates to:
+  /// **'Position too inaccurate'**
+  String get navigationInaccurate;
+
+  /// No description provided for @navigationWrongWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong way'**
+  String get navigationWrongWay;
+
   /// Accessibility label of the vehicle icon placed on a journey's line and map, estimated from its timetable and last known delays.
   ///
   /// In en, this message translates to:

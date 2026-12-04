@@ -175,7 +175,7 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   until its last listener goes — so a second `getPositionStream` with other settings does
   not fail, it silently answers with the first. `PositionFeed`
   (`features/map/location/position_feed.dart`, `positionFeedProvider`) is therefore the
-  only caller: the map's mark and the track recorder each listen there with a
+  only caller: the map's mark, navigation and the track recorder each listen there with a
   `PositionDemand`, and the feed holds one platform subscription opened for the most
   demanding reader present, closing and reopening it when that changes. A recording
   started under a mark the remembered switch put back on would otherwise have run on the

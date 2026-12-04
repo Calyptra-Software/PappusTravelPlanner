@@ -2394,6 +2394,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navigationArrive => 'Destination';
 
   @override
+  String get navigationNow => 'Now';
+
+  @override
+  String get navigationInaccurate => 'Position too inaccurate';
+
+  @override
+  String get navigationWrongWay => 'Wrong way';
+
+  @override
   String get journeyVehicleEstimated => 'Estimated position of the vehicle';
 
   @override

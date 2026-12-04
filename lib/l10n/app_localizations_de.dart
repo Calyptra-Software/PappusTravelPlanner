@@ -2446,6 +2446,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get navigationArrive => 'Ziel';
 
   @override
+  String get navigationNow => 'Jetzt';
+
+  @override
+  String get navigationInaccurate => 'Position zu ungenau';
+
+  @override
+  String get navigationWrongWay => 'Falsche Richtung';
+
+  @override
   String get journeyVehicleEstimated => 'Geschätzte Position des Fahrzeugs';
 
   @override

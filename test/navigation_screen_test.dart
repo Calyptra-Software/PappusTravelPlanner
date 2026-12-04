@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart' show Position;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +19,7 @@ import 'package:travelplanner/data/database/route_plan.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/features/itinerary/application/itinerary_providers.dart';
 import 'package:travelplanner/features/map/location/device_location.dart';
+import 'package:travelplanner/features/map/location/position_feed.dart';
 import 'package:travelplanner/features/map/map_features.dart';
 import 'package:travelplanner/features/route_planner/application/route_engine.dart';
 import 'package:travelplanner/features/route_planner/application/route_planner_providers.dart';
@@ -42,10 +46,11 @@ class _Location extends DeviceLocationController {
   @override
   Future<void> start() async {}
 
-  void at(LatLng position) => state = DeviceLocationState(
-    on: true,
-    fix: DeviceFix(position: position, accuracyMeters: 5),
-  );
+  void at(LatLng position, {double accuracy = 5}) =>
+      state = DeviceLocationState(
+        on: true,
+        fix: DeviceFix(position: position, accuracyMeters: accuracy),
+      );
 }
 
 /// A router that answers with a straight line and counts the questions.
@@ -197,12 +202,16 @@ void main() {
   group('the screen', () {
     late _Location location;
     late _Router router;
+    late PositionFeed feed;
 
     Future<void> pump(WidgetTester tester, List<ItineraryItem> legs) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       location = _Location();
       router = _Router();
+      final readings = StreamController<Position>();
+      addTearDown(readings.close);
+      feed = PositionFeed(open: (_) => readings.stream);
       tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -224,6 +233,7 @@ void main() {
             ),
             deviceLocationProvider.overrideWith(() => location),
             routeEngineProvider.overrideWithValue(router),
+            positionFeedProvider.overrideWithValue(feed),
           ],
           child: MaterialApp(
             localizationsDelegates: const [
@@ -252,6 +262,7 @@ void main() {
     ) async {
       await pump(tester, [turning]);
       expect(find.text('Waiting for your position…'), findsOneWidget);
+      expect(feed.openFor, isNull);
 
       location.at(_at(200));
       await tester.pump();
@@ -260,6 +271,50 @@ void main() {
       expect(find.text('300 m'), findsOneWidget);
       expect(find.text('800 m to go'), findsOneWidget);
       expect(router.asked, isEmpty);
+      // A reading every second from the first on.
+      expect(feed.openFor, PositionDemand.navigation);
+
+      // At the turn: now, and still for a few meters past it.
+      location.at(_at(495));
+      await tester.pump();
+      expect(find.text('Now'), findsOneWidget);
+      location.at(_at(503));
+      await tester.pump();
+      expect(find.text('Turn left'), findsOneWidget);
+      location.at(_at(520));
+      await tester.pump();
+      expect(find.text('Destination'), findsOneWidget);
+      await settleTiles(tester);
+    });
+
+    testWidgets('going back along the route it says to turn around', (
+      tester,
+    ) async {
+      await pump(tester, [turning]);
+      for (final meters in <double>[200, 230, 260, 240, 220]) {
+        location.at(_at(meters));
+        await tester.pump();
+      }
+
+      expect(find.text('Wrong way'), findsOneWidget);
+      expect(find.text('Turn around'), findsOneWidget);
+
+      location.at(_at(240));
+      await tester.pump();
+      expect(find.text('Turn left'), findsOneWidget);
+      await settleTiles(tester);
+    });
+
+    testWidgets('a poor reading is not put on the route', (tester) async {
+      await pump(tester, [turning]);
+      location.at(_at(200));
+      await tester.pump();
+
+      location.at(_at(495), accuracy: 80);
+      await tester.pump();
+
+      expect(find.text('Position too inaccurate'), findsOneWidget);
+      expect(find.text('Now'), findsNothing);
       await settleTiles(tester);
     });
 
@@ -270,7 +325,13 @@ void main() {
       location.at(_at(200));
       await tester.pump();
 
+      // One reading off is a reading's jitter; three in a row are not.
       location.at(_at(300, 400));
+      await tester.pump();
+      expect(find.text('Not on the planned route'), findsNothing);
+      location.at(_at(305, 400));
+      await tester.pump();
+      location.at(_at(310, 400));
       await tester.pump();
 
       expect(find.text('Not on the planned route'), findsOneWidget);
@@ -281,7 +342,7 @@ void main() {
       await tester.pump();
 
       // From where the traveler is to the route, never behind them.
-      expect(router.asked.single.first, _at(300, 400));
+      expect(router.asked.single.first, _at(310, 400));
       final rejoin = router.asked.single.last;
       expect(rejoin.latitude, greaterThanOrEqualTo(_at(200).latitude));
       expect(find.text('On the way back to the route'), findsOneWidget);

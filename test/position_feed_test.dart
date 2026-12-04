@@ -181,6 +181,35 @@ void main() {
       expect(mark.distanceFilter, 5);
     });
 
+    test('navigating asks every second, without the service', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final settings = positionSettingsFor(
+        PositionDemand.navigation,
+        notice: notice,
+      );
+      expect(settings, isA<AndroidSettings>());
+      settings as AndroidSettings;
+      expect(settings.intervalDuration, const Duration(seconds: 1));
+      expect(settings.foregroundNotificationConfig, isNull);
+      expect(settings.distanceFilter, 0);
+    });
+
+    test('navigating outranks the mark, and a recording outranks it', () {
+      final mark = feed.listen(PositionDemand.mark, onData: (_) {});
+      final navigating = feed.listen(PositionDemand.navigation, onData: (_) {});
+      return pumpEventQueue().then((_) async {
+        expect(feed.openFor, PositionDemand.navigation);
+        final recording = feed.listen(PositionDemand.recording, onData: (_) {});
+        await pumpEventQueue();
+        expect(feed.openFor, PositionDemand.recording);
+        recording.cancel();
+        navigating.cancel();
+        await pumpEventQueue();
+        expect(feed.openFor, PositionDemand.mark);
+        mark.cancel();
+      });
+    });
+
     test('elsewhere a recording asks for nothing Android-specific', () {
       debugDefaultTargetPlatformOverride = TargetPlatform.linux;
       final settings = positionSettingsFor(
