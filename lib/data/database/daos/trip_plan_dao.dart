@@ -91,8 +91,9 @@ class TripPlanDao extends DatabaseAccessor<AppDatabase>
       alternativeSets,
     )..where((s) => s.tripId.equals(fromTripId))).get();
     final branchMap = <int, int>{};
+    final setMap = <int, int>{};
     for (final set in sets) {
-      final newSetId = await into(alternativeSets).insert(
+      final newSetId = setMap[set.id] = await into(alternativeSets).insert(
         AlternativeSetsCompanion.insert(
           tripId: toTripId,
           date: shift(set.date),
@@ -174,6 +175,18 @@ class TripPlanDao extends DatabaseAccessor<AppDatabase>
       // to redraw on every copy is missing by Thursday. The checklist travels
       // for the same reason.
       await attachedDatabase.trackDao.copyItemTracks(item.id, copy);
+    }
+
+    // A decision inside a run follows its run into the copy. Its run always
+    // has a member entry (`GroupDao`), so the clone is in [groupMap] by now.
+    for (final set in sets) {
+      final sourceGroup = set.groupId;
+      if (sourceGroup == null) continue;
+      await (update(
+        alternativeSets,
+      )..where((s) => s.id.equals(setMap[set.id]!))).write(
+        AlternativeSetsCompanion(groupId: Value(groupMap[sourceGroup])),
+      );
     }
 
     // In the order the source keeps them, so the copy reads the same way. The

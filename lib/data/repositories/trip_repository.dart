@@ -450,10 +450,11 @@ class TripRepository {
   /// Imports a planned journey as a run of transport legs. Each leg is appended
   /// to the end of its day — or, with [alternativeId], to the end of that option
   /// of a decision, which is where the search opened from an option's *Add
-  /// transport* puts what it finds. Then, unless [group] is false, each maximal
-  /// run of legs sharing a day is bundled into one group (a shared ticket) — a
-  /// journey crossing midnight becomes one group per day, since a group lives
-  /// within a single day. Returns the new item ids in order.
+  /// transport* puts what it finds. Then, unless [group] is false or the option
+  /// is a stretch of a run, each maximal run of legs sharing a day is bundled
+  /// into one group (a shared ticket) — a journey crossing midnight becomes one
+  /// group per day, since a group lives within a single day. Returns the new
+  /// item ids in order.
   /// [shapes] runs parallel to [legs]: the route each one takes, as the routing
   /// service's own encoded polyline at *its* precision. Each becomes a
   /// [TrackSource.routed] track on the leg it belongs to, which is what lets the
@@ -478,7 +479,9 @@ class TripRepository {
       alternativeId: alternativeId,
     );
     await _writeRoutedShapes(ids, shapes, elevations, sources);
-    if (group) {
+    // An option of a decision inside a run takes no bundle: the run's ticket
+    // covers it.
+    if (group && !await _db.alternativeDao.isOptionInRun(alternativeId)) {
       var i = 0;
       while (i < legs.length) {
         var j = i;

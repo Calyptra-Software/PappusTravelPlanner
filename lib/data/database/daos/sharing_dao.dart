@@ -258,6 +258,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
             date: s.date,
             sortOrder: s.sortOrder,
             label: s.label,
+            groupLocalId: s.groupId,
             alternatives: [
               for (final a in branchRows.where((a) => a.setId == s.id))
                 BundleAlternative(
@@ -449,6 +450,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
             date: s.date,
             sortOrder: Value(s.sortOrder),
             label: Value(s.label),
+            groupId: Value(_mapId(groupIds, s.groupLocalId)),
           ),
         );
         for (final a in s.alternatives) {

@@ -26,6 +26,23 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   branch. Deleting a branch **deletes its items** (cascade — unlike dissolving a group, which
   frees them), and a set left with one branch is flattened back into the day. Ops live in
   `AlternativeDao`.
+- **A decision can be a stretch of a run** (`AlternativeSets.groupId`, v46,
+  `AlternativeDao.createSetInRun`): a ski day keeps one pass while one descent has a variant.
+  Before this, a variant meant the whole run as an option, so two independent variants in one
+  day took four options, each repeating the shared part. The set holds one slot among the
+  run's members (`RunSlot`, `GroupDao.runSlots`); its options' entries carry no `groupId`.
+  **One level only**: the run sits loose on its day, and an option inside a run holds no
+  groups, since the run's ticket covers it (`groupItems`, `moveGroup`/`copyGroup` and
+  `createSetFromItem` throw; `insertJourney`, `replaceJourneyLegs` and `rewriteRoute` bundle
+  nothing there). So the live rule is unchanged: an entry counts when loose or in a chosen
+  option. **A run keeps at least one member entry**: a stretch never takes the whole run, and
+  when the last member leaves, the decisions stay on the day and the ticket and its files go
+  to the trip, since on an entry of one option they would count or not depending on the choice.
+  That keeps every reader that asks a run's members whether its ticket counts right, an older
+  app reading a `.tpt` among them, so `groupLocalId` was added without a format bump: such an
+  app shows the decision beside the run and counts the same money. Dissolving the run leaves
+  the decision on the day; deleting it deletes the decision; keeping one option hands its
+  entries back to the run.
 - The timeline renders a day as a list of **blocks** (`features/itinerary/day_blocks.dart`,
   pure): an `ItemBlock` (a loose item), a `GroupBlock` (a whole run), or a `DecisionBlock` (a
   whole set). A decision draws as

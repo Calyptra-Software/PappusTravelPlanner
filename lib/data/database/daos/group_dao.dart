@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../app_database.dart';
 import '../item_copy.dart';
+import '../run_slots.dart';
 import '../tables.dart';
 
 part 'group_dao.g.dart';
@@ -10,7 +11,16 @@ part 'group_dao.g.dart';
 /// single expense (e.g. a train ticket covering several legs). Also owns
 /// [ItineraryItems] and [Costs] so grouping operations that re-point items and
 /// costs run in one transaction.
-@DriftAccessor(tables: [ItemGroups, ItineraryItems, Costs, Attachments])
+@DriftAccessor(
+  tables: [
+    ItemGroups,
+    ItineraryItems,
+    Costs,
+    Attachments,
+    AlternativeSets,
+    Alternatives,
+  ],
+)
 class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
   GroupDao(super.db);
 
@@ -31,7 +41,8 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
   /// Throws if the two items sit in different alternative branches (or one in a
   /// branch and one loose): a group must lie entirely inside one branch or
   /// entirely outside, or whether its shared cost counts toward the trip would
-  /// have no answer.
+  /// have no answer. Throws too inside an option of a decision that is itself a
+  /// stretch of a run: the run's ticket covers that option already.
   Future<int> groupItems(int firstItemId, int secondItemId) {
     return transaction(() async {
       final first = await _item(firstItemId);
@@ -39,14 +50,22 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
       if (first.alternativeId != second.alternativeId) {
         throw ArgumentError('Cannot group items across alternative branches.');
       }
+      if (await attachedDatabase.alternativeDao.isOptionInRun(
+        first.alternativeId,
+      )) {
+        throw ArgumentError('Cannot group items inside a run\'s decision.');
+      }
       final ga = first.groupId;
       final gb = second.groupId;
 
       if (ga != null && gb != null) {
         if (ga == gb) return ga;
-        // Merge gb into ga: repoint its members and any shared costs, drop it.
+        // Merge gb into ga: repoint its members, its decisions and any shared
+        // costs, drop it.
         await (update(itineraryItems)..where((i) => i.groupId.equals(gb)))
             .write(ItineraryItemsCompanion(groupId: Value(ga)));
+        await (update(alternativeSets)..where((s) => s.groupId.equals(gb)))
+            .write(AlternativeSetsCompanion(groupId: Value(ga)));
         await (update(costs)..where((c) => c.groupId.equals(gb))).write(
           CostsCompanion(groupId: Value(ga)),
         );
@@ -85,13 +104,12 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
   /// Fully dissolves a group: frees all its members and deletes it. Anything
   /// shared — the fare, and the files hung on the run itself — is kept,
   /// re-pointed to the group's first remaining member so it isn't lost with the
-  /// group (it would otherwise cascade-delete).
+  /// group (it would otherwise cascade-delete). A decision inside the run stays
+  /// where it is, as a decision on the day.
   Future<void> dissolveGroup(int groupId) {
     return transaction(() async {
       await _preserveSharedThings(groupId);
-      await (update(itineraryItems)..where((i) => i.groupId.equals(groupId)))
-          .write(const ItineraryItemsCompanion(groupId: Value(null)));
-      await (delete(itemGroups)..where((g) => g.id.equals(groupId))).go();
+      await _release(groupId);
     });
   }
 
@@ -105,8 +123,14 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
   /// shared ones cascade with the group. That is the honest reading: a ticket is
   /// not still paid for, nor worth keeping a photograph of, once every leg it
   /// covered has been deleted.
+  ///
+  /// A decision inside the run goes with it, every option and its entries: it
+  /// was a stretch of the run.
   Future<void> deleteGroup(int groupId) {
     return transaction(() async {
+      await (delete(
+        alternativeSets,
+      )..where((s) => s.groupId.equals(groupId))).go();
       await (delete(
         itineraryItems,
       )..where((i) => i.groupId.equals(groupId))).go();
@@ -139,33 +163,47 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
   ///
   /// The shared cost rides along untouched: it hangs off the group, and the
   /// group survives the move. Members keep their order among themselves,
-  /// appended after whatever the destination already holds.
+  /// appended after whatever the destination already holds, and a decision
+  /// inside the run moves with it in its place.
+  ///
+  /// Throws for a destination the run cannot go to (see [_checkDestination]).
   Future<void> moveGroup(
     int groupId, {
     required DateTime day,
     int? alternativeId,
   }) {
     return transaction(() async {
-      final members = await _members(groupId);
-      if (members.isEmpty) return;
+      final slots = await runSlots(groupId);
+      if (slots.isEmpty) return;
+      await _checkDestination(slots, alternativeId);
+      final tripId = (await _group(groupId)).tripId;
       final base = alternativeId != null
           ? await attachedDatabase.itineraryDao.nextSortOrderInAlternative(
               alternativeId,
             )
-          : await attachedDatabase.itineraryDao.nextSortOrder(
-              members.first.tripId,
-              day,
+          : await attachedDatabase.itineraryDao.nextSortOrder(tripId, day);
+      for (final (i, slot) in slots.indexed) {
+        switch (slot) {
+          case RunItemSlot(:final item):
+            await (update(
+              itineraryItems,
+            )..where((it) => it.id.equals(item.id))).write(
+              ItineraryItemsCompanion(
+                date: Value(day),
+                alternativeId: Value(alternativeId),
+                sortOrder: Value(base + i),
+              ),
             );
-      for (var i = 0; i < members.length; i++) {
-        await (update(
-          itineraryItems,
-        )..where((it) => it.id.equals(members[i].id))).write(
-          ItineraryItemsCompanion(
-            date: Value(day),
-            alternativeId: Value(alternativeId),
-            sortOrder: Value(base + i),
-          ),
-        );
+          case RunSetSlot(:final set):
+            await (update(
+              alternativeSets,
+            )..where((s) => s.id.equals(set.id))).write(
+              AlternativeSetsCompanion(
+                date: Value(day),
+                sortOrder: Value(base + i),
+              ),
+            );
+        }
       }
     });
   }
@@ -177,7 +215,10 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
   /// As everywhere, a copy takes the **plan, not the money** — neither the
   /// members' own costs nor the group's shared cost come along ([copyItemPlan]).
   /// The copy is a bundle to price afresh, not a second claim on a payment that
-  /// happened once.
+  /// happened once. A decision inside the run is copied with every option and
+  /// which one is chosen, as duplicating an option copies its plan.
+  ///
+  /// Throws for a destination the run cannot go to (see [_checkDestination]).
   Future<int> copyGroup(
     int groupId, {
     required DateTime day,
@@ -185,7 +226,8 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
   }) {
     return transaction(() async {
       final source = await _group(groupId);
-      final members = await _members(groupId);
+      final slots = await runSlots(groupId);
+      await _checkDestination(slots, alternativeId);
       final base = alternativeId != null
           ? await attachedDatabase.itineraryDao.nextSortOrderInAlternative(
               alternativeId,
@@ -201,18 +243,28 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
           collapsed: Value(source.collapsed),
         ),
       );
-      for (var i = 0; i < members.length; i++) {
-        final copy = await into(itineraryItems).insert(
-          copyItemPlan(
-            members[i],
-            date: day,
-            alternativeId: alternativeId,
-            groupId: newGroupId,
-            sortOrder: base + i,
-          ),
-        );
-        // Each member brings the line it followed, as it brings its route.
-        await attachedDatabase.trackDao.copyItemTracks(members[i].id, copy);
+      for (final (i, slot) in slots.indexed) {
+        switch (slot) {
+          case RunItemSlot(:final item):
+            final copy = await into(itineraryItems).insert(
+              copyItemPlan(
+                item,
+                date: day,
+                alternativeId: alternativeId,
+                groupId: newGroupId,
+                sortOrder: base + i,
+              ),
+            );
+            // Each member brings the line it followed, as it brings its route.
+            await attachedDatabase.trackDao.copyItemTracks(item.id, copy);
+          case RunSetSlot(:final set):
+            await attachedDatabase.alternativeDao.copySet(
+              set.id,
+              date: day,
+              sortOrder: base + i,
+              groupId: newGroupId,
+            );
+        }
       }
       return newGroupId;
     });
@@ -250,22 +302,96 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
     );
   }
 
+  /// [groupId]'s members and the decisions inside it, in the order the run
+  /// reads: by day, then by slot, the two sharing the day's ordering space.
+  Future<List<RunSlot>> runSlots(int groupId) async =>
+      mergeRunSlots(await _members(groupId), await setsInRun(groupId));
+
+  /// The decisions that are stretches of [groupId], by day and slot.
+  Future<List<AlternativeSet>> setsInRun(int groupId) {
+    return (select(alternativeSets)
+          ..where((s) => s.groupId.equals(groupId))
+          ..orderBy([
+            (s) => OrderingTerm(expression: s.date),
+            (s) => OrderingTerm(expression: s.sortOrder),
+          ]))
+        .get();
+  }
+
+  /// Restores a run's invariants after something left it: see
+  /// [_dissolveIfDegenerate]. For `AlternativeDao`, whose deleting a decision
+  /// inside a run is such a leaving.
+  Future<void> tidyRun(int groupId) => _dissolveIfDegenerate(groupId);
+
   Future<ItineraryItem> _item(int id) =>
       (select(itineraryItems)..where((i) => i.id.equals(id))).getSingle();
 
   Future<ItemGroup> _group(int id) =>
       (select(itemGroups)..where((g) => g.id.equals(id))).getSingle();
 
-  /// Dissolves [groupId] when it no longer holds at least two members, so a
-  /// group of one is never left dangling. Preserves what hangs on the run
-  /// itself first — the fare and the shared files alike.
-  Future<void> _dissolveIfDegenerate(int groupId) async {
-    final members = await _members(groupId);
-    if (members.length >= 2) return;
-    await _preserveSharedThings(groupId, members: members);
+  /// Refuses to put a run where it would nest decisions or groups two levels
+  /// deep: a run holding a decision only goes onto a day, and no run goes into
+  /// an option of a decision inside a run, whose run's ticket already covers
+  /// it.
+  Future<void> _checkDestination(
+    List<RunSlot> slots,
+    int? alternativeId,
+  ) async {
+    if (alternativeId == null) return;
+    if (slots.any((s) => s is RunSetSlot)) {
+      throw ArgumentError.value(
+        alternativeId,
+        'alternativeId',
+        'A run holding a decision cannot go into an option.',
+      );
+    }
+    if (await attachedDatabase.alternativeDao.isOptionInRun(alternativeId)) {
+      throw ArgumentError.value(
+        alternativeId,
+        'alternativeId',
+        'A run cannot go into an option of a decision inside a run.',
+      );
+    }
+  }
+
+  /// Frees [groupId]'s members and decisions and deletes it.
+  Future<void> _release(int groupId) async {
     await (update(itineraryItems)..where((i) => i.groupId.equals(groupId)))
         .write(const ItineraryItemsCompanion(groupId: Value(null)));
+    await (update(alternativeSets)..where((s) => s.groupId.equals(groupId)))
+        .write(const AlternativeSetsCompanion(groupId: Value(null)));
     await (delete(itemGroups)..where((g) => g.id.equals(groupId))).go();
+  }
+
+  /// Dissolves [groupId] when it is no longer a run, so a group of one is never
+  /// left dangling. Preserves what hangs on the run itself first — the fare and
+  /// the shared files alike.
+  ///
+  /// A run is two slots or more with **at least one member entry**: a decision
+  /// is a slot, but a run of decisions alone would have no entry for the readers
+  /// that ask its members whether its ticket counts (an older app reading a
+  /// shared trip among them). So when the last member leaves a run that still
+  /// holds decisions, the decisions stay on the day, and the ticket and its
+  /// files go to the trip: onto an entry of one option, they would count or not
+  /// depending on which option is chosen, which the ticket never did.
+  Future<void> _dissolveIfDegenerate(int groupId) async {
+    final members = await _members(groupId);
+    final sets = await setsInRun(groupId);
+    if (members.length + sets.length >= 2 && members.isNotEmpty) return;
+    if (members.isEmpty && sets.isNotEmpty) {
+      final tripId = (await _group(groupId)).tripId;
+      await (update(costs)..where((c) => c.groupId.equals(groupId))).write(
+        CostsCompanion(groupId: const Value(null), tripId: Value(tripId)),
+      );
+      await (update(
+        attachments,
+      )..where((a) => a.groupId.equals(groupId))).write(
+        AttachmentsCompanion(groupId: const Value(null), tripId: Value(tripId)),
+      );
+    } else {
+      await _preserveSharedThings(groupId, members: members);
+    }
+    await _release(groupId);
   }
 
   /// Re-points everything hanging on the group itself — its shared cost and its

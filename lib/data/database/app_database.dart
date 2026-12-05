@@ -87,7 +87,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 45;
+  int get schemaVersion => 46;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -232,7 +232,14 @@ class AppDatabase extends _$AppDatabase {
       // is already what the trip counts, so after the fact you just point it
       // at what happened. Only reachable from v17, which shipped the column.
       if (from == 17) {
-        await m.alterTable(TableMigration(alternativeSets));
+        // The rebuild is to the current schema, so v46's run link is created
+        // here rather than copied.
+        await m.alterTable(
+          TableMigration(
+            alternativeSets,
+            newColumns: [alternativeSets.groupId],
+          ),
+        );
       }
       // v19 added the actual start/end times of an itinerary entry beside
       // the planned ones it already had. Nothing to backfill: an existing
@@ -495,6 +502,19 @@ class AppDatabase extends _$AppDatabase {
       // three already in it.
       if (from < 45 && from >= 20 && await _hasTable('transport_modes')) {
         await transportModeDao.adoptOrAddBuiltins(kLiftModeIconIds);
+      }
+      // v46 lets a decision be a stretch of a run (`alternative_sets.group_id`).
+      // Null on every existing decision, which sits on its day. Skipped below
+      // v18, where the table was created or rebuilt above from the current
+      // schema, and wherever the column is there already, for the reason
+      // [_addItineraryColumnsIfMissing] gives.
+      if (from < 46 && from >= 18 && await _hasTable('alternative_sets')) {
+        final existing = (await customSelect(
+          'PRAGMA table_info(alternative_sets)',
+        ).get()).map((r) => r.read<String>('name')).toSet();
+        if (!existing.contains(alternativeSets.groupId.name)) {
+          await m.addColumn(alternativeSets, alternativeSets.groupId);
+        }
       }
     },
     beforeOpen: (details) async {

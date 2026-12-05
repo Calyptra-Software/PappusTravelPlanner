@@ -1201,8 +1201,29 @@ class $AlternativeSetsTable extends AlternativeSets
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, tripId, date, sortOrder, label];
+  late final GeneratedColumn<int> groupId = GeneratedColumn<int>(
+    'group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES item_groups (id) ON DELETE SET NULL',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    tripId,
+    date,
+    sortOrder,
+    label,
+    groupId,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1246,6 +1267,12 @@ class $AlternativeSetsTable extends AlternativeSets
         label.isAcceptableOrUnknown(data['label']!, _labelMeta),
       );
     }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    }
     return context;
   }
 
@@ -1275,6 +1302,10 @@ class $AlternativeSetsTable extends AlternativeSets
         DriftSqlType.string,
         data['${effectivePrefix}label'],
       ),
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}group_id'],
+      ),
     );
   }
 
@@ -1300,12 +1331,22 @@ class AlternativeSet extends DataClass implements Insertable<AlternativeSet> {
   /// Optional display name (e.g. "Saturday afternoon"); falls back to a default
   /// label in the UI.
   final String? label;
+
+  /// The run this decision is a stretch of, or null when it sits directly on
+  /// its day. A decision in a run holds one slot among the run's members, in
+  /// the same ordering space ([sortOrder]), so a ski day keeps one ticket while
+  /// one of its descents has a variant. One level only: the run is loose on its
+  /// day (not in an option), and the decision's options hold no groups, which
+  /// `AlternativeDao` and `GroupDao` enforce. Dissolving the run sets this to
+  /// null, leaving the decision in its place on the day.
+  final int? groupId;
   const AlternativeSet({
     required this.id,
     required this.tripId,
     required this.date,
     required this.sortOrder,
     this.label,
+    this.groupId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1316,6 +1357,9 @@ class AlternativeSet extends DataClass implements Insertable<AlternativeSet> {
     map['sort_order'] = Variable<int>(sortOrder);
     if (!nullToAbsent || label != null) {
       map['label'] = Variable<String>(label);
+    }
+    if (!nullToAbsent || groupId != null) {
+      map['group_id'] = Variable<int>(groupId);
     }
     return map;
   }
@@ -1329,6 +1373,9 @@ class AlternativeSet extends DataClass implements Insertable<AlternativeSet> {
       label: label == null && nullToAbsent
           ? const Value.absent()
           : Value(label),
+      groupId: groupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupId),
     );
   }
 
@@ -1343,6 +1390,7 @@ class AlternativeSet extends DataClass implements Insertable<AlternativeSet> {
       date: serializer.fromJson<DateTime>(json['date']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       label: serializer.fromJson<String?>(json['label']),
+      groupId: serializer.fromJson<int?>(json['groupId']),
     );
   }
   @override
@@ -1354,6 +1402,7 @@ class AlternativeSet extends DataClass implements Insertable<AlternativeSet> {
       'date': serializer.toJson<DateTime>(date),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'label': serializer.toJson<String?>(label),
+      'groupId': serializer.toJson<int?>(groupId),
     };
   }
 
@@ -1363,12 +1412,14 @@ class AlternativeSet extends DataClass implements Insertable<AlternativeSet> {
     DateTime? date,
     int? sortOrder,
     Value<String?> label = const Value.absent(),
+    Value<int?> groupId = const Value.absent(),
   }) => AlternativeSet(
     id: id ?? this.id,
     tripId: tripId ?? this.tripId,
     date: date ?? this.date,
     sortOrder: sortOrder ?? this.sortOrder,
     label: label.present ? label.value : this.label,
+    groupId: groupId.present ? groupId.value : this.groupId,
   );
   AlternativeSet copyWithCompanion(AlternativeSetsCompanion data) {
     return AlternativeSet(
@@ -1377,6 +1428,7 @@ class AlternativeSet extends DataClass implements Insertable<AlternativeSet> {
       date: data.date.present ? data.date.value : this.date,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       label: data.label.present ? data.label.value : this.label,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
     );
   }
 
@@ -1387,13 +1439,14 @@ class AlternativeSet extends DataClass implements Insertable<AlternativeSet> {
           ..write('tripId: $tripId, ')
           ..write('date: $date, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('label: $label')
+          ..write('label: $label, ')
+          ..write('groupId: $groupId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, tripId, date, sortOrder, label);
+  int get hashCode => Object.hash(id, tripId, date, sortOrder, label, groupId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1402,7 +1455,8 @@ class AlternativeSet extends DataClass implements Insertable<AlternativeSet> {
           other.tripId == this.tripId &&
           other.date == this.date &&
           other.sortOrder == this.sortOrder &&
-          other.label == this.label);
+          other.label == this.label &&
+          other.groupId == this.groupId);
 }
 
 class AlternativeSetsCompanion extends UpdateCompanion<AlternativeSet> {
@@ -1411,12 +1465,14 @@ class AlternativeSetsCompanion extends UpdateCompanion<AlternativeSet> {
   final Value<DateTime> date;
   final Value<int> sortOrder;
   final Value<String?> label;
+  final Value<int?> groupId;
   const AlternativeSetsCompanion({
     this.id = const Value.absent(),
     this.tripId = const Value.absent(),
     this.date = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.label = const Value.absent(),
+    this.groupId = const Value.absent(),
   });
   AlternativeSetsCompanion.insert({
     this.id = const Value.absent(),
@@ -1424,6 +1480,7 @@ class AlternativeSetsCompanion extends UpdateCompanion<AlternativeSet> {
     required DateTime date,
     this.sortOrder = const Value.absent(),
     this.label = const Value.absent(),
+    this.groupId = const Value.absent(),
   }) : tripId = Value(tripId),
        date = Value(date);
   static Insertable<AlternativeSet> custom({
@@ -1432,6 +1489,7 @@ class AlternativeSetsCompanion extends UpdateCompanion<AlternativeSet> {
     Expression<DateTime>? date,
     Expression<int>? sortOrder,
     Expression<String>? label,
+    Expression<int>? groupId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1439,6 +1497,7 @@ class AlternativeSetsCompanion extends UpdateCompanion<AlternativeSet> {
       if (date != null) 'date': date,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (label != null) 'label': label,
+      if (groupId != null) 'group_id': groupId,
     });
   }
 
@@ -1448,6 +1507,7 @@ class AlternativeSetsCompanion extends UpdateCompanion<AlternativeSet> {
     Value<DateTime>? date,
     Value<int>? sortOrder,
     Value<String?>? label,
+    Value<int?>? groupId,
   }) {
     return AlternativeSetsCompanion(
       id: id ?? this.id,
@@ -1455,6 +1515,7 @@ class AlternativeSetsCompanion extends UpdateCompanion<AlternativeSet> {
       date: date ?? this.date,
       sortOrder: sortOrder ?? this.sortOrder,
       label: label ?? this.label,
+      groupId: groupId ?? this.groupId,
     );
   }
 
@@ -1476,6 +1537,9 @@ class AlternativeSetsCompanion extends UpdateCompanion<AlternativeSet> {
     if (label.present) {
       map['label'] = Variable<String>(label.value);
     }
+    if (groupId.present) {
+      map['group_id'] = Variable<int>(groupId.value);
+    }
     return map;
   }
 
@@ -1486,7 +1550,8 @@ class AlternativeSetsCompanion extends UpdateCompanion<AlternativeSet> {
           ..write('tripId: $tripId, ')
           ..write('date: $date, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('label: $label')
+          ..write('label: $label, ')
+          ..write('groupId: $groupId')
           ..write(')'))
         .toString();
   }
@@ -10590,6 +10655,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'item_groups',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('alternative_sets', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'alternative_sets',
         limitUpdateKind: UpdateKind.delete,
       ),
@@ -12199,6 +12271,26 @@ final class $$ItemGroupsTableReferences
     );
   }
 
+  static MultiTypedResultKey<$AlternativeSetsTable, List<AlternativeSet>>
+  _alternativeSetsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.alternativeSets,
+    aliasName: 'item_groups__id__alternative_sets__group_id',
+  );
+
+  $$AlternativeSetsTableProcessedTableManager get alternativeSetsRefs {
+    final manager = $$AlternativeSetsTableTableManager(
+      $_db,
+      $_db.alternativeSets,
+    ).filter((f) => f.groupId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _alternativeSetsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$ItineraryItemsTable, List<ItineraryItem>>
   _itineraryItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.itineraryItems,
@@ -12300,6 +12392,31 @@ class $$ItemGroupsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> alternativeSetsRefs(
+    Expression<bool> Function($$AlternativeSetsTableFilterComposer f) f,
+  ) {
+    final $$AlternativeSetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.alternativeSets,
+      getReferencedColumn: (t) => t.groupId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AlternativeSetsTableFilterComposer(
+            $db: $db,
+            $table: $db.alternativeSets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<bool> itineraryItemsRefs(
@@ -12467,6 +12584,31 @@ class $$ItemGroupsTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> alternativeSetsRefs<T extends Object>(
+    Expression<T> Function($$AlternativeSetsTableAnnotationComposer a) f,
+  ) {
+    final $$AlternativeSetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.alternativeSets,
+      getReferencedColumn: (t) => t.groupId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AlternativeSetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.alternativeSets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> itineraryItemsRefs<T extends Object>(
     Expression<T> Function($$ItineraryItemsTableAnnotationComposer a) f,
   ) {
@@ -12558,6 +12700,7 @@ class $$ItemGroupsTableTableManager
           ItemGroup,
           PrefetchHooks Function({
             bool tripId,
+            bool alternativeSetsRefs,
             bool itineraryItemsRefs,
             bool costsRefs,
             bool attachmentsRefs,
@@ -12609,6 +12752,7 @@ class $$ItemGroupsTableTableManager
           prefetchHooksCallback:
               ({
                 tripId = false,
+                alternativeSetsRefs = false,
                 itineraryItemsRefs = false,
                 costsRefs = false,
                 attachmentsRefs = false,
@@ -12616,6 +12760,7 @@ class $$ItemGroupsTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (alternativeSetsRefs) db.alternativeSets,
                     if (itineraryItemsRefs) db.itineraryItems,
                     if (costsRefs) db.costs,
                     if (attachmentsRefs) db.attachments,
@@ -12655,6 +12800,26 @@ class $$ItemGroupsTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (alternativeSetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ItemGroup,
+                          $ItemGroupsTable,
+                          AlternativeSet,
+                          $AlternativeSetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItemGroupsTableReferences
+                              ._alternativeSetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItemGroupsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).alternativeSetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'group_id',
+                          typedResults: items,
+                        ),
                       if (itineraryItemsRefs)
                         await $_getPrefetchedDataByColumns<
                           ItemGroup,
@@ -12737,6 +12902,7 @@ typedef $$ItemGroupsTableProcessedTableManager =
       ItemGroup,
       PrefetchHooks Function({
         bool tripId,
+        bool alternativeSetsRefs,
         bool itineraryItemsRefs,
         bool costsRefs,
         bool attachmentsRefs,
@@ -12749,6 +12915,7 @@ typedef $$AlternativeSetsTableCreateCompanionBuilder =
       required DateTime date,
       Value<int> sortOrder,
       Value<String?> label,
+      Value<int?> groupId,
     });
 typedef $$AlternativeSetsTableUpdateCompanionBuilder =
     AlternativeSetsCompanion Function({
@@ -12757,6 +12924,7 @@ typedef $$AlternativeSetsTableUpdateCompanionBuilder =
       Value<DateTime> date,
       Value<int> sortOrder,
       Value<String?> label,
+      Value<int?> groupId,
     });
 
 final class $$AlternativeSetsTableReferences
@@ -12779,6 +12947,23 @@ final class $$AlternativeSetsTableReferences
       $_db.trips,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_tripIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ItemGroupsTable _groupIdTable(_$AppDatabase db) =>
+      db.itemGroups.createAlias('alternative_sets__group_id__item_groups__id');
+
+  $$ItemGroupsTableProcessedTableManager? get groupId {
+    final $_column = $_itemColumn<int>('group_id');
+    if ($_column == null) return null;
+    final manager = $$ItemGroupsTableTableManager(
+      $_db,
+      $_db.itemGroups,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_groupIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -12847,6 +13032,29 @@ class $$AlternativeSetsTableFilterComposer
           }) => $$TripsTableFilterComposer(
             $db: $db,
             $table: $db.trips,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ItemGroupsTableFilterComposer get groupId {
+    final $$ItemGroupsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.itemGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemGroupsTableFilterComposer(
+            $db: $db,
+            $table: $db.itemGroups,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -12933,6 +13141,29 @@ class $$AlternativeSetsTableOrderingComposer
     );
     return composer;
   }
+
+  $$ItemGroupsTableOrderingComposer get groupId {
+    final $$ItemGroupsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.itemGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemGroupsTableOrderingComposer(
+            $db: $db,
+            $table: $db.itemGroups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$AlternativeSetsTableAnnotationComposer
@@ -12970,6 +13201,29 @@ class $$AlternativeSetsTableAnnotationComposer
           }) => $$TripsTableAnnotationComposer(
             $db: $db,
             $table: $db.trips,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ItemGroupsTableAnnotationComposer get groupId {
+    final $$ItemGroupsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.itemGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemGroupsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.itemGroups,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13018,7 +13272,11 @@ class $$AlternativeSetsTableTableManager
           $$AlternativeSetsTableUpdateCompanionBuilder,
           (AlternativeSet, $$AlternativeSetsTableReferences),
           AlternativeSet,
-          PrefetchHooks Function({bool tripId, bool alternativesRefs})
+          PrefetchHooks Function({
+            bool tripId,
+            bool groupId,
+            bool alternativesRefs,
+          })
         > {
   $$AlternativeSetsTableTableManager(
     _$AppDatabase db,
@@ -13040,12 +13298,14 @@ class $$AlternativeSetsTableTableManager
                 Value<DateTime> date = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<String?> label = const Value.absent(),
+                Value<int?> groupId = const Value.absent(),
               }) => AlternativeSetsCompanion(
                 id: id,
                 tripId: tripId,
                 date: date,
                 sortOrder: sortOrder,
                 label: label,
+                groupId: groupId,
               ),
           createCompanionCallback:
               ({
@@ -13054,12 +13314,14 @@ class $$AlternativeSetsTableTableManager
                 required DateTime date,
                 Value<int> sortOrder = const Value.absent(),
                 Value<String?> label = const Value.absent(),
+                Value<int?> groupId = const Value.absent(),
               }) => AlternativeSetsCompanion.insert(
                 id: id,
                 tripId: tripId,
                 date: date,
                 sortOrder: sortOrder,
                 label: label,
+                groupId: groupId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -13069,70 +13331,88 @@ class $$AlternativeSetsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({tripId = false, alternativesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (alternativesRefs) db.alternatives],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (tripId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.tripId,
-                                referencedTable:
-                                    $$AlternativeSetsTableReferences
-                                        ._tripIdTable(db),
-                                referencedColumn:
-                                    $$AlternativeSetsTableReferences
-                                        ._tripIdTable(db)
-                                        .id,
-                              )
-                              as T;
-                    }
+          prefetchHooksCallback:
+              ({tripId = false, groupId = false, alternativesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (alternativesRefs) db.alternatives,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (tripId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.tripId,
+                                    referencedTable:
+                                        $$AlternativeSetsTableReferences
+                                            ._tripIdTable(db),
+                                    referencedColumn:
+                                        $$AlternativeSetsTableReferences
+                                            ._tripIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (groupId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.groupId,
+                                    referencedTable:
+                                        $$AlternativeSetsTableReferences
+                                            ._groupIdTable(db),
+                                    referencedColumn:
+                                        $$AlternativeSetsTableReferences
+                                            ._groupIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (alternativesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          AlternativeSet,
+                          $AlternativeSetsTable,
+                          Alternative,
+                          $AlternativesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AlternativeSetsTableReferences
+                              ._alternativesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AlternativeSetsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).alternativesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'set_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (alternativesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      AlternativeSet,
-                      $AlternativeSetsTable,
-                      Alternative,
-                      $AlternativesTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$AlternativeSetsTableReferences
-                          ._alternativesRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$AlternativeSetsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).alternativesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'set_id',
-                      typedResults: items,
-                    ),
-                ];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -13149,7 +13429,7 @@ typedef $$AlternativeSetsTableProcessedTableManager =
       $$AlternativeSetsTableUpdateCompanionBuilder,
       (AlternativeSet, $$AlternativeSetsTableReferences),
       AlternativeSet,
-      PrefetchHooks Function({bool tripId, bool alternativesRefs})
+      PrefetchHooks Function({bool tripId, bool groupId, bool alternativesRefs})
     >;
 typedef $$AlternativesTableCreateCompanionBuilder =
     AlternativesCompanion Function({

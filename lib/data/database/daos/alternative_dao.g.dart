@@ -5,9 +5,9 @@ part of 'alternative_dao.dart';
 // ignore_for_file: type=lint
 mixin _$AlternativeDaoMixin on DatabaseAccessor<AppDatabase> {
   $TripsTable get trips => attachedDatabase.trips;
+  $ItemGroupsTable get itemGroups => attachedDatabase.itemGroups;
   $AlternativeSetsTable get alternativeSets => attachedDatabase.alternativeSets;
   $AlternativesTable get alternatives => attachedDatabase.alternatives;
-  $ItemGroupsTable get itemGroups => attachedDatabase.itemGroups;
   $TransportModesTable get transportModes => attachedDatabase.transportModes;
   $ItineraryItemsTable get itineraryItems => attachedDatabase.itineraryItems;
   AlternativeDaoManager get managers => AlternativeDaoManager(this);
@@ -18,6 +18,8 @@ class AlternativeDaoManager {
   AlternativeDaoManager(this._db);
   $$TripsTableTableManager get trips =>
       $$TripsTableTableManager(_db.attachedDatabase, _db.trips);
+  $$ItemGroupsTableTableManager get itemGroups =>
+      $$ItemGroupsTableTableManager(_db.attachedDatabase, _db.itemGroups);
   $$AlternativeSetsTableTableManager get alternativeSets =>
       $$AlternativeSetsTableTableManager(
         _db.attachedDatabase,
@@ -25,8 +27,6 @@ class AlternativeDaoManager {
       );
   $$AlternativesTableTableManager get alternatives =>
       $$AlternativesTableTableManager(_db.attachedDatabase, _db.alternatives);
-  $$ItemGroupsTableTableManager get itemGroups =>
-      $$ItemGroupsTableTableManager(_db.attachedDatabase, _db.itemGroups);
   $$TransportModesTableTableManager get transportModes =>
       $$TransportModesTableTableManager(
         _db.attachedDatabase,
