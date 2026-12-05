@@ -149,6 +149,13 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   rule, so a hike drawn by hand in a routine was searched every morning. The group goes
   as a whole, a train in it included, since a replacement replaces the run from end to
   end. `plannedJourneyOf` still offers it from its sheet.
+- **A run holding a decision is not searched whole, anywhere** (`lookUpCandidates`, and
+  `JourneyScreen` offers neither *Find connection* nor *Replan from here* for it): a
+  replacement replaces the run from end to end and would be written over the decision.
+  One leg is still searched from its own card, which replaces that leg in its slot, in the
+  run or in the option. The journey itself reads the run as its band does
+  (`runInDayOrder`), the decision as its chosen option, so the rows, the map and
+  *Navigate* have no gap where the decision stands.
 - **A run with no addressable ends is a question for the form, not a dead end.** What the
   routine flow may not do — invent an endpoint for a query nobody is watching — the user may
   do deliberately, so a **hand-entered** run is offered the search too: the form shows the

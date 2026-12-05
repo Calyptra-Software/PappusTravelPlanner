@@ -94,7 +94,7 @@ bool continuationHappening(
 TimeSpan? blockSpan(DayBlock block) {
   final items = switch (block) {
     ItemBlock(:final item) => [item],
-    GroupBlock(:final items) => items,
+    GroupBlock(:final liveItems) => liveItems,
     DecisionBlock(:final chosen, :final itemsByBranch) =>
       itemsByBranch[chosen.id] ?? const <ItineraryItem>[],
   };

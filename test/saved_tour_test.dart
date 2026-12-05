@@ -1140,6 +1140,151 @@ void main() {
     );
   });
 
+  group('a decision inside the tour\'s run', () {
+    // The tour with a choice where the summit is: the walk still ends where
+    // the descent starts, but the summit now stands in an option.
+    Future<({List<int> ids, int setId})> decideSummit() async {
+      final ids = await saveTour();
+      final setId = await db.alternativeDao.createSetInRun([ids[2]]);
+      return (ids: ids, setId: setId);
+    }
+
+    test('ends the stretch the planner opens on', () async {
+      final (:ids, setId: _) = await decideSummit();
+      final all = await items();
+      final sets = (await repo.alternativeSetsFor(tripId)).values.toList();
+      final drive = all.firstWhere((i) => i.id == ids.first);
+      final descent = all.firstWhere((i) => i.id == ids.last);
+
+      // Without the decision the walk and the descent read as one stretch.
+      expect(tourItemsAround(all, drive).map((i) => i.id), [
+        ids[0],
+        ids[1],
+        ids[3],
+      ]);
+      expect(
+        tourItemsAround(all, drive, sets: sets).map((i) => i.id),
+        ids.take(2),
+      );
+      expect(tourItemsAround(all, descent, sets: sets).map((i) => i.id), [
+        ids[3],
+      ]);
+    });
+
+    test('cuts the run\'s route in two stretches to choose from', () async {
+      final (:ids, setId: _) = await decideSummit();
+      final all = await items();
+      final group = all.first.groupId;
+      final run = [
+        for (final i in all)
+          if (i.groupId == group) i,
+      ];
+      final sets = (await repo.alternativeSetsFor(tripId)).values.toList();
+
+      expect(
+        routeStretches(
+          run,
+          sets: sets,
+        ).map((stretch) => stretch.map((i) => i.id).toList()),
+        [
+          ids.take(2).toList(),
+          [ids[3]],
+        ],
+      );
+      expect(routeStretches(run), hasLength(1));
+    });
+
+    test('a new tour into an option opens on the gap it fills', () async {
+      final (:ids, setId: _) = await decideSummit();
+      final all = await items();
+      final walk = all.firstWhere((i) => i.id == ids[1]);
+      final descent = all.firstWhere((i) => i.id == ids[3]);
+
+      final tour = newTourBetween(
+        before: all.firstWhere((i) => i.id == ids[0]),
+        after: descent,
+        tourId: 'gap',
+      )!;
+      expect(tour.isNew, isTrue);
+      expect(tour.tour.waypoints.map((w) => (w.position, w.name)), [
+        (_carPark, 'Car park'),
+        (_summit, 'Summit'),
+      ]);
+      expect(tour.tour.modes, [_car], reason: 'as the drive was planned');
+
+      final last = newTourBetween(before: walk, after: null, tourId: 'gap')!;
+      expect(last.tour.waypoints.single.position, _summit);
+      expect(last.tour.modes, isEmpty);
+      expect(last.nextMode, _foot);
+    });
+
+    test('a new tour has no start without a position before it', () async {
+      final typed = await db.itineraryDao.addItem(
+        ItineraryItemsCompanion.insert(
+          tripId: tripId,
+          date: _day,
+          kind: ItemKind.transport,
+          toLocation: const Value('Hut'),
+        ),
+      );
+      final before = (await items()).firstWhere((i) => i.id == typed);
+
+      expect(
+        newTourBetween(before: before, after: null, tourId: 'gap'),
+        isNull,
+      );
+      expect(
+        newTourBetween(before: null, after: before, tourId: 'gap'),
+        isNull,
+      );
+    });
+
+    test(
+      'saving it adds its entries to the option and keeps the rest',
+      () async {
+        final (:ids, :setId) = await decideSummit();
+        final all = await items();
+        final empty = (await db.select(db.alternatives).get()).firstWhere(
+          (a) => a.setId == setId && !a.chosen,
+        );
+        final saved = newTourBetween(
+          before: all.firstWhere((i) => i.id == ids[1]),
+          after: all.firstWhere((i) => i.id == ids[3]),
+          tourId: 'gap',
+        )!;
+        final engine = _CountingEngine();
+        final container = ProviderContainer(
+          overrides: [
+            routeEngineProvider.overrideWithValue(engine),
+            noTerrainHeights,
+            noRememberedPaces,
+            databaseProvider.overrideWithValue(db),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.listen(tourPlannerProvider(saved), (_, _) {});
+        final planner = container.read(tourPlannerProvider(saved).notifier);
+        // The section between the two ends is asked about once it stands.
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+        expect(engine.asked, hasLength(1));
+
+        final newIds = (await planner.save(
+          tripId: tripId,
+          date: _day,
+          alternativeId: empty.id,
+        ))!;
+
+        final after = await items();
+        expect(after.map((i) => i.id), containsAll(ids));
+        final added = after.where((i) => newIds.contains(i.id)).toList();
+        expect(added, isNotEmpty);
+        expect(added.map((i) => i.alternativeId).toSet(), {empty.id});
+        expect(added.map((i) => i.groupId).toSet(), {null});
+      },
+    );
+  });
+
   group('keptEntryIds', () {
     // A saved walk from 0 over the hut (1, a place) to 2: legs (0, 1) and
     // (1, 2) and the hut's place entry. A waypoint without a name or a place

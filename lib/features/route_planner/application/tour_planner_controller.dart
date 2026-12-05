@@ -502,7 +502,7 @@ class TourPlannerController extends Notifier<TourPlannerState> {
       pisteColor: pisteColor,
       paces: state.paces,
     );
-    if (saved != null) {
+    if (saved != null && !saved.isNew) {
       final kept = keptEntryIds(entries, saved);
       return repository.rewriteRoute(
         tripId,

@@ -1041,7 +1041,7 @@ void main() {
     );
     SavedTour saved() => SavedTour(
       tourId: 't1',
-      itemIds: const [],
+      itemIds: const [1],
       groupId: null,
       tour: tour,
       startMinutes: 7 * 60 + 30,

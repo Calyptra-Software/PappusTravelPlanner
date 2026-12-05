@@ -403,6 +403,7 @@ class BundleAlternativeSet {
     required this.date,
     this.sortOrder = 0,
     this.label,
+    this.groupLocalId,
     this.alternatives = const [],
   });
 
@@ -410,6 +411,12 @@ class BundleAlternativeSet {
   final DateTime date;
   final int sortOrder;
   final String? label;
+
+  /// The run this decision is a stretch of ([BundleGroup.localId]), or null for
+  /// one on its day. Added without a format bump: an older app ignores it and
+  /// shows the decision on the day beside the run, and counts the same money,
+  /// since a run holding a decision always keeps a member entry of its own.
+  final int? groupLocalId;
 
   /// The options, in swipe order. Exactly one is [BundleAlternative.chosen].
   final List<BundleAlternative> alternatives;
@@ -419,6 +426,7 @@ class BundleAlternativeSet {
     'date': _encodeDate(date),
     'sortOrder': sortOrder,
     'label': label,
+    if (groupLocalId != null) 'groupLocalId': groupLocalId,
     'alternatives': [for (final a in alternatives) a.toJson()],
   };
 
@@ -428,6 +436,7 @@ class BundleAlternativeSet {
         date: _decodeDate(json['date'] as String)!,
         sortOrder: json['sortOrder'] as int? ?? 0,
         label: json['label'] as String?,
+        groupLocalId: json['groupLocalId'] as int?,
         alternatives: [
           for (final a in (json['alternatives'] as List? ?? const []))
             BundleAlternative.fromJson(a as Map<String, dynamic>),

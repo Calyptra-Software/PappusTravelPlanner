@@ -1200,6 +1200,26 @@ class _GroupingAndCosts extends ConsumerWidget {
     final groupId = current?.groupId;
     final alternativeId = current?.alternativeId;
 
+    // Decisions nest one level deep: an option of a decision inside a run holds
+    // no groups, and a run holding a decision cannot become an option whole.
+    final sets = ref.watch(alternativeSetsProvider(tripId)).value ?? const {};
+    final branches =
+        ref.watch(alternativeBranchesProvider(tripId)).value ?? const {};
+    final inRunOption =
+        alternativeId != null &&
+        branches.entries.any(
+          (e) =>
+              sets[e.key]?.groupId != null &&
+              e.value.any((b) => b.id == alternativeId),
+        );
+    final runHoldsDecision =
+        groupId != null && sets.values.any((s) => s.groupId == groupId);
+    // A decision for this entry alone, inside its run, needs a member to stay
+    // outside it.
+    final canStretch =
+        groupId != null &&
+        items.where((it) => it.groupId == groupId).length > 1;
+
     // The next item in the same list — the "group with next" target. That list is
     // the day for a loose item, and the option itself for an item inside one, so
     // a group can never straddle two options.
@@ -1267,7 +1287,7 @@ class _GroupingAndCosts extends ConsumerWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           )
-        else ...[
+        else if (groupId == null) ...[
           Text(
             l10n.planAlternativesHint,
             style: theme.textTheme.bodySmall?.copyWith(
@@ -1283,12 +1303,48 @@ class _GroupingAndCosts extends ConsumerWidget {
               onPressed: () => repo.createAlternativeSetFromItem(itemId),
             ),
           ),
+        ] else ...[
+          // In a run, the choice is for the whole run (which becomes an option,
+          // its ticket with it), or for this entry alone, which stays a stretch
+          // of the run while the run keeps its ticket. The first is gone once
+          // the run holds a decision.
+          Text(
+            runHoldsDecision
+                ? l10n.planAlternativesHint
+                : l10n.planAlternativesInGroupHint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              if (canStretch)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.alt_route, size: 18),
+                  label: Text(
+                    runHoldsDecision
+                        ? l10n.planAlternatives
+                        : l10n.planAlternativesForEntry,
+                  ),
+                  onPressed: () => repo.createAlternativeSetInRun([itemId]),
+                ),
+              if (!runHoldsDecision)
+                TextButton.icon(
+                  icon: const Icon(Icons.alt_route, size: 18),
+                  label: Text(l10n.planAlternativesForGroup),
+                  onPressed: () => repo.createAlternativeSetFromItem(itemId),
+                ),
+            ],
+          ),
         ],
         const SizedBox(height: 20),
         Text(l10n.grouping, style: theme.textTheme.labelLarge),
         const SizedBox(height: 4),
         if (groupId == null) ...[
-          if (next != null)
+          if (next != null && !inRunOption)
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(

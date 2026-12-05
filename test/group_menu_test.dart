@@ -195,4 +195,57 @@ void main() {
     expect(sharedColor(const [7, null]), (value: null, mixed: true));
     expect(sharedColor(const [7, 8]), (value: null, mixed: true));
   });
+
+  testWidgets('a stretch of the run becomes a choice inside it', (
+    tester,
+  ) async {
+    await pumpRun(tester);
+    await openMenu(tester);
+    await tester.tap(find.text('Alternatives for a stretch…'));
+    await tester.pumpAndSettle();
+
+    // Nothing picked yet: nothing to create.
+    final create = find.widgetWithText(FilledButton, 'Plan alternatives');
+    expect(tester.widget<FilledButton>(create).onPressed, isNull);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(CheckboxListTile),
+        matching: find.text('Lunch'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(create);
+    await tester.pumpAndSettle();
+
+    final set = (await db.select(db.alternativeSets).get()).single;
+    expect(set.groupId, groupId);
+    final lunch = (await items()).firstWhere((i) => i.title == 'Lunch');
+    expect(lunch.alternativeId, isNotNull);
+    expect(lunch.groupId, isNull);
+  });
+
+  testWidgets('the whole run cannot be the stretch', (tester) async {
+    await pumpRun(tester);
+    await openMenu(tester);
+    await tester.tap(find.text('Alternatives for a stretch…'));
+    await tester.pumpAndSettle();
+
+    for (final title in ['Museum', 'Lunch']) {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(CheckboxListTile),
+          matching: find.text(title),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    expect(
+      find.text('At least one entry has to stay outside the stretch.'),
+      findsOneWidget,
+    );
+    final create = find.widgetWithText(FilledButton, 'Plan alternatives');
+    expect(tester.widget<FilledButton>(create).onPressed, isNull);
+  });
 }

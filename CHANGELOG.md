@@ -5,6 +5,11 @@ exact commits.
 
 ## Unreleased
 
+- **Alternatives inside a group.** A stretch of a group, such as one descent of a ski day,
+  can now have alternatives of its own while the group keeps its shared expenses, so
+  several variants no longer need an option for every combination.
+- **Part of a ski route in the planner.** *Edit route* now opens a part of a ski route that
+  begins or ends at a lift station, such as what is left after removing a lift.
 - **Ski routes on roads and tracks.** Where a piste runs on a road or track, a ski route
   now follows the direction the map gives for skiing rather than the one for traffic, which
   can avoid a long detour.

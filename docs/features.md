@@ -189,6 +189,15 @@ You make one out of an entry you already have: open it and press **Plan alternat
 which turns it into a choice with that entry as the first option; the card's ⋮ menu then
 offers **Add option** for the next one, and each option can be given a name of its own.
 
+In a group, an entry's **Plan alternatives** offers two ways: **For the whole group** makes
+the whole group the first option, and **Only for this entry** puts a choice in the entry's
+place inside the group, which keeps its shared expenses. **Alternatives for a stretch…** in
+the group's ⋮ menu does the same for several entries in a row: tap the first and the last.
+A group can hold several such choices, for example two variants of a descent on a ski day.
+A choice inside a group holds no groups of its own, and a group holding one cannot become
+an option itself. Such a group is not searched online as a whole, since that would replace
+the choice; each of its connections can still be searched on its own.
+
 Swiping only *browses*. To settle on one, swipe to it and press **Use this option**; the
 one currently in force shows a **Chosen** badge in place of that button, so a glance at the
 card says which way the day is going. Choosing is deliberately its own act rather than a
@@ -396,7 +405,8 @@ straight from station to station.
 
 The locate button sets the next point at your position, or puts the point you are moving
 there, and centers the map on it. *Plan route* is also under each option of a decision,
-and plans the route into that option.
+and plans the route into that option. In a choice inside a group, the route starts where
+the option or the entry before the choice ends, and runs to where the entry after it begins.
 
 Tap a point to name it, to add it to the plan as a place of its own, to move it (the next
 tap on the map says where to) or to remove it. Tap a line to travel that section another
@@ -427,6 +437,7 @@ to go. Going back along the route it says to turn
 around. Off the route it says so, and *Way back* asks the routing server once for the way
 to the route from where you are. A route saved before
 this version has no turns; opening it with *Edit route* and saving it again gives them.
+In a group that holds a choice, the journey and *Navigate* follow the chosen option.
 
 *Plan route* in the form of a walk, ride, drive or ski entry typed in by hand saves the
 form and opens the planner on that entry: its ends where they have a position, else the
@@ -435,12 +446,14 @@ keeps it, with its notes, actual times, photos and costs; a route that grows int
 legs puts them in a group with it.
 
 *Edit route* on the route's label, beside *Show journey* (or on the leg itself, for a
-route of one leg), opens the whole route in the planner again, as it was saved. Saving
-there keeps every entry that is still part of the route, with its notes, actual times,
-photos, costs and recordings: a place for as long as its point is there, however moved or
-renamed, and a leg for as long as it runs between the same two points. Without a start
-time the entries keep their times. An entry the route no longer has is removed, and its
-costs and files move to the route's group.
+route of one leg, or on an option's label inside a group), opens the whole route in the
+planner again, as it was saved. Saving there keeps every entry that is still part of the
+route, with its notes, actual times, photos, costs and recordings: a place for as long as
+its point is there, however moved or renamed, and a leg for as long as it runs between the
+same two points. Without a start time the entries keep their times. An entry the route no
+longer has is removed, and its costs and files move to the route's group. When a choice
+inside the group splits the route, or the group holds two routes, *Edit route* asks which
+part to open.
 
 The routes come from the [BRouter](https://brouter.de) server at brouter.de, which
 receives the points you set. **Settings → Route planner** takes the address of another

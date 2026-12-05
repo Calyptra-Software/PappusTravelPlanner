@@ -208,6 +208,8 @@ Future<void> _pumpSheet(
   Map<int, List<TrackLine>> tracks = const {},
   RunShapeCache? runShapes,
   Stream<DateTime>? ticks,
+  Map<int, AlternativeSet> sets = const {},
+  Map<int, List<Alternative>> branches = const {},
 }) async {
   tester.view.physicalSize = const Size(1000, 2400);
   tester.view.devicePixelRatio = 1;
@@ -230,6 +232,8 @@ Future<void> _pumpSheet(
           tracks: tracks,
           runShapes: runShapes,
           ticks: ticks,
+          sets: sets,
+          branches: branches,
         ),
       ],
       child: MaterialApp(
@@ -270,6 +274,66 @@ void main() {
     expect(find.textContaining('Pl. 14 → Pl. 7'), findsOneWidget);
     // A connection is no route to navigate.
     expect(find.text('Navigate'), findsNothing);
+  });
+
+  group('a run holding a decision', () {
+    // The walk across Frankfurt is a choice inside the run: walking (chosen)
+    // or a tram nobody picked.
+    final walk = _journey[1];
+    final items = [
+      _journey[0],
+      _journey[2],
+      walk.copyWith(groupId: const Value(null), alternativeId: const Value(20)),
+      _leg(
+        id: 4,
+        title: 'Tram 16',
+        from: 'Frankfurt(Main) Hbf',
+        to: 'Frankfurt(Main) Hbf',
+        start: 592,
+        end: 600,
+        groupId: null,
+      ).copyWith(alternativeId: const Value(21)),
+    ];
+    final sets = {
+      9: AlternativeSet(
+        id: 9,
+        tripId: 7,
+        date: DateTime(2026, 7, 27),
+        sortOrder: 2,
+        groupId: 1,
+      ),
+    };
+    const branches = {
+      9: [
+        Alternative(id: 20, setId: 9, sortOrder: 0, chosen: true),
+        Alternative(id: 21, setId: 9, sortOrder: 1, chosen: false),
+      ],
+    };
+
+    testWidgets('reads the chosen option where the decision stands', (
+      tester,
+    ) async {
+      await _pumpSheet(tester, items, sets: sets, branches: branches);
+
+      expect(find.textContaining('ICE 507'), findsOneWidget);
+      expect(find.textContaining('ICE 71'), findsOneWidget);
+      expect(find.text('23 min change in Frankfurt(Main) Hbf'), findsOneWidget);
+      expect(find.textContaining('Tram 16'), findsNothing);
+    });
+
+    testWidgets('the same run without one is searched again whole', (
+      tester,
+    ) async {
+      await _pumpSheet(tester, _journey);
+      expect(find.text('Find connection'), findsOneWidget);
+    });
+
+    testWidgets('is not searched again from end to end', (tester) async {
+      await _pumpSheet(tester, items, sets: sets, branches: branches);
+
+      // Replacing the run whole would write over its decision.
+      expect(find.text('Find connection'), findsNothing);
+    });
   });
 
   testWidgets('the stops are folded away until asked for', (tester) async {

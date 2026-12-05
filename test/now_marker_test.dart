@@ -251,6 +251,37 @@ void main() {
     expect(nowMarker(blocks, 800), const NowMarker(index: 2, happening: false));
   });
 
+  test(
+    'a decision inside a run counts toward the run as its chosen option',
+    () {
+      // Lift 9:00-9:20, then the choice of descent, chosen 10:00-11:00, and the
+      // run ends there. Without the option the run would end at 9:20.
+      final run = GroupBlock(
+        groupId: 7,
+        items: [item(1, start: 540, end: 560, sortOrder: 0)],
+        decisions: [
+          decision(
+            chosenItems: [item(2, start: 600, end: 660)],
+            otherItems: [item(3, start: 900, end: 960)],
+            sortOrder: 1,
+          ),
+        ],
+      );
+
+      expect(nowMarker([run], 630), const NowMarker(index: 0, happening: true));
+      // Inside the band: the descent is the member under way.
+      expect(
+        nowMarker(run.members, 630),
+        const NowMarker(index: 1, happening: true),
+      );
+      // The option not chosen is never what is happening.
+      expect(
+        nowMarker([run], 930),
+        const NowMarker(index: 1, happening: false),
+      );
+    },
+  );
+
   group('an overnight entry', () {
     // A night train: 21:38 today to 02:25 tomorrow. Its end is minutes into the
     // *next* day, so read naively it sits before its own start.

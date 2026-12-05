@@ -417,6 +417,107 @@ void main() {
       expect(await open(), isNull);
     });
 
+    group('cut into parts', () {
+      // What the planner opens on [opened], as far as its stretch goes.
+      Future<SavedTour?> openAt(int opened) async {
+        final all = await items();
+        final sets = (await repo.alternativeSetsFor(tripId)).values.toList();
+        final tracks = await db.select(db.tracks).get();
+        return savedTourOf(
+          tourItemsAround(
+            all,
+            all.firstWhere((i) => i.id == opened),
+            sets: sets,
+          ),
+          (itemId) => [
+            for (final track in tracks)
+              if (track.itemId == itemId) track,
+          ],
+        );
+      }
+
+      test('a part moved into an option opens between its stations', () async {
+        final ids = await save();
+        // The drag lift and the last descent become the option's first
+        // variant: both ends of the stretch are points the router chose.
+        await db.alternativeDao.createSetInRun([ids[2], ids[3]]);
+
+        final option = (await openAt(ids[2]))!;
+        expect(option.itemIds, [ids[2], ids[3]]);
+        expect(option.tour.waypoints.map((w) => w.position), [_p(4), _p(6)]);
+        final path =
+            option.paths[runKey(option.tour, tourRuns(option.tour).single)]!;
+        expect(path.points, [_p(4), _p(5), _p(6)]);
+        final legs = tourEntries(option.tour, {0: path})!.cast<TourLeg>();
+        expect(legs.map((leg) => leg.title), ['Schlepper', 'Piste 2']);
+
+        // What stays in the run ends at the station the option starts at.
+        final rest = (await openAt(ids[0]))!;
+        expect(rest.itemIds, [ids[0], ids[1]]);
+        expect(rest.tour.waypoints.map((w) => w.position), [
+          _p(0),
+          _p(3),
+          _p(4),
+        ]);
+      });
+
+      test('a lift alone in an option opens as the lift', () async {
+        final ids = await save();
+        await db.alternativeDao.createSetInRun([ids[2]]);
+
+        final lift = (await openAt(ids[2]))!;
+        expect(lift.tour.waypoints.map((w) => w.position), [_p(4), _p(5)]);
+        // The descent after it, left alone in the run, opens too.
+        final last = (await openAt(ids[3]))!;
+        expect(last.tour.waypoints.map((w) => w.position), [_p(5), _p(6)]);
+      });
+
+      test('what is left after removing a lift opens too', () async {
+        final ids = await save();
+        await repo.deleteItem(ids[2]);
+
+        final last = (await openAt(ids[3]))!;
+        expect(last.tour.waypoints.map((w) => w.position), [_p(5), _p(6)]);
+      });
+
+      test('a part in an option is saved back into the option', () async {
+        final ids = await save();
+        await db.alternativeDao.createSetInRun([ids[2], ids[3]]);
+        final before = await items();
+        final option = before.firstWhere((i) => i.id == ids[2]).alternativeId;
+        final saved = (await openAt(ids[2]))!;
+        final router = _FakeSkiRouter();
+        final container = ProviderContainer(
+          overrides: [
+            skiRouterProvider.overrideWithValue(router),
+            noRememberedPaces,
+            databaseProvider.overrideWithValue(db),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.listen(tourPlannerProvider(saved), (_, _) {});
+        await Future<void>.delayed(Duration.zero);
+
+        await container
+            .read(tourPlannerProvider(saved).notifier)
+            .save(tripId: tripId, date: day, pisteColor: _english);
+
+        expect(router.asked, isEmpty);
+        // Kept by id: an option numbers its entries apart from the run.
+        final after = {for (final r in await items()) r.id: r};
+        expect(after.keys, unorderedEquals(ids));
+        expect(
+          [for (final id in ids) (after[id]!.title, after[id]!.alternativeId)],
+          [
+            ('Sonnenbahn', null),
+            ('Piste 1', null),
+            ('Schlepper', option),
+            ('Piste 2', option),
+          ],
+        );
+      });
+    });
+
     group('in the planner', () {
       late _FakeSkiRouter router;
       late ProviderContainer container;

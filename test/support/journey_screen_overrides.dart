@@ -25,6 +25,8 @@ List<Override> journeyScreenOverrides({
   required List<ItineraryItem> items,
   required SharedPreferences prefs,
   Map<int, ItemGroup> groups = const {},
+  Map<int, AlternativeSet> sets = const {},
+  Map<int, List<Alternative>> branches = const {},
   TripKind kind = TripKind.trip,
   Trip? trip,
   DateTime? now,
@@ -58,9 +60,10 @@ List<Override> journeyScreenOverrides({
     ),
   ),
   groupsProvider(tripId).overrideWith((ref) => Stream.value(groups)),
+  alternativeSetsProvider(tripId).overrideWith((ref) => Stream.value(sets)),
   alternativeBranchesProvider(
     tripId,
-  ).overrideWith((ref) => Stream.value(const {})),
+  ).overrideWith((ref) => Stream.value(branches)),
   tripTracksProvider(tripId).overrideWith((ref) => Stream.value(tracks)),
   nowProvider.overrideWith(
     (ref) => Stream.value(now ?? DateTime(2026, 1, 1, 3)),

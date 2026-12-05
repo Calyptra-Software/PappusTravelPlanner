@@ -1791,6 +1791,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupCopyTo => '复制分组到…';
 
   @override
+  String get groupStretchAlternatives => 'Alternatives for a stretch…';
+
+  @override
+  String get stretchSheetTitle => 'Alternatives for a stretch';
+
+  @override
+  String get stretchSheetHint =>
+      'Tap the first and the last entry of the stretch. It becomes option A of a choice inside the group, and the group keeps its shared expenses.';
+
+  @override
+  String get stretchAcrossChoice => 'A stretch can\'t run across a choice.';
+
+  @override
+  String get stretchWholeGroup =>
+      'At least one entry has to stay outside the stretch.';
+
+  @override
+  String get stretchAcrossDays => 'A stretch has to lie on one day.';
+
+  @override
+  String get planAlternativesForGroup => 'For the whole group';
+
+  @override
+  String get planAlternativesForEntry => 'Only for this entry';
+
+  @override
+  String get planAlternativesInGroupHint =>
+      'Turn this entry into a choice: for the whole group, or only for this entry, which keeps the group and its shared expenses.';
+
+  @override
   String get groupRemoveItem => '从分组中移除';
 
   @override
@@ -3117,6 +3147,10 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get routeEditUnavailable =>
       'This route can\'t be opened in the planner. It may have been planned with a newer version of the app.';
+
+  @override
+  String get routeEditWhich =>
+      'This group holds more than one route. Pick the one to edit.';
 
   @override
   String get trackSourceDrawn => 'Drawn by hand';

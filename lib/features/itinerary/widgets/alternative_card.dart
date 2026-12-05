@@ -22,6 +22,7 @@ import 'put_down_chip.dart';
 import 'timeline_rail.dart';
 import 'timeline_tile.dart';
 import '../../route_planner/presentation/saved_route.dart';
+import '../../route_planner/data/saved_tour.dart' show routeStretches;
 import '../entry_times.dart';
 
 /// An option's name: its own label, or its position spelled as a letter
@@ -103,7 +104,7 @@ class AlternativeCard extends ConsumerStatefulWidget {
   onReorderBranch;
 
   /// Reorders the members of one run, inside the band that draws it.
-  final void Function(List<ItineraryItem> runItems, int oldIndex, int newIndex)
+  final void Function(List<DayBlock> members, int oldIndex, int newIndex)
   onReorderRun;
 
   /// Handle for dragging the whole decision to another slot in its day.
@@ -490,6 +491,13 @@ class _AlternativeCardState extends ConsumerState<AlternativeCard> {
     // whole run is one — so a shared-ticket journey drags as one thing here too.
     final blocks = buildItemBlocks(items);
     final isChosen = branch.chosen;
+    final inRun = widget.block.set.groupId != null;
+    // In a run an option's entries stand loose, so a route through them has no
+    // label of its own to offer *Edit route* on: the option's label is that
+    // label, the way a run's is, and its entries offer none.
+    final stretches = inRun
+        ? routeStretches(items)
+        : const <List<ItineraryItem>>[];
     final book = ref.watch(currencyBookProvider);
     final totals = sumByCurrency(_branchCosts(items), book);
     // Where now sits inside this option — only ever the chosen one, and only on
@@ -539,6 +547,15 @@ class _AlternativeCardState extends ConsumerState<AlternativeCard> {
                   ],
                 ),
               ),
+              if (stretches.isNotEmpty)
+                IconButton(
+                  tooltip: l10n.routeEdit,
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 18,
+                  icon: const Icon(Icons.polyline_outlined),
+                  color: widget.accent,
+                  onPressed: () => editRunRoute(context, ref, stretches),
+                ),
               if (isChosen)
                 Chip(
                   visualDensity: VisualDensity.compact,
@@ -593,7 +610,8 @@ class _AlternativeCardState extends ConsumerState<AlternativeCard> {
                           itemId: item.id,
                         )
                       : null,
-                  onEditRoute: item.groupId == null && isPlannedLeg(item)
+                  onEditRoute:
+                      !inRun && item.groupId == null && isPlannedLeg(item)
                       ? () => editSavedRoute(context, ref, item)
                       : null,
                   item: item,

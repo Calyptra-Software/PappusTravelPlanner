@@ -18,6 +18,7 @@ import 'package:travelplanner/features/checklist/application/checklist_providers
 import 'package:travelplanner/features/costs/application/cost_providers.dart';
 import 'package:travelplanner/features/itinerary/application/itinerary_providers.dart';
 import 'package:travelplanner/features/itinerary/application/transport_mode_providers.dart';
+import 'package:travelplanner/features/itinerary/widgets/alternative_card.dart';
 import 'package:travelplanner/features/itinerary/widgets/timeline_tile.dart';
 import 'package:travelplanner/features/trips/application/trip_providers.dart';
 import 'package:travelplanner/features/trips/presentation/trip_detail_screen.dart';
@@ -92,6 +93,8 @@ void main() {
       db.itemGroups,
     )..where((g) => g.tripId.equals(tripId))).get();
     final groups = {for (final g in groupRows) g.id: g};
+    final sets = await db.alternativeDao.setsForTrip(tripId);
+    final branches = await db.alternativeDao.branchesForTrip(tripId);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -104,10 +107,10 @@ void main() {
           itineraryProvider(tripId).overrideWith((ref) => Stream.value(items)),
           alternativeSetsProvider(
             tripId,
-          ).overrideWith((ref) => Stream.value(const {})),
+          ).overrideWith((ref) => Stream.value(sets)),
           alternativeBranchesProvider(
             tripId,
-          ).overrideWith((ref) => Stream.value(const {})),
+          ).overrideWith((ref) => Stream.value(branches)),
           collapsedDaysProvider(
             tripId,
           ).overrideWith((ref) => Stream.value(const {})),
@@ -210,5 +213,77 @@ void main() {
     expect(items.map((i) => i.title), ['Museum', 'Leg 2', 'Leg 1']);
     expect(items.map((i) => i.sortOrder), [0, 1, 2]);
     expect(items.map((i) => i.id), [museum, leg2, leg1]);
+  });
+
+  group('a decision inside a run', () {
+    /// Lift, the choice of descent, Lift 2: one run, and a museum after it.
+    Future<({int set, List<int> lifts, int museum})> seedSkiDay() async {
+      final lift = await addItem('Lift', sortOrder: 0);
+      final red = await addItem('Red', sortOrder: 1);
+      final lift2 = await addItem('Lift 2', sortOrder: 2);
+      final museum = await addItem('Museum', sortOrder: 3);
+      await db.groupDao.groupItems(lift, red);
+      await db.groupDao.groupItems(lift, lift2);
+      final set = await db.alternativeDao.createSetInRun([red]);
+      return (set: set, lifts: [lift, lift2], museum: museum);
+    }
+
+    Future<int> setSlot(int setId) async => (await (db.select(
+      db.alternativeSets,
+    )..where((s) => s.id.equals(setId))).getSingle()).sortOrder;
+
+    testWidgets('is drawn inside the run\'s band', (tester) async {
+      await seedSkiDay();
+
+      await pumpDetail(tester);
+
+      expect(find.byType(GroupRunTile), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(GroupRunTile),
+          matching: find.byType(AlternativeCard),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Red'), findsOneWidget);
+    });
+
+    testWidgets('moves with the run when the run is dragged', (tester) async {
+      final seeded = await seedSkiDay();
+
+      await pumpDetail(tester);
+      await dragBy(tester, runHandle().first, 500);
+
+      final items = await readItems();
+      final loose = [
+        for (final i in items)
+          if (i.alternativeId == null) (i.title, i.sortOrder),
+      ];
+      expect(loose, [('Museum', 0), ('Lift', 1), ('Lift 2', 3)]);
+      expect(await setSlot(seeded.set), 2);
+    });
+
+    testWidgets('is reordered among the run\'s members', (tester) async {
+      final seeded = await seedSkiDay();
+
+      await pumpDetail(tester);
+      // Lift 2's handle is the band's last; drag it above the decision.
+      final lift2Handle = runHandle().last;
+      final card = find.byType(AlternativeCard);
+      await dragBy(
+        tester,
+        lift2Handle,
+        tester.getCenter(card).dy - tester.getCenter(lift2Handle).dy - 10,
+      );
+
+      final items = await readItems();
+      final loose = [
+        for (final i in items)
+          if (i.alternativeId == null) (i.title, i.sortOrder),
+      ];
+      // The run keeps its three slots, 0 to 2, and the museum its own.
+      expect(loose, [('Lift', 0), ('Lift 2', 1), ('Museum', 3)]);
+      expect(await setSlot(seeded.set), 2);
+    });
   });
 }

@@ -18,6 +18,7 @@ import 'alternative_card.dart';
 import 'now_line.dart';
 import 'put_down_chip.dart';
 import 'timeline_tile.dart';
+import '../../route_planner/data/saved_tour.dart' show routeStretches;
 import '../../route_planner/presentation/saved_route.dart';
 import '../../../core/providers.dart';
 
@@ -133,7 +134,16 @@ class ItineraryTimeline extends StatefulWidget {
   /// Opens the tour planner for [day], with the latest time the day already
   /// has ([lastTimeOfDay]) as where its start time is picked from. Null leaves
   /// the offer out.
-  final void Function(DateTime day, int? latestTime, {int? alternativeId})?
+  ///
+  /// For an option of a decision inside a run, [between] holds the entries
+  /// the route fills the gap between: where the option leaves off (or the
+  /// run's entry before the decision) and the run's entry after it.
+  final void Function(
+    DateTime day,
+    int? latestTime, {
+    int? alternativeId,
+    ({ItineraryItem? before, ItineraryItem? after})? between,
+  })?
   onPlanRoute;
   final Map<int, List<Cost>> costsByItem;
   final String localeName;
@@ -150,10 +160,10 @@ class ItineraryTimeline extends StatefulWidget {
   final void Function(List<DayBlock> branchBlocks, int oldIndex, int newIndex)
   onReorderBranch;
 
-  /// Called when a tile is dragged within a run — a group's own list, inside the
-  /// band that draws it. The run keeps the slots it already occupies; only its
-  /// members' order among themselves changes.
-  final void Function(List<ItineraryItem> runItems, int oldIndex, int newIndex)
+  /// Called when a tile or a decision is dragged within a run — a group's own
+  /// list, inside the band that draws it. The run keeps the slots it already
+  /// occupies; only its members' order among themselves changes.
+  final void Function(List<DayBlock> members, int oldIndex, int newIndex)
   onReorderRun;
 
   List<DateTime> _daysToShow() {
@@ -215,6 +225,10 @@ class _ItineraryTimelineState extends State<ItineraryTimeline> {
     if (pending != null && !days.contains(pending)) days.add(pending);
     days.sort();
     final today = normalizeDay(widget.now);
+    final runsWithDecisions = {
+      for (final set in widget.sets.values)
+        if (set.groupId != null) set.groupId!,
+    };
 
     if (days.isEmpty) {
       // Nothing dated and nothing in the plan yet: offer a single section. It
@@ -238,6 +252,7 @@ class _ItineraryTimelineState extends State<ItineraryTimeline> {
         onReorder: widget.onReorder,
         onReorderBranch: widget.onReorderBranch,
         onReorderRun: widget.onReorderRun,
+        runsWithDecisions: runsWithDecisions,
         costsByItem: widget.costsByItem,
         groups: widget.groups,
         costsByGroup: widget.costsByGroup,
@@ -283,6 +298,7 @@ class _ItineraryTimelineState extends State<ItineraryTimeline> {
             onReorder: widget.onReorder,
             onReorderBranch: widget.onReorderBranch,
             onReorderRun: widget.onReorderRun,
+            runsWithDecisions: runsWithDecisions,
             costsByItem: widget.costsByItem,
             groups: widget.groups,
             costsByGroup: widget.costsByGroup,
@@ -354,6 +370,7 @@ class _DaySection extends ConsumerWidget {
     required this.onReorder,
     required this.onReorderBranch,
     required this.onReorderRun,
+    this.runsWithDecisions = const {},
     required this.costsByItem,
     required this.groups,
     required this.costsByGroup,
@@ -411,11 +428,20 @@ class _DaySection extends ConsumerWidget {
   onQuickAddPlace;
   final void Function(DateTime day, String? fromDefault, {int? alternativeId})
   onAddTransport;
-  final void Function(DateTime day, int? latestTime, {int? alternativeId})?
+  final void Function(
+    DateTime day,
+    int? latestTime, {
+    int? alternativeId,
+    ({ItineraryItem? before, ItineraryItem? after})? between,
+  })?
   onPlanRoute;
   final void Function(List<DayBlock>, int, int) onReorder;
   final void Function(List<DayBlock>, int, int) onReorderBranch;
-  final void Function(List<ItineraryItem>, int, int) onReorderRun;
+  final void Function(List<DayBlock>, int, int) onReorderRun;
+
+  /// The runs holding a decision, trip-wide. Such a run, when held, is put
+  /// down on a day only: it would nest decisions two levels deep in an option.
+  final Set<int> runsWithDecisions;
   final Map<int, List<Cost>> costsByItem;
   final String localeName;
   final ValueChanged<Cost> onTapCost;
@@ -598,6 +624,64 @@ class _DaySection extends ConsumerWidget {
     final arrival = hasCurrentLocation && lastItem!.kind == ItemKind.transport
         ? currentLocation
         : null;
+    // A decision draws the same on the day and inside a run; inside one,
+    // [run] is the run.
+    Widget decisionCard(
+      DecisionBlock block, {
+      GroupBlock? run,
+      required Widget dragHandle,
+      required bool isNow,
+      int? nowLineMinutes,
+    }) => AlternativeCard(
+      key: ValueKey('set-${block.set.id}'),
+      block: block,
+      isNow: isNow,
+      nowLineMinutes: nowLineMinutes,
+      nowMinutes: isToday ? nowMinutes : null,
+      accent: accent,
+      groups: groups,
+      costsByItem: costsByItem,
+      costsByGroup: costsByGroup,
+      localeName: localeName,
+      onTapItem: onTapItem,
+      onTapCost: onTapCost,
+      onAddPlace: (branchId) => onAddPlace(day, alternativeId: branchId),
+      onAddTransport: (branchId) => onAddTransport(
+        day,
+        _branchLastLocation(block, branchId),
+        alternativeId: branchId,
+      ),
+      onQuickAddPlace: (branchId, location) =>
+          onQuickAddPlace(day, location, alternativeId: branchId),
+      onPlanRoute: switch (onPlanRoute) {
+        final plan? when run == null => (branchId, latestTime) => plan(
+          day,
+          latestTime,
+          alternativeId: branchId,
+        ),
+        // Inside a run a route fills a gap: from where the option leaves off,
+        // or else the run's entry before the decision, to the entry after it.
+        final plan? => (branchId, latestTime) {
+          final around = aroundInRun(run!, block);
+          final own = block.itemsByBranch[branchId] ?? const [];
+          plan(
+            day,
+            latestTime ?? lastTimeOfDay(around.before),
+            alternativeId: branchId,
+            between: (
+              before: own.lastOrNull ?? around.before.lastOrNull,
+              after: around.after.firstOrNull,
+            ),
+          );
+        },
+        null => null,
+      },
+      onReorderBranch: onReorderBranch,
+      onReorderRun: onReorderRun,
+      dragHandle: dragHandle,
+      held: _heldFor(block),
+      onPutDown: (branchId) => onPutDown(day, alternativeId: branchId),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -659,6 +743,20 @@ class _DaySection extends ConsumerWidget {
                 GroupBlock(:final groupId, :final items) => GroupRunTile(
                   key: ValueKey('group-$groupId'),
                   groupId: groupId,
+                  decisions: block.decisions,
+                  decisionBuilder:
+                      (
+                        decision, {
+                        required dragHandle,
+                        required isNow,
+                        nowLineMinutes,
+                      }) => decisionCard(
+                        decision,
+                        run: block,
+                        dragHandle: dragHandle,
+                        isNow: isNow,
+                        nowLineMinutes: nowLineMinutes,
+                      ),
                   label: groups[groupId]?.label,
                   collapsed: groups[groupId]?.collapsed ?? false,
                   onToggleCollapsed: () => ref
@@ -683,51 +781,29 @@ class _DaySection extends ConsumerWidget {
                           groupId: groupId,
                         )
                       : null,
-                  onEditRoute: switch (items.where(isPlannedLeg).firstOrNull) {
-                    final leg? => () => editSavedRoute(context, ref, leg),
-                    null => null,
+                  // A decision in the run, or a second route, makes more
+                  // than one stretch, and the button asks which.
+                  onEditRoute: switch (routeStretches(
+                    items,
+                    sets: [for (final d in block.decisions) d.set],
+                  )) {
+                    [] => null,
+                    final stretches => () => editRunRoute(
+                      context,
+                      ref,
+                      stretches,
+                    ),
                   },
                   dragHandle: dragHandle,
                   isNow: index == happeningIndex,
                   nowMinutes: isToday ? nowMinutes : null,
                   nowLineMinutes: index == lineIndex ? nowMinutes : null,
                 ),
-                DecisionBlock() => AlternativeCard(
-                  key: ValueKey('set-${block.set.id}'),
-                  block: block,
+                DecisionBlock() => decisionCard(
+                  block,
+                  dragHandle: dragHandle,
                   isNow: index == happeningIndex,
                   nowLineMinutes: index == lineIndex ? nowMinutes : null,
-                  nowMinutes: isToday ? nowMinutes : null,
-                  accent: accent,
-                  groups: groups,
-                  costsByItem: costsByItem,
-                  costsByGroup: costsByGroup,
-                  localeName: localeName,
-                  onTapItem: onTapItem,
-                  onTapCost: onTapCost,
-                  onAddPlace: (branchId) =>
-                      onAddPlace(day, alternativeId: branchId),
-                  onAddTransport: (branchId) => onAddTransport(
-                    day,
-                    _branchLastLocation(block, branchId),
-                    alternativeId: branchId,
-                  ),
-                  onQuickAddPlace: (branchId, location) =>
-                      onQuickAddPlace(day, location, alternativeId: branchId),
-                  onPlanRoute: switch (onPlanRoute) {
-                    final plan? => (branchId, latestTime) => plan(
-                      day,
-                      latestTime,
-                      alternativeId: branchId,
-                    ),
-                    null => null,
-                  },
-                  onReorderBranch: onReorderBranch,
-                  onReorderRun: onReorderRun,
-                  dragHandle: dragHandle,
-                  held: held,
-                  onPutDown: (branchId) =>
-                      onPutDown(day, alternativeId: branchId),
                 ),
               };
             },
@@ -818,6 +894,17 @@ class _DaySection extends ConsumerWidget {
       held: isHeldItem(held, item),
     );
   }
+
+  /// What [block]'s card may offer to put down in its options: the held entry,
+  /// but no run where it would nest two levels deep — into an option of a
+  /// decision inside a run, or a run holding a decision into any option (see
+  /// `GroupDao.moveGroup`).
+  Held? _heldFor(DecisionBlock block) => switch (held) {
+    HeldGroup(:final groupId)
+        when block.set.groupId != null || runsWithDecisions.contains(groupId) =>
+      null,
+    final held => held,
+  };
 
   /// Where an option's last entry leaves you, to pre-fill the "from" field of a
   /// leg added to that option.

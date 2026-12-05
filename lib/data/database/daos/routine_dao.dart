@@ -128,6 +128,11 @@ class RoutineDao extends DatabaseAccessor<AppDatabase> with _$RoutineDaoMixin {
       // A run lies entirely inside one option or entirely outside every one, so
       // any member answers for where the whole thing is ordered.
       final branchId = oldLegs.isEmpty ? null : oldLegs.first.alternativeId;
+      // An option of a decision inside a run takes no bundle of its own: the
+      // run's ticket covers it.
+      final inRunOption = await attachedDatabase.alternativeDao.isOptionInRun(
+        branchId,
+      );
 
       // The color the old run wore, if it wore one throughout — see above.
       final colors = oldLegs.map((l) => l.colorValue).toSet();
@@ -248,7 +253,7 @@ class RoutineDao extends DatabaseAccessor<AppDatabase> with _$RoutineDaoMixin {
         final reuseSurvivor = groupId != null && groupByDay.isEmpty;
         final dayGroup = reuseSurvivor
             ? groupId
-            : dayIds.length > 1
+            : dayIds.length > 1 && !inRunOption
             ? await into(
                 itemGroups,
               ).insert(ItemGroupsCompanion.insert(tripId: tripId))
@@ -310,8 +315,9 @@ class RoutineDao extends DatabaseAccessor<AppDatabase> with _$RoutineDaoMixin {
   ///
   /// Everything lands in the slot the old entries held, in [entries] order,
   /// in [groupId] when the route has one (a new one is opened for two entries
-  /// or more otherwise), inside the option the old ones were in. A route is
-  /// written on one day. Returns the ids in [entries] order.
+  /// or more otherwise, except in an option of a decision inside a run, which
+  /// the run's ticket covers), inside the option the old ones were in. A route
+  /// is written on one day. Returns the ids in [entries] order.
   Future<List<int>> rewriteRoute(
     int tripId, {
     required List<int> oldIds,
@@ -327,6 +333,9 @@ class RoutineDao extends DatabaseAccessor<AppDatabase> with _$RoutineDaoMixin {
       }
       final day = old.first.date;
       final branchId = old.first.alternativeId;
+      final inRunOption = await attachedDatabase.alternativeDao.isOptionInRun(
+        branchId,
+      );
       final base = old.map((i) => i.sortOrder).reduce((a, b) => a < b ? a : b);
       final last = old.map((i) => i.sortOrder).reduce((a, b) => a > b ? a : b);
       final colors = old.map((i) => i.colorValue).toSet();
@@ -371,7 +380,7 @@ class RoutineDao extends DatabaseAccessor<AppDatabase> with _$RoutineDaoMixin {
 
       final group =
           groupId ??
-          (entries.length > 1
+          (entries.length > 1 && !inRunOption
               ? await into(
                   itemGroups,
                 ).insert(ItemGroupsCompanion.insert(tripId: tripId))

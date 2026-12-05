@@ -241,6 +241,19 @@ class AlternativeSets extends Table {
   /// Optional display name (e.g. "Saturday afternoon"); falls back to a default
   /// label in the UI.
   TextColumn get label => text().nullable()();
+
+  /// The run this decision is a stretch of, or null when it sits directly on
+  /// its day. A decision in a run holds one slot among the run's members, in
+  /// the same ordering space ([sortOrder]), so a ski day keeps one ticket while
+  /// one of its descents has a variant. One level only: the run is loose on its
+  /// day (not in an option), and the decision's options hold no groups, which
+  /// `AlternativeDao` and `GroupDao` enforce. Dissolving the run sets this to
+  /// null, leaving the decision in its place on the day.
+  IntColumn get groupId => integer().nullable().references(
+    ItemGroups,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 }
 
 /// One branch of an [AlternativeSets] decision: a competing version of that

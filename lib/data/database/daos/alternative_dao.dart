@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../app_database.dart';
 import '../item_copy.dart';
+import '../run_slots.dart';
 import '../tables.dart';
 
 part 'alternative_dao.g.dart';
@@ -101,6 +102,17 @@ class AlternativeDao extends DatabaseAccessor<AppDatabase>
       final members = item.groupId == null
           ? [item]
           : await _groupMembers(item.groupId!);
+      if (item.groupId != null &&
+          (await attachedDatabase.groupDao.setsInRun(
+            item.groupId!,
+          )).isNotEmpty) {
+        throw ArgumentError.value(
+          itemId,
+          'itemId',
+          'A run holding a decision cannot become an option: decisions nest '
+              'one level deep.',
+        );
+      }
       if (members.map((m) => m.date).toSet().length > 1) {
         throw ArgumentError.value(
           itemId,
@@ -141,6 +153,119 @@ class AlternativeDao extends DatabaseAccessor<AppDatabase>
       }
       return setId;
     });
+  }
+
+  /// Turns a stretch of a run into a decision that stays **inside** the run:
+  /// [itemIds] move into a first option, which is chosen, an empty second one
+  /// is added, and the decision takes the stretch's slot among the run's
+  /// members. The run keeps its shared cost and files, so a ski day keeps one
+  /// pass while one descent gets a variant. Returns the new set's id.
+  ///
+  /// The entries leave the group as they enter the option: an option inside a
+  /// run holds no groups, the run's ticket already covering it.
+  ///
+  /// Throws unless [itemIds] are members of one run that sits loose on its day,
+  /// are on one day, follow each other in the run with no decision between
+  /// them, and leave at least one member of the run outside the stretch. That
+  /// last rule keeps every reader that asks a run's members whether its ticket
+  /// counts right, an older app reading a shared trip included. A whole run
+  /// becomes an option through [createSetFromItem].
+  Future<int> createSetInRun(List<int> itemIds, {String? label}) {
+    return transaction(() async {
+      if (itemIds.isEmpty) {
+        throw ArgumentError.value(itemIds, 'itemIds', 'No entries given.');
+      }
+      final first = await _item(itemIds.first);
+      final groupId = first.groupId;
+      if (groupId == null || first.alternativeId != null) {
+        throw ArgumentError.value(
+          itemIds,
+          'itemIds',
+          'Only a stretch of a run on its day can become a decision in it.',
+        );
+      }
+      final slots = await attachedDatabase.groupDao.runSlots(groupId);
+      final chosenIds = itemIds.toSet();
+      final indices = [
+        for (final (i, slot) in slots.indexed)
+          if (slot case RunItemSlot(
+            :final item,
+          ) when chosenIds.contains(item.id))
+            i,
+      ];
+      final members = slots.whereType<RunItemSlot>().length;
+      if (indices.length != chosenIds.length ||
+          indices.last - indices.first + 1 != indices.length) {
+        throw ArgumentError.value(
+          itemIds,
+          'itemIds',
+          'The entries are not one unbroken stretch of the run.',
+        );
+      }
+      if (indices.length >= members) {
+        throw ArgumentError.value(
+          itemIds,
+          'itemIds',
+          'At least one entry of the run has to stay outside the decision.',
+        );
+      }
+      final stretch = [for (final i in indices) (slots[i] as RunItemSlot).item];
+      if (stretch.map((m) => m.date).toSet().length > 1) {
+        throw ArgumentError.value(
+          itemIds,
+          'itemIds',
+          'A stretch spanning several days cannot become a decision.',
+        );
+      }
+
+      final anchor = stretch.first;
+      final setId = await into(alternativeSets).insert(
+        AlternativeSetsCompanion.insert(
+          tripId: anchor.tripId,
+          date: anchor.date,
+          sortOrder: Value(anchor.sortOrder),
+          label: Value(_clean(label)),
+          groupId: Value(groupId),
+        ),
+      );
+      final chosen = await into(alternatives).insert(
+        AlternativesCompanion.insert(
+          setId: setId,
+          sortOrder: const Value(0),
+          chosen: const Value(true),
+        ),
+      );
+      await into(alternatives).insert(
+        AlternativesCompanion.insert(setId: setId, sortOrder: const Value(1)),
+      );
+      for (final (i, member) in stretch.indexed) {
+        await (update(
+          itineraryItems,
+        )..where((it) => it.id.equals(member.id))).write(
+          ItineraryItemsCompanion(
+            alternativeId: Value(chosen),
+            groupId: const Value(null),
+            sortOrder: Value(i),
+          ),
+        );
+      }
+      return setId;
+    });
+  }
+
+  /// Whether [alternativeId] is an option of a decision inside a run. Such an
+  /// option holds no groups: the run's ticket already covers it, and a group in
+  /// it would be a ticket inside a ticket. Null (no option) answers false.
+  Future<bool> isOptionInRun(int? alternativeId) async {
+    if (alternativeId == null) return false;
+    final query = select(alternatives).join([
+      innerJoin(
+        alternativeSets,
+        alternativeSets.id.equalsExp(alternatives.setId),
+      ),
+    ])..where(alternatives.id.equals(alternativeId));
+    final row = await query.getSingleOrNull();
+    return row?.readTable(alternativeSets).groupId != null;
   }
 
   /// Adds a further, empty branch at the end of a set. Returns its id.
@@ -215,6 +340,55 @@ class AlternativeDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
+  /// Copies a decision inside a run into the run [groupId] (a copy of that run)
+  /// at [date] and [sortOrder]: every option, in order, with which one is
+  /// chosen, and each option's entries through [copyItemPlan], so neither
+  /// their costs nor their ticks come along. Returns the new set's id.
+  ///
+  /// For `GroupDao.copyGroup`. An option inside a run holds no groups, so its
+  /// entries are copied loose.
+  Future<int> copySet(
+    int setId, {
+    required DateTime date,
+    required int sortOrder,
+    required int groupId,
+  }) {
+    return transaction(() async {
+      final source = await _set(setId);
+      final newSetId = await into(alternativeSets).insert(
+        AlternativeSetsCompanion.insert(
+          tripId: source.tripId,
+          date: date,
+          sortOrder: Value(sortOrder),
+          label: Value(source.label),
+          groupId: Value(groupId),
+        ),
+      );
+      for (final branch in await _branches(setId)) {
+        final newBranchId = await into(alternatives).insert(
+          AlternativesCompanion.insert(
+            setId: newSetId,
+            label: Value(branch.label),
+            sortOrder: Value(branch.sortOrder),
+            chosen: Value(branch.chosen),
+          ),
+        );
+        for (final item in await _branchItems(branch.id)) {
+          final copy = await into(itineraryItems).insert(
+            copyItemPlan(
+              item,
+              date: date,
+              alternativeId: newBranchId,
+              sortOrder: item.sortOrder,
+            ),
+          );
+          await attachedDatabase.trackDao.copyItemTracks(item.id, copy);
+        }
+      }
+      return newSetId;
+    });
+  }
+
   /// Selects the branch the plan follows, clearing the set's previous choice.
   /// This is what moves the trip's totals: only the chosen branch's costs count.
   Future<void> chooseAlternative(int alternativeId) {
@@ -254,9 +428,22 @@ class AlternativeDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// Discards a whole decision: the set, all its branches and all their items
-  /// (and those items' costs). Nothing is promoted back into the day.
-  Future<int> deleteSet(int setId) =>
-      (delete(alternativeSets)..where((s) => s.id.equals(setId))).go();
+  /// (and those items' costs). Nothing is promoted back into the day. A run the
+  /// decision was a stretch of is tidied as after deleting a member of it.
+  Future<int> deleteSet(int setId) {
+    return transaction(() async {
+      final set = await (select(
+        alternativeSets,
+      )..where((s) => s.id.equals(setId))).getSingleOrNull();
+      final deleted = await (delete(
+        alternativeSets,
+      )..where((s) => s.id.equals(setId))).go();
+      if (set?.groupId case final groupId?) {
+        await attachedDatabase.groupDao.tidyRun(groupId);
+      }
+      return deleted;
+    });
+  }
 
   /// Moves a set to another slot in its day, when the timeline's blocks — that
   /// day's loose items and decisions alike — are dragged into a new order.
@@ -283,7 +470,8 @@ class AlternativeDao extends DatabaseAccessor<AppDatabase>
   // --- internals ---
 
   /// Promotes [branch]'s items back into the day as loose items, then deletes
-  /// the set (cascading every other branch and its items).
+  /// the set (cascading every other branch and its items). A decision inside a
+  /// run hands them back to the run, where the stretch they were came from.
   ///
   /// The set held one slot in the day's ordering space but its items need one
   /// each, so the day's later entries — loose items and other sets alike — are
@@ -327,6 +515,10 @@ class AlternativeDao extends DatabaseAccessor<AppDatabase>
         ItineraryItemsCompanion(
           alternativeId: const Value(null),
           sortOrder: Value(set.sortOrder + i),
+          // An option inside a run holds no groups, so nothing is overwritten.
+          groupId: set.groupId == null
+              ? const Value.absent()
+              : Value(set.groupId),
         ),
       );
     }
@@ -340,7 +532,7 @@ class AlternativeDao extends DatabaseAccessor<AppDatabase>
   Future<void> _tidySet(int setId) async {
     final branches = await _branches(setId);
     if (branches.isEmpty) {
-      await (delete(alternativeSets)..where((s) => s.id.equals(setId))).go();
+      await deleteSet(setId);
       return;
     }
     if (branches.length == 1) {
