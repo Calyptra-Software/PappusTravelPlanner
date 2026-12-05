@@ -6,9 +6,9 @@ exact commits.
 ## Unreleased
 
 - **Navigate a planned route.** *Navigate* on a route's journey follows you along it, shows
-  the next turn, lift or descent with its distance and vibrates as it comes near, says when
-  you go the wrong way, and off the route offers the way back, with the screen kept on. A
-  route planned earlier gets its turns when opened with *Edit route* and saved again.
+  the next turn, lift or descent with its distance, says when you go the wrong way, and off
+  the route offers the way back, with the screen kept on. A route planned earlier gets its
+  turns when opened with *Edit route* and saved again.
 - **Empty calendar and maps instead of a message.** When a filter leaves no trips, or
   nothing has a place on the map yet, the overview's calendar and map and a trip's map now
   stay visible and empty. The overview explains an empty selection in the list view only.

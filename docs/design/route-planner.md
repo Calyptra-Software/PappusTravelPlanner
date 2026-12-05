@@ -493,17 +493,19 @@ answered (*Ski runs*).
   legs give their own cues (a ride's lift and name, a descent's pistes), and the arrival
   is the last cue. The camera follows the fix at zoom 17 until the map is dragged, and a
   button follows again. The next cue is shown with its distance, *Now* within a few
-  seconds of it, and the phone vibrates once as it comes near, through `HapticFeedback`,
-  which needs no permission. A route with a leg saved before turns were asked for
+  seconds of it. It does not vibrate: `HapticFeedback` is touch feedback, which Android
+  plays only where it is switched on in the system settings, and did not on the first
+  phone tested; the vibrator itself needs `VIBRATE`, a permission not worth a cue the
+  screen already shows. A route with a leg saved before turns were asked for
   (`savedWithoutTurns`) says so in the footer, and how to get them. *Go straight on* is
   no cue: BRouter says it at every junction crossed, where nothing is to be done, and the
   first tests on the street showed little else.
 - **What near means depends on how a leg is traveled** (`NavMode`, from the leg's
   profile, a ski run's part, or a drawn line's mode): a cue is said by the seconds it is
-  away, not by meters (vibrating some 15 s ahead, *Now* some 3 s, each with a floor for a
-  walker), and the room beside the line is 35 m on foot, where a street beside is another
-  way, up to 100 m on a ski run, whose line is one of many down a wide piste. The plan's
-  150 m (`kOnRouteMeters`) is only the reach the tracker looks within.
+  away, not by meters (*Now* some 3 s ahead, at least 10 m), and the room beside the line
+  is 35 m on foot, where a street beside is another way, up to 100 m on a ski run, whose
+  line is one of many down a wide piste. The plan's 150 m (`kOnRouteMeters`) is only the
+  reach the tracker looks within.
 - **Navigating asks a reading every second** (`PositionDemand.navigation`), registered
   once the mark has its first, so the permission is settled. Android's default for a
   stream without an interval is five seconds, which the first tests showed as turns said
@@ -547,8 +549,9 @@ answered (*Ski runs*).
 ## Not built yet
 
 - Navigating with the screen off: a foreground service (the recording's) with the next
-  cue in its notification, a permission for `SECURITY.md`; and spoken cues (system
-  text-to-speech, a dependency).
+  cue in its notification, a permission for `SECURITY.md`; and spoken cues, on Android
+  only (decided 2026-12-05): its own `TextToSpeech` through a channel, as `ScreenAwake`,
+  which needs no permission and no dependency, in place of the vibration.
 
 - The door from the overview, for a route planned before there is a trip: where it is
   saved (a trip picked as for a connection, or a new routine) is still to decide.

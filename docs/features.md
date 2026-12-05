@@ -422,8 +422,8 @@ With your location on, it says whether you are ahead of the plan or behind and w
 has you arrive, or that you are off the route.
 
 *Navigate* there follows you along the route on a map that keeps the screen on: the next
-turn, or on a ski day the next lift or descent, with how far it is, a short vibration as
-it comes near, and how far there is to go. Going back along the route it says to turn
+turn, or on a ski day the next lift or descent, with how far it is, and how far there is
+to go. Going back along the route it says to turn
 around. Off the route it says so, and *Way back* asks the routing server once for the way
 to the route from where you are. A route saved before
 this version has no turns; opening it with *Edit route* and saving it again gives them.

@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -188,9 +187,6 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
   /// Whether the camera follows the traveler; a drag of the map ends it.
   bool _following = true;
 
-  /// The cue the phone last vibrated for, by where it is.
-  double? _alerted;
-
   /// The route as the last build laid it out, which a new fix is put on.
   NavRoute? _route;
 
@@ -279,8 +275,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
     return best;
   }
 
-  /// Puts [fix] on the route, or on the way back while off it, and vibrates
-  /// once as the next cue comes near.
+  /// Puts [fix] on the route, or on the way back while off it.
   void _place(DeviceFix fix) {
     _often ??= ref
         .read(positionFeedProvider)
@@ -297,7 +292,6 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
         _onBack.update(back, fix.position, fix.accuracyMeters);
       }
     });
-    _alertFor(_next(route));
     if (_following) _controller.move(fix.position, kNavigationZoom);
   }
 
@@ -315,13 +309,6 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
       }
     }
     return null;
-  }
-
-  void _alertFor(({NavCue cue, double meters, NavMode mode})? next) {
-    if (next == null || next.meters > next.mode.alertMeters) return;
-    if (_alerted == next.cue.along) return;
-    _alerted = next.cue.along;
-    HapticFeedback.vibrate();
   }
 
   @override

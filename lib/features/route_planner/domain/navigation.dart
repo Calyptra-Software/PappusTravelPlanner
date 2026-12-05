@@ -64,9 +64,6 @@ enum NavMode {
   /// be on the route.
   final double offRouteMeters;
 
-  /// How near a cue is when the phone vibrates for it: some 15 seconds ahead.
-  double get alertMeters => math.max(30, 15 * metersPerSecond);
-
   /// How near a cue is when it is due now: some 3 seconds ahead.
   double get nowMeters => math.max(10, 3 * metersPerSecond);
 

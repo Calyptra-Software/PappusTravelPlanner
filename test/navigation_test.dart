@@ -56,8 +56,6 @@ void main() {
     });
 
     test('a cue is said ahead by the time it is away, not the meters', () {
-      expect(NavMode.foot.alertMeters, 30);
-      expect(NavMode.car.alertMeters, 210);
       expect(NavMode.foot.nowMeters, 10);
       expect(NavMode.car.nowMeters, 42);
     });
