@@ -15,6 +15,7 @@ import '../../../core/format/money_format.dart';
 import '../../../core/providers.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/tables.dart';
+import '../../../data/repositories/trip_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../map/map_features.dart';
 import '../../map/track_import_flow.dart';
@@ -443,11 +444,10 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
             await repo.updateItem(item.copyWith(sortOrder: next));
           }
           next++;
-        case GroupBlock(:final items):
-          for (final item in items) {
-            if (item.sortOrder != next) {
-              await repo.updateItem(item.copyWith(sortOrder: next));
-            }
+        case GroupBlock(:final members):
+          // A decision inside the run takes its slot like an entry.
+          for (final member in members) {
+            await _writeSlot(repo, member, next);
             next++;
           }
         case DecisionBlock(:final set):
@@ -459,26 +459,40 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
     }
   }
 
+  /// Gives a member of a run — an entry or a decision — the slot [sortOrder].
+  Future<void> _writeSlot(
+    TripRepository repo,
+    DayBlock member,
+    int sortOrder,
+  ) async {
+    switch (member) {
+      case ItemBlock(:final item) when item.sortOrder != sortOrder:
+        await repo.updateItem(item.copyWith(sortOrder: sortOrder));
+      case DecisionBlock(:final set) when set.sortOrder != sortOrder:
+        await repo.setAlternativeSetSortOrder(set.id, sortOrder);
+      default:
+    }
+  }
+
   /// Reorders the members of one run, inside the band that draws it.
   ///
   /// The run keeps the slots it already holds: its members' own sort orders are
   /// handed back out in the new order, so nothing outside the run is renumbered
   /// and the run cannot walk out of its place in the day by being rearranged.
+  /// A decision inside the run is a member like an entry.
   Future<void> _onReorderRun(
     WidgetRef ref,
-    List<ItineraryItem> runItems,
+    List<DayBlock> members,
     int oldIndex,
     int newIndex,
   ) async {
-    final reordered = List<ItineraryItem>.of(runItems);
+    final reordered = List<DayBlock>.of(members);
     final moved = reordered.removeAt(oldIndex);
     reordered.insert(newIndex, moved);
-    final slots = [for (final item in runItems) item.sortOrder]..sort();
+    final slots = [for (final member in members) member.sortOrder]..sort();
     final repo = ref.read(repositoryProvider);
     for (var i = 0; i < reordered.length; i++) {
-      if (reordered[i].sortOrder != slots[i]) {
-        await repo.updateItem(reordered[i].copyWith(sortOrder: slots[i]));
-      }
+      await _writeSlot(repo, reordered[i], slots[i]);
     }
   }
 

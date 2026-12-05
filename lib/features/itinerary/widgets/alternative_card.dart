@@ -103,7 +103,7 @@ class AlternativeCard extends ConsumerStatefulWidget {
   onReorderBranch;
 
   /// Reorders the members of one run, inside the band that draws it.
-  final void Function(List<ItineraryItem> runItems, int oldIndex, int newIndex)
+  final void Function(List<DayBlock> members, int oldIndex, int newIndex)
   onReorderRun;
 
   /// Handle for dragging the whole decision to another slot in its day.

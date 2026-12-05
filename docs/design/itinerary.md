@@ -42,7 +42,11 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   app reading a `.tpt` among them, so `groupLocalId` was added without a format bump: such an
   app shows the decision beside the run and counts the same money. Dissolving the run leaves
   the decision on the day; deleting it deletes the decision; keeping one option hands its
-  entries back to the run.
+  entries back to the run. The band draws it as a member (`GroupBlock.members`, with the card
+  a decision on the day gets), it drags among the members like an entry, and wherever the run
+  is read flat (`itemsInDayOrder`, the now-mark, a track's path) it reads as its chosen
+  option, or as the option a track import picks. A held run is not offered to an option where
+  it would nest two levels deep (`_heldFor`).
 - The timeline renders a day as a list of **blocks** (`features/itinerary/day_blocks.dart`,
   pure): an `ItemBlock` (a loose item), a `GroupBlock` (a whole run), or a `DecisionBlock` (a
   whole set). A decision draws as

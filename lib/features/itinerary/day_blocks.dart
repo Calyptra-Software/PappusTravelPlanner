@@ -38,17 +38,39 @@ final class ItemBlock extends DayBlock {
 /// The run takes as many sort orders as it has members (they are ordinary items
 /// in the day's ordering space); [sortOrder] is the first one, which is the slot
 /// the run occupies.
+///
+/// A decision can be a stretch of the run (`AlternativeSets.groupId`): it is a
+/// member too, holding one slot among the entries ([members]), and its options'
+/// entries are not in [items].
 final class GroupBlock extends DayBlock {
-  const GroupBlock({required this.groupId, required this.items});
+  GroupBlock({
+    required this.groupId,
+    required this.items,
+    this.decisions = const [],
+  });
 
   final int groupId;
 
-  /// The run's members, in order. Never empty — a block is built only from
-  /// entries that are there.
+  /// The run's member entries, in order. Never empty — a block is built only
+  /// from entries that are there, and a run holding a decision keeps one.
   final List<ItineraryItem> items;
 
+  /// The decisions inside the run, in order.
+  final List<DecisionBlock> decisions;
+
+  /// The run as it reads: its entries and its decisions in one order, each an
+  /// [ItemBlock] or a [DecisionBlock]. What the band draws and reorders.
+  late final List<DayBlock> members = items.isEmpty || decisions.isEmpty
+      ? [for (final item in items) ItemBlock(item)]
+      : ([for (final item in items) ItemBlock(item), ...decisions]
+          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)));
+
+  /// The entries the run stands for as the plan has it: its own, with each
+  /// decision's chosen option in its place.
+  List<ItineraryItem> get liveItems => itemsInDayOrder(members);
+
   @override
-  int get sortOrder => items.first.sortOrder;
+  int get sortOrder => members.first.sortOrder;
 }
 
 /// A decision on the day: its branches in swipe order, each with its items.
@@ -78,7 +100,8 @@ final class DecisionBlock extends DayBlock {
 }
 
 /// [items] (one list, already in order) as blocks: a loose entry is one block,
-/// and each group is one block holding its whole run.
+/// and each group is one block holding its whole run, with the decisions
+/// [decisionsByGroup] names for it among its members.
 ///
 /// Used for both lists a run can sit in — a day's loose entries, and one option
 /// of a decision — so a group reads and drags the same way in either.
@@ -89,13 +112,18 @@ final class DecisionBlock extends DayBlock {
 /// true), but a database written by an older version could hold a run some drag
 /// had split; drawing that as two bands with one id — and the shared ticket
 /// printed under each of them — is worse than closing the gap.
-List<DayBlock> buildItemBlocks(List<ItineraryItem> items) {
-  final blocks = <DayBlock>[];
+List<DayBlock> buildItemBlocks(
+  List<ItineraryItem> items, {
+  Map<int, List<DecisionBlock>> decisionsByGroup = const {},
+}) {
+  // Where each block goes, as a loose entry or the run's first member: a run is
+  // built only once all its members are known.
+  final order = <Object>[];
   final runs = <int, List<ItineraryItem>>{};
   for (final item in items) {
     final groupId = item.groupId;
     if (groupId == null) {
-      blocks.add(ItemBlock(item));
+      order.add(ItemBlock(item));
       continue;
     }
     final run = runs[groupId];
@@ -103,10 +131,21 @@ List<DayBlock> buildItemBlocks(List<ItineraryItem> items) {
       run.add(item);
       continue;
     }
-    final members = [item];
-    runs[groupId] = members;
-    blocks.add(GroupBlock(groupId: groupId, items: members));
+    runs[groupId] = [item];
+    order.add(groupId);
   }
+  final blocks = <DayBlock>[
+    for (final entry in order)
+      switch (entry) {
+        final DayBlock block => block,
+        final int groupId => GroupBlock(
+          groupId: groupId,
+          items: runs[groupId]!,
+          decisions: decisionsByGroup[groupId] ?? const [],
+        ),
+        _ => throw StateError('unreachable'),
+      },
+  ];
   blocks.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
   return blocks;
 }
@@ -136,15 +175,14 @@ List<DayBlock> buildDayBlocks({
     }
   }
 
-  final blocks = buildItemBlocks(loose);
-
+  final decisions = <DecisionBlock>[];
   for (final set in sets.values) {
     if (normalizeDay(set.date) != day) continue;
     final branches = branchesBySet[set.id] ?? const [];
     // A set with no branches is transient at most (the DAO dissolves one that
     // loses its last branch); skip it rather than render an empty card.
     if (branches.isEmpty) continue;
-    blocks.add(
+    decisions.add(
       DecisionBlock(
         set: set,
         branches: branches,
@@ -155,14 +193,38 @@ List<DayBlock> buildDayBlocks({
       ),
     );
   }
+  decisions.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
+  // A decision inside a run is drawn in it, when the run has a member on this
+  // day; one whose run has none here (which `GroupDao` does not leave behind)
+  // stands on the day rather than vanishing.
+  final runsToday = {
+    for (final item in loose)
+      if (item.groupId != null) item.groupId!,
+  };
+  final decisionsByGroup = <int, List<DecisionBlock>>{};
+  final onDay = <DecisionBlock>[];
+  for (final decision in decisions) {
+    final groupId = decision.set.groupId;
+    if (groupId != null && runsToday.contains(groupId)) {
+      decisionsByGroup.putIfAbsent(groupId, () => []).add(decision);
+    } else {
+      onDay.add(decision);
+    }
+  }
+
+  final blocks = [
+    ...buildItemBlocks(loose, decisionsByGroup: decisionsByGroup),
+    ...onDay,
+  ];
   blocks.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
   return blocks;
 }
 
 /// [blocks]' items as one flat list, in the order the day reads them: a loose
 /// item in its slot, a whole run in the slot its group occupies, and a
-/// decision's *chosen* option's items in the slot the decision occupies.
+/// decision's *chosen* option's items in the slot the decision occupies, inside
+/// a run as on the day.
 ///
 /// This is the only correct way to walk a day's live items in order. Filtering
 /// the trip's items with `liveItems` keeps them sorted by `sortOrder`, but a
@@ -173,7 +235,7 @@ List<ItineraryItem> itemsInDayOrder(List<DayBlock> blocks) => [
   for (final block in blocks)
     ...switch (block) {
       ItemBlock(:final item) => [item],
-      GroupBlock(:final items) => items,
+      GroupBlock(:final members) => itemsInDayOrder(members),
       DecisionBlock(:final chosen, :final itemsByBranch) =>
         itemsByBranch[chosen.id] ?? const <ItineraryItem>[],
     },

@@ -17,7 +17,7 @@ import '../../costs/application/currency_providers.dart';
 import '../../costs/presentation/cost_chip.dart';
 import '../application/item_clipboard.dart';
 import '../application/transport_mode_providers.dart';
-import '../day_blocks.dart' show Continuation;
+import '../day_blocks.dart';
 import '../now_marker.dart';
 import '../time_marks.dart';
 import 'group_color_sheet.dart';
@@ -150,6 +150,8 @@ class GroupRunTile extends StatelessWidget {
     required this.onTapCost,
     required this.onReorder,
     required this.held,
+    this.decisions = const [],
+    this.decisionBuilder,
     this.onShowJourney,
     this.onEditRoute,
     this.dragHandle,
@@ -162,6 +164,20 @@ class GroupRunTile extends StatelessWidget {
 
   final int groupId;
 
+  /// The decisions that are stretches of the run, each drawn in its slot among
+  /// the members by [decisionBuilder]. Without a builder they are left out.
+  final List<DecisionBlock> decisions;
+
+  /// Draws a decision inside the run: the card a decision on the day is, with
+  /// the run's own drag handle and its share of the now-mark.
+  final Widget Function(
+    DecisionBlock decision, {
+    required Widget dragHandle,
+    required bool isNow,
+    int? nowLineMinutes,
+  })?
+  decisionBuilder;
+
   /// Whether the run shows only its label, with how many entries it holds and
   /// when it takes place, rather than its members. Its shared costs stay.
   final bool collapsed;
@@ -173,7 +189,7 @@ class GroupRunTile extends StatelessWidget {
   /// The group's name, or null/empty for the default label.
   final String? label;
 
-  /// The run's members, in order. Never empty.
+  /// The run's member entries, in order. Never empty.
   final List<ItineraryItem> items;
   final Color accent;
   final Map<int, List<Cost>> costsByItem;
@@ -184,8 +200,9 @@ class GroupRunTile extends StatelessWidget {
   final ValueChanged<ItineraryItem> onTapItem;
   final ValueChanged<Cost> onTapCost;
 
-  /// Reorders the run's own members, by their index within it.
-  final void Function(List<ItineraryItem> runItems, int oldIndex, int newIndex)
+  /// Reorders the run's own members, entries and decisions alike, by their
+  /// index within it.
+  final void Function(List<DayBlock> members, int oldIndex, int newIndex)
   onReorder;
 
   /// What is currently picked up, so a held member (or this whole run) is drawn
@@ -222,7 +239,12 @@ class GroupRunTile extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final now = nowMinutes;
-    final marker = now == null ? null : nowMarkerForItems(items, now);
+    final members = GroupBlock(
+      groupId: groupId,
+      items: items,
+      decisions: decisionBuilder == null ? const [] : decisions,
+    ).members;
+    final marker = now == null ? null : nowMarker(members, now);
     final happeningIndex = (marker != null && marker.happening)
         ? marker.index
         : -1;
@@ -371,7 +393,7 @@ class GroupRunTile extends StatelessWidget {
               alignment: Alignment.topCenter,
               child: collapsed
                   ? const SizedBox(width: double.infinity, height: 8)
-                  : _members(theme, now, happeningIndex, lineIndex),
+                  : _members(theme, members, now, happeningIndex, lineIndex),
             ),
             if (groupCosts.isNotEmpty)
               Padding(
@@ -399,11 +421,17 @@ class GroupRunTile extends StatelessWidget {
   }
 
   /// What a folded run still says: how many entries it holds and when it is
-  /// planned to take place, when it has a time at all.
+  /// planned to take place, when it has a time at all. A decision inside it
+  /// counts as its chosen option.
   String _summary(AppLocalizations l10n) {
-    final span = runSpan(items);
+    final live = GroupBlock(
+      groupId: groupId,
+      items: items,
+      decisions: decisions,
+    ).liveItems;
+    final span = runSpan(live);
     return [
-      l10n.entries(items.length),
+      l10n.entries(live.length),
       if (span != null)
         formatTimeRange(span.start, span.end, endDayOffset: span.endDayOffset),
     ].join(' · ');
@@ -413,6 +441,7 @@ class GroupRunTile extends StatelessWidget {
   /// of them while the run is under way.
   Widget _members(
     ThemeData theme,
+    List<DayBlock> members,
     int? now,
     int happeningIndex,
     int lineIndex,
@@ -423,38 +452,51 @@ class GroupRunTile extends StatelessWidget {
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         buildDefaultDragHandles: false,
-        itemCount: items.length,
+        itemCount: members.length,
         onReorderItem: (oldIndex, newIndex) =>
-            onReorder(items, oldIndex, newIndex),
+            onReorder(members, oldIndex, newIndex),
         itemBuilder: (context, i) {
-          final item = items[i];
-          return TimelineTile(
-            key: ValueKey('item-${item.id}'),
-            item: item,
-            accent: accent,
-            onTap: () => onTapItem(item),
-            costs: costsByItem[item.id] ?? const [],
-            localeName: localeName,
-            onTapCost: onTapCost,
-            isNow: i == happeningIndex,
-            nowLineMinutes: i == lineIndex ? now : null,
-            held: isHeldItem(held, item),
-            dragHandle: ReorderableDragStartListener(
-              index: i,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Icon(
-                  Icons.drag_indicator,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+          final dragHandle = ReorderableDragStartListener(
+            index: i,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Icon(
+                Icons.drag_indicator,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           );
+          return switch (members[i]) {
+            ItemBlock(:final item) => TimelineTile(
+              key: ValueKey('item-${item.id}'),
+              item: item,
+              accent: accent,
+              onTap: () => onTapItem(item),
+              costs: costsByItem[item.id] ?? const [],
+              localeName: localeName,
+              onTapCost: onTapCost,
+              isNow: i == happeningIndex,
+              nowLineMinutes: i == lineIndex ? now : null,
+              held: isHeldItem(held, item),
+              dragHandle: dragHandle,
+            ),
+            final DecisionBlock decision => KeyedSubtree(
+              key: ValueKey('set-${decision.set.id}'),
+              child: decisionBuilder!(
+                decision,
+                dragHandle: dragHandle,
+                isNow: i == happeningIndex,
+                nowLineMinutes: i == lineIndex ? now : null,
+              ),
+            ),
+            // A run holds no run.
+            GroupBlock() => const SizedBox.shrink(),
+          };
         },
       ),
       // Everything in the run is behind us: the line closes it off rather
       // than being dropped, the same way an option's does.
-      if (lineIndex == items.length) NowLine(minutes: now!),
+      if (lineIndex == members.length) NowLine(minutes: now!),
     ],
   );
 }

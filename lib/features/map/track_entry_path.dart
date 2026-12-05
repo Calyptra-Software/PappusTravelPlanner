@@ -94,32 +94,37 @@ List<TrackPathRow> buildTrackEntryPath({
     );
     if (blocks.isEmpty) continue;
     rows.add(TrackPathDay(day));
-    for (final block in blocks) {
-      switch (block) {
-        case ItemBlock(:final item):
-          rows.add(TrackPathEntry(item));
-        case GroupBlock(:final items):
-          rows.addAll(items.map(TrackPathEntry.new));
-        case DecisionBlock(:final set, :final branches, :final itemsByBranch):
-          final chosen = block.chosen;
-          final wanted = branchBySet[set.id];
-          final selected = branches.firstWhere(
-            (b) => b.id == wanted,
-            orElse: () => chosen,
-          );
-          rows.add(
-            TrackPathDecision(
-              set: set,
-              branches: branches,
-              selected: selected,
-              chosen: chosen,
-            ),
-          );
-          final inOption =
-              itemsByBranch[selected.id] ?? const <ItineraryItem>[];
-          rows.addAll(inOption.map(TrackPathEntry.new));
+    void walk(List<DayBlock> blocks) {
+      for (final block in blocks) {
+        switch (block) {
+          case ItemBlock(:final item):
+            rows.add(TrackPathEntry(item));
+          // A decision inside a run forks the path there, as one on the day.
+          case GroupBlock(:final members):
+            walk(members);
+          case DecisionBlock(:final set, :final branches, :final itemsByBranch):
+            final chosen = block.chosen;
+            final wanted = branchBySet[set.id];
+            final selected = branches.firstWhere(
+              (b) => b.id == wanted,
+              orElse: () => chosen,
+            );
+            rows.add(
+              TrackPathDecision(
+                set: set,
+                branches: branches,
+                selected: selected,
+                chosen: chosen,
+              ),
+            );
+            final inOption =
+                itemsByBranch[selected.id] ?? const <ItineraryItem>[];
+            rows.addAll(inOption.map(TrackPathEntry.new));
+        }
       }
     }
+
+    walk(blocks);
   }
   return rows;
 }

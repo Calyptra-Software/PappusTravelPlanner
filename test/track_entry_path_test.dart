@@ -140,4 +140,32 @@ void main() {
     expect(pathThrough([item(30, branchId: 102)], branches), {1: 102});
     expect(pathThrough([item(1)], branches), isEmpty);
   });
+
+  test('a decision inside a run forks the path in the run', () {
+    // A ski day: lift, the choice of descent, lift, all one run.
+    final rows = buildTrackEntryPath(
+      items: [
+        item(1, sortOrder: 0, groupId: 7),
+        item(2, sortOrder: 2, groupId: 7),
+        item(20, sortOrder: 0, branchId: 101),
+        item(30, sortOrder: 0, branchId: 102),
+      ],
+      sets: {
+        1: AlternativeSet(
+          id: 1,
+          tripId: 1,
+          date: DateTime(2026, 5, 1),
+          sortOrder: 1,
+          groupId: 7,
+        ),
+      },
+      branchesBySet: {
+        1: [branch(101, 1, 0, chosen: true), branch(102, 1, 1)],
+      },
+      branchBySet: {1: 102},
+    );
+
+    expect(ids(rows), [1, 30, 2]);
+    expect(rows.whereType<TrackPathDecision>().single.selected.id, 102);
+  });
 }

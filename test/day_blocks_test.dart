@@ -30,13 +30,18 @@ void main() {
     groupId: groupId,
   );
 
-  AlternativeSet set(int id, {required int sortOrder, DateTime? date}) =>
-      AlternativeSet(
-        id: id,
-        tripId: 1,
-        date: date ?? day,
-        sortOrder: sortOrder,
-      );
+  AlternativeSet set(
+    int id, {
+    required int sortOrder,
+    DateTime? date,
+    int? groupId,
+  }) => AlternativeSet(
+    id: id,
+    tripId: 1,
+    date: date ?? day,
+    sortOrder: sortOrder,
+    groupId: groupId,
+  );
 
   Alternative branch(
     int id, {
@@ -411,6 +416,89 @@ void main() {
         branchesBySet: const {},
       );
       expect(continuations.map((c) => c.item.id), [2, 1]);
+    });
+  });
+
+  group('a decision inside a run', () {
+    // A ski day: Lift (0), the choice of descent (1), Lift 2 (2), with the
+    // red run chosen over the black one.
+    List<ItineraryItem> skiDay() => [
+      item(1, title: 'Lift', sortOrder: 0, groupId: 7),
+      item(2, title: 'Lift 2', sortOrder: 2, groupId: 7),
+      item(3, title: 'Red', sortOrder: 0, alternativeId: 10),
+      item(4, title: 'Black', sortOrder: 0, alternativeId: 11),
+      item(5, title: 'Dinner', sortOrder: 3),
+    ];
+    final branches = {
+      5: [
+        branch(10, setId: 5, sortOrder: 0, chosen: true),
+        branch(11, setId: 5, sortOrder: 1),
+      ],
+    };
+
+    test('is a member of the run, in its slot', () {
+      final blocks = buildDayBlocks(
+        day: day,
+        items: skiDay(),
+        sets: {5: set(5, sortOrder: 1, groupId: 7)},
+        branchesBySet: branches,
+      );
+
+      expect(blocks, hasLength(2));
+      final run = blocks[0] as GroupBlock;
+      expect(run.items.map((i) => i.title), ['Lift', 'Lift 2']);
+      expect(run.members.map((m) => m.runtimeType), [
+        ItemBlock,
+        DecisionBlock,
+        ItemBlock,
+      ]);
+      expect((run.members[1] as DecisionBlock).set.id, 5);
+    });
+
+    test('reads as its chosen option where the run is flattened', () {
+      final blocks = buildDayBlocks(
+        day: day,
+        items: skiDay(),
+        sets: {5: set(5, sortOrder: 1, groupId: 7)},
+        branchesBySet: branches,
+      );
+
+      expect((blocks[0] as GroupBlock).liveItems.map((i) => i.title), [
+        'Lift',
+        'Red',
+        'Lift 2',
+      ]);
+      expect(itemsInDayOrder(blocks).map((i) => i.title), [
+        'Lift',
+        'Red',
+        'Lift 2',
+        'Dinner',
+      ]);
+    });
+
+    test('may open the run', () {
+      final blocks = buildDayBlocks(
+        day: day,
+        items: skiDay(),
+        sets: {5: set(5, sortOrder: -1, groupId: 7)},
+        branchesBySet: branches,
+      );
+
+      final run = blocks[0] as GroupBlock;
+      expect(run.members.first, isA<DecisionBlock>());
+      expect(run.sortOrder, -1);
+    });
+
+    test('stands on the day when its run has no member there', () {
+      final blocks = buildDayBlocks(
+        day: day,
+        items: skiDay(),
+        sets: {5: set(5, sortOrder: 1, groupId: 99)},
+        branchesBySet: branches,
+      );
+
+      expect(blocks.whereType<DecisionBlock>().single.set.id, 5);
+      expect((blocks.first as GroupBlock).decisions, isEmpty);
     });
   });
 }
