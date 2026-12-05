@@ -54,6 +54,7 @@ class RoutePlan {
     this.part,
     this.pace,
     this.turns = const [],
+    this.turnsAsked = false,
   });
 
   /// Shared by the entries one tour was saved as.
@@ -96,10 +97,16 @@ class RoutePlan {
   /// planner) and a roundabout's exit. Empty where it said nothing.
   final List<RoutePlanTurn> turns;
 
+  /// Whether the router was asked for the leg's [turns], which may then be
+  /// none at all; false on a leg saved before they were asked for, whose line
+  /// the planner asks for again when the tour is opened.
+  final bool turnsAsked;
+
   bool get isLeg => waypoints.length >= 2;
 
-  /// The plan of the same leg traveled the other way. Without its [turns]: a
-  /// left one way is no right the other at the same junction.
+  /// The plan of the same leg traveled the other way. Without its [turns],
+  /// and as if they were never asked for: a left one way is no right the
+  /// other at the same junction.
   RoutePlan get reversed => RoutePlan(
     tour: tour,
     profile: profile,
@@ -135,7 +142,7 @@ String encodeRoutePlan(RoutePlan plan) => jsonEncode({
   'ski': ?plan.ski,
   'part': ?plan.part,
   'pace': ?plan.pace,
-  if (plan.turns.isNotEmpty)
+  if (plan.turnsAsked || plan.turns.isNotEmpty)
     'turns': [
       for (final turn in plan.turns)
         [turn.index, turn.kind, if (turn.exit != 0) turn.exit],
@@ -208,6 +215,7 @@ RoutePlan? decodeRoutePlan(String? encoded) {
                 exit: turn.length > 2 && turn[2] is int ? turn[2] as int : 0,
               ),
     ],
+    turnsAsked: turns is List,
   );
 }
 

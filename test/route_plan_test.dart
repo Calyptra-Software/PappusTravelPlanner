@@ -47,11 +47,31 @@ void main() {
     final read = decodeRoutePlan(encodeRoutePlan(turned))!;
 
     expect(read.turns, turned.turns);
+    expect(read.turnsAsked, isTrue);
     // A left one way is no right the other.
     expect(read.reversed.turns, isEmpty);
+    expect(read.reversed.turnsAsked, isFalse);
     // A plan without turns writes none, and reads back without.
     expect(encodeRoutePlan(leg), isNot(contains('turns')));
     expect(decodeRoutePlan(encodeRoutePlan(leg))!.turns, isEmpty);
+    expect(decodeRoutePlan(encodeRoutePlan(leg))!.turnsAsked, isFalse);
+  });
+
+  test('turns asked for and none named are told from never asked', () {
+    const asked = RoutePlan(
+      tour: 't1',
+      profile: 'foot',
+      waypoints: [
+        RoutePlanPoint(lat: 47, lon: 11),
+        RoutePlanPoint(lat: 47.1, lon: 11.02),
+      ],
+      turnsAsked: true,
+    );
+
+    final read = decodeRoutePlan(encodeRoutePlan(asked))!;
+
+    expect(read.turns, isEmpty);
+    expect(read.turnsAsked, isTrue);
   });
 
   test('a turn that does not read is left out', () {

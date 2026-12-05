@@ -421,6 +421,13 @@ route on a map with where the plan has you now, slower uphill as the times were 
 With your location on, it says whether you are ahead of the plan or behind and when that
 has you arrive, or that you are off the route.
 
+*Navigate* there follows you along the route on a map that keeps the screen on: the next
+turn, or on a ski day the next lift or descent, with how far it is, and how far there is
+to go. Going back along the route it says to turn
+around. Off the route it says so, and *Way back* asks the routing server once for the way
+to the route from where you are. A route saved before
+this version has no turns; opening it with *Edit route* and saving it again gives them.
+
 *Plan route* in the form of a walk, ride, drive or ski entry typed in by hand saves the
 form and opens the planner on that entry: its ends where they have a position, else the
 map asks for them by their names, and its start time. Saving gives the entry its route and

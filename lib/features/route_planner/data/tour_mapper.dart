@@ -194,6 +194,9 @@ RoutePlan _planOf(TourLeg leg, String tourId, Map<String, Pace> paces) {
       for (final turn in leg.path.turns)
         (index: turn.index, kind: turn.kind.name, exit: turn.exit),
     ],
+    // A routed leg's line is the router's answer, turns and all: one saved
+    // without them was asked for again when the tour was opened.
+    turnsAsked: mode is RoutedMode,
     pace: pace == null || pace == Pace.average ? null : pace.factor,
     meters: leg.path.lengthMeters,
   );

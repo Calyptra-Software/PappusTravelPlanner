@@ -152,10 +152,13 @@ itself — but only where the permission has already been granted: the dialog
 appears on a press and at no other moment, and switching the mark off stops
 the app asking for a position again. The connection search's *Use my position*
 is the second such press: it starts the service, takes one reading as the
-endpoint of that search, and releases it again immediately. The reading is held in memory for as long
-as it is on screen — it is not written to the database, does not go into a
-`.tpt` bundle or any other export, and is not sent anywhere. See *What is deliberately not a vulnerability* below for what the
-tile server does and does not learn from it.
+endpoint of that search, and releases it again immediately. *Navigate* on a planned
+route is the third: the service runs while the navigation screen is open and stops
+with it. The reading is held in memory for as long as it is on screen — it is not
+written to the database, does not go into a `.tpt` bundle or any other export, and is
+not sent anywhere, except as the start of the way back to the route when *Way back* is
+pressed while navigating (below). See *What is deliberately not a vulnerability* below
+for what the tile server does and does not learn from it.
 
 ## Verifying a release
 
@@ -239,7 +242,8 @@ that can be built.
 the points you set on its map and the way of travel you chose go to `brouter.de`, or to
 the BRouter server set in the settings instead, with the same `User-Agent` (except
 from the web build, see below). Nothing is sent before the second point is set, and nothing for
-a section drawn as a straight line. The server's
+a section drawn as a straight line. While navigating, *Way back* sends the position the
+device is at and a point of the route, once per press. The server's
 [privacy policy](https://brouter.de/privacypolicy.html) says it logs the address a
 request came from, the user agent and the requested coordinates, and keeps the logs
 for two weeks and their backups for ten days more.
