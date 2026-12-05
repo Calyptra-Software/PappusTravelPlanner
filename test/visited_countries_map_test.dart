@@ -161,6 +161,16 @@ void main() {
     expect(map.options.minZoom, lessThan(kCountryMapMaxZoom));
   });
 
+  testWidgets('the sea is plain, without a placeholder grid', (tester) async {
+    // flutter_map's grid stands in for tiles still loading, and there are no
+    // tiles here: it would never go away.
+    await pump(tester, items: const []);
+
+    final map = tester.widget<FlutterMap>(find.byType(FlutterMap));
+    expect(map.options.backgroundGridOptions, isNull);
+    expect(find.byType(PlaceholderGridLayer), findsNothing);
+  });
+
   testWidgets('only sovereign states are listed and counted', (tester) async {
     await pump(tester, items: [place(1, 53.5511, 9.9937)]);
 

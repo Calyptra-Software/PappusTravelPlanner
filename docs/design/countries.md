@@ -98,7 +98,8 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   the sea, and the trip's accent then reads as a fill *on* the land rather than as the only
   thing on the map. Both greys come from the scheme (`surfaceContainerHigh` on
   `surfaceContainerLowest`), so the picture inverts correctly in a light theme instead of
-  being a dark map with a white sea.
+  being a dark map with a white sea. flutter_map's placeholder grid is switched off: it
+  stands in for tiles still loading, and with no tiles it would stay in the sea for good.
 - **A generalized outline is off the ground it stands for, and below a certain size that is
   the whole country.** The micro-states are present and San Marino, Liechtenstein, Andorra,
   Singapore, Malta, the Maldives and — since 1:10m — Monaco are detected from real
