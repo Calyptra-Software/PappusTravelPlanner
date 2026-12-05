@@ -457,8 +457,15 @@ answered (*Ski runs*).
   `joinPaths` keeps each at its point of the joined line, and a leg's plan stores them by
   point of its stored line (`RoutePlan.turns`, the kind by name), which `savedTourOf`
   reads back. A plan turned round for a reversed routine drops them, a left one way being
-  no right the other; a route saved before turns were asked for has none. A ski run's
-  turns are its legs, and a straight line has none.
+  no right the other. A ski run's turns are its legs, and a straight line has none.
+- **A routed leg saved before turns were asked for is asked again when its tour is
+  opened** (`RoutePlan.turnsAsked`: a routed leg's plan writes `turns` even empty, so a
+  missing key means never asked). Otherwise the stored line is kept, and with it the
+  missing turns, through any number of saves: a tour planned without turns and imported
+  into a version with them had a walk navigated without a single cue, while the drive
+  changed since had them. The request is made on the user's opening, once, and the line
+  may come back slightly different where the map changed. A reversed routine's plan reads
+  as never asked, which is right: its turns would be the other way's.
 - **A saved route shows where its plan has its traveler, on the journey screen.** A route
   of one leg offers *Show journey* on its tile (`offersOwnJourney`), as a route of several
   does on its label. The map places the traveler the plan expects the way it places a
@@ -487,9 +494,10 @@ answered (*Ski runs*).
   is the last cue. The camera follows the fix at zoom 17 until the map is dragged, and a
   button follows again. The next cue is shown with its distance, *Now* within a few
   seconds of it, and the phone vibrates once as it comes near, through `HapticFeedback`,
-  which needs no permission. A route saved before turns were asked for says so in the
-  footer. *Go straight on* is no cue: BRouter says it at every junction crossed, where
-  nothing is to be done, and the first tests on the street showed little else.
+  which needs no permission. A route with a leg saved before turns were asked for
+  (`savedWithoutTurns`) says so in the footer, and how to get them. *Go straight on* is
+  no cue: BRouter says it at every junction crossed, where nothing is to be done, and the
+  first tests on the street showed little else.
 - **What near means depends on how a leg is traveled** (`NavMode`, from the leg's
   profile, a ski run's part, or a drawn line's mode): a cue is said by the seconds it is
   away, not by meters (vibrating some 15 s ahead, *Now* some 3 s, each with a floor for a

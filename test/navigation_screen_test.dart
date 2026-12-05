@@ -67,20 +67,24 @@ class _Router implements RouteEngine {
   }
 }
 
-String _plan({List<RoutePlanTurn> turns = const [], String? part}) =>
-    encodeRoutePlan(
-      RoutePlan(
-        tour: 't1',
-        profile: part == null ? 'foot' : null,
-        ski: part == null ? null : 'standard',
-        part: part,
-        waypoints: const [
-          RoutePlanPoint(lat: 47, lon: 11),
-          RoutePlanPoint(lat: 47.01, lon: 11),
-        ],
-        turns: turns,
-      ),
-    );
+String _plan({
+  List<RoutePlanTurn> turns = const [],
+  String? part,
+  bool asked = false,
+}) => encodeRoutePlan(
+  RoutePlan(
+    tour: 't1',
+    profile: part == null ? 'foot' : null,
+    ski: part == null ? null : 'standard',
+    part: part,
+    waypoints: const [
+      RoutePlanPoint(lat: 47, lon: 11),
+      RoutePlanPoint(lat: 47.01, lon: 11),
+    ],
+    turns: turns,
+    turnsAsked: asked,
+  ),
+);
 
 ItineraryItem _leg({
   int id = 1,
@@ -355,19 +359,30 @@ void main() {
       await settleTiles(tester);
     });
 
-    testWidgets('a route saved without turns says how to get them', (
+    testWidgets('a leg saved without turns says how to get them', (
       tester,
     ) async {
-      await pump(tester, [_leg(routePlan: _plan())]);
+      const note =
+          'Part of this route was saved without turns. Open it with Edit '
+          'route and save it again to get them.';
+      // One leg with its turns, one saved before they were asked for.
+      await pump(tester, [turning, _leg(id: 2, routePlan: _plan())]);
       location.at(_at(200));
       await tester.pump();
 
-      expect(
-        find.text(
-          'This route was saved without turns. Plan it again to get them.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text(note), findsOneWidget);
+      expect(find.text('Turn left'), findsOneWidget);
+      await settleTiles(tester);
+    });
+
+    testWidgets('a leg the router named no turn on says nothing of it', (
+      tester,
+    ) async {
+      await pump(tester, [_leg(routePlan: _plan(asked: true))]);
+      location.at(_at(200));
+      await tester.pump();
+
+      expect(find.textContaining('saved without turns'), findsNothing);
       expect(find.text('Destination'), findsOneWidget);
       await settleTiles(tester);
     });

@@ -2386,7 +2386,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get navigationNoTurns =>
-      'Diese Route wurde ohne Abbiegehinweise gespeichert. Plane sie neu, um welche zu bekommen.';
+      'Ein Teil dieser Route wurde ohne Abbiegehinweise gespeichert. Öffne sie mit „Route bearbeiten“ und speichere sie erneut, um welche zu bekommen.';
 
   @override
   String get navigationStraight => 'Geradeaus';

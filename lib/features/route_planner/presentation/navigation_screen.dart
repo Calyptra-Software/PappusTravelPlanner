@@ -120,6 +120,16 @@ RouteProfile? navigationProfileOf(List<ItineraryItem> legs) {
   return null;
 }
 
+/// Whether [leg] is a leg the router laid out and saved before its turns were
+/// asked for: navigated without cues until the tour is opened in the planner
+/// and saved again, which asks for its line anew.
+bool savedWithoutTurns(ItineraryItem leg) =>
+    switch (decodeRoutePlan(leg.routePlan)) {
+      final plan? =>
+        plan.isLeg && !plan.straight && plan.ski == null && !plan.turnsAsked,
+      null => false,
+    };
+
 /// Opens navigation along the route the trip's entries [legIds] are.
 Future<void> openNavigation(
   BuildContext context, {
@@ -350,7 +360,6 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
             fix?.position,
             accuracyMeters: fix?.accuracyMeters ?? 0,
           );
-    final hasTurns = route.cues.any((cue) => cue is! ArriveCue);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navigationTitle)),
@@ -449,7 +458,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
               _ => null,
             },
             status: status,
-            noTurns: !hasTurns && profile != null,
+            noTurns: legs.any(savedWithoutTurns),
           ),
         ],
       ),

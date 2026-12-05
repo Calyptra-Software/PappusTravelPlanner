@@ -426,7 +426,7 @@ turn, or on a ski day the next lift or descent, with how far it is, a short vibr
 it comes near, and how far there is to go. Going back along the route it says to turn
 around. Off the route it says so, and *Way back* asks the routing server once for the way
 to the route from where you are. A route saved before
-this version has no turns; planning it again gives them.
+this version has no turns; opening it with *Edit route* and saving it again gives them.
 
 *Plan route* in the form of a walk, ride, drive or ski entry typed in by hand saves the
 form and opens the planner on that entry: its ends where they have a position, else the

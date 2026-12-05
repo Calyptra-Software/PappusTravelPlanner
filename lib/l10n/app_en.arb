@@ -1411,7 +1411,7 @@
       "distance": {"type": "String"}
     }
   },
-  "navigationNoTurns": "This route was saved without turns. Plan it again to get them.",
+  "navigationNoTurns": "Part of this route was saved without turns. Open it with Edit route and save it again to get them.",
   "navigationStraight": "Go straight on",
   "navigationLeft": "Turn left",
   "navigationSlightLeft": "Bear left",

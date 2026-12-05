@@ -824,7 +824,7 @@
   "navigationOnWayBack": "Auf dem Weg zurück zur Route",
   "navigationFollow": "Meiner Position folgen",
   "navigationRemaining": "noch {distance}",
-  "navigationNoTurns": "Diese Route wurde ohne Abbiegehinweise gespeichert. Plane sie neu, um welche zu bekommen.",
+  "navigationNoTurns": "Ein Teil dieser Route wurde ohne Abbiegehinweise gespeichert. Öffne sie mit „Route bearbeiten“ und speichere sie erneut, um welche zu bekommen.",
   "navigationStraight": "Geradeaus",
   "navigationLeft": "Links abbiegen",
   "navigationSlightLeft": "Leicht links",

@@ -2374,7 +2374,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navigationNoTurns =>
-      'This route was saved without turns. Plan it again to get them.';
+      'Part of this route was saved without turns. Open it with Edit route and save it again to get them.';
 
   @override
   String get navigationStraight => 'Go straight on';

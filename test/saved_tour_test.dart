@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show OrderingTerm, Value;
@@ -219,6 +220,34 @@ void main() {
       final run = tourRuns(saved.tour)[1];
 
       expect(saved.paths[runKey(saved.tour, run)]!.turns, turned.turns);
+    });
+
+    test('a routed leg saved before turns were asked is asked again', () async {
+      await saveTour();
+      final plans = [
+        for (final item in await items()) decodeRoutePlan(item.routePlan)!,
+      ];
+      // The router was asked, and named no turn on the way.
+      expect(plans[1].turnsAsked, isTrue);
+      expect(plans.last.turnsAsked, isFalse, reason: 'drawn by hand');
+
+      var saved = (await open((await items()).first))!;
+      final walk = runKey(saved.tour, tourRuns(saved.tour)[1]);
+      expect(saved.paths, contains(walk));
+
+      // As a plan written before turns were asked for reads.
+      final old = (await items())[1];
+      final json = jsonDecode(old.routePlan!) as Map<String, Object?>
+        ..remove('turns');
+      await db
+          .update(db.itineraryItems)
+          .replace(old.copyWith(routePlan: Value(jsonEncode(json))));
+
+      saved = (await open((await items()).first))!;
+      expect(saved.paths, isNot(contains(walk)));
+      // The drive keeps its line, asked for with its turns.
+      final drive = runKey(saved.tour, tourRuns(saved.tour)[0]);
+      expect(saved.paths, contains(drive));
     });
 
     test('a way of travel saved at the average pace opens at it', () async {

@@ -3952,7 +3952,7 @@ abstract class AppLocalizations {
   /// No description provided for @navigationNoTurns.
   ///
   /// In en, this message translates to:
-  /// **'This route was saved without turns. Plan it again to get them.'**
+  /// **'Part of this route was saved without turns. Open it with Edit route and save it again to get them.'**
   String get navigationNoTurns;
 
   /// No description provided for @navigationStraight.
