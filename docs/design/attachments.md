@@ -23,14 +23,14 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   attachment of that group does not), and the invariant lives in `AttachmentDao._owner`
   since SQL cannot state it. The run's are reached from the ⋮ menu on the group band,
   where everything whose unit is the run already is; an entry's from its own form, below
-  the note, and — like `TrackField` — only on an entry that **already exists**, since a
-  file hangs off a row. The trip's are a **section on the trip screen**
-  (`TripAttachmentsSection`, above the checklists), and that placement is the decision:
-  an entry's and a run's announce themselves with a badge on the timeline row they hang
-  on, the trip has no row, so a file filed at that level appears nowhere unless the screen
-  shows it — behind a menu it would be the insurance nobody can find in the one situation
-  it exists for. It collapses to a single button while there is nothing, since there is
-  nothing to say about no files.
+  the note. A file hangs off a row, so a new entry's form offers only the *Add* buttons,
+  and the first pressed adds the entry (see `itinerary.md`). The trip's are a **section on
+  the trip screen** (`TripAttachmentsSection`, above the checklists), and that placement is
+  the decision: an entry's and a run's announce themselves with a badge on the timeline
+  row they hang on, the trip has no row, so a file filed at that level appears nowhere
+  unless the screen shows it — behind a menu it would be the insurance nobody can find in
+  the one situation it exists for. It collapses to a single button while there is nothing,
+  since there is nothing to say about no files.
 - **The trip level is the one that travels when a routine is stamped out.**
   `AttachmentDao.copyTripAttachments`, called from `materializeRoutine` and the reversed
   duplicate and — like `copyItemTracks` — from nowhere else. Everywhere else a copy takes

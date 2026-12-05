@@ -189,6 +189,19 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   `routineDaysOf` / `RoutineDao.routineDays`, and what `widenToCover` is handed on an import
   — or the morning an overnight leg arrives in would be missing from a one-day trip, and a
   routine's day numbers would disagree between the timeline and the form's day field.
+- **A new entry's form adds the entry when something has to hang off it.** Expenses, files,
+  a track and a decision all need the entry's row, which a form being filled in does not
+  have. Their buttons are offered on a new entry all the same (`_newEntrySections`), and
+  the first one pressed saves the form as *Add* would (`_addAndStay`) and then does what it
+  says; the sheet stays open as the entry's edit form, with *Save*, delete and the full
+  sections. Closing the sheet after that keeps the entry: the button committed it, as
+  *Plan route* commits the form before it opens the planner. *Save* then replaces the row
+  as the database holds it, not as the live list last showed it, so a decision made from
+  the form a moment earlier is not undone by a stream that has not caught up. Buffering
+  expenses and files in the form until *Add* would have duplicated every one of those
+  editors, which write straight through the repository. Grouping, moving and copying are
+  not offered there: a new entry is added at the end of its list, so it has no next entry
+  to group with.
 
 ## Transport modes
 
