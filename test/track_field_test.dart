@@ -1,15 +1,19 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:travelplanner/core/providers.dart';
 import 'package:travelplanner/data/database/app_database.dart';
 import 'package:travelplanner/data/database/tables.dart';
@@ -268,8 +272,13 @@ void main() {
     late int leg;
     late List<({String fileName, String gpx, String mimeType})> handed;
 
+    /// What the program the file is handed to answers: taken, not taken, or
+    /// an exception on the way.
+    late Object answer;
+
     setUp(() async {
       handed = [];
+      answer = true;
       db = AppDatabase.forTesting(NativeDatabase.memory());
       trip = await db
           .into(db.trips)
@@ -318,7 +327,8 @@ void main() {
                 gpx: utf8.decode(bytes),
                 mimeType: mimeType,
               ));
-              return true;
+              if (answer case final Exception error) throw error;
+              return answer as bool;
             }),
           ],
           child: MaterialApp(
@@ -395,5 +405,61 @@ void main() {
       ).findAllElements('trk');
       expect(tracks.map((t) => t.getElement('name')!.innerText), ['A', 'B']);
     });
+
+    for (final (what, refusal) in [
+      ('no app takes them', false as Object),
+      ('handing them over fails', const FileSystemException('held open')),
+    ]) {
+      testWidgets('where $what, the desktop saves them instead', (
+        tester,
+      ) async {
+        answer = refusal;
+        final folder = (await tester.runAsync(
+          () => Directory.systemTemp.createTemp('lines'),
+        ))!;
+        addTearDown(() => folder.deleteSync(recursive: true));
+        final selector = _FakeFileSelector('${folder.path}/saved.gpx');
+        final previous = FileSelectorPlatform.instance;
+        FileSelectorPlatform.instance = selector;
+        addTearDown(() => FileSelectorPlatform.instance = previous);
+
+        debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+        await pumpAgainstDb(tester);
+        await tester.tap(find.text('Open in another app…'));
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        // Put back inside the body: the binding checks it before tear-downs.
+        debugDefaultTargetPlatformOverride = null;
+
+        expect(handed, hasLength(1));
+        expect(selector.suggestedName, 'T.gpx');
+        final saved = (await tester.runAsync(
+          () => File('${folder.path}/saved.gpx').readAsString(),
+        ))!;
+        expect(saved, handed.single.gpx);
+      });
+    }
   });
+}
+
+/// The desktop's save dialog, answering with a path chosen in advance.
+class _FakeFileSelector extends FileSelectorPlatform
+    with MockPlatformInterfaceMixin {
+  _FakeFileSelector(this.path);
+
+  final String path;
+
+  String? suggestedName;
+
+  @override
+  Future<FileSaveLocation?> getSaveLocation({
+    List<XTypeGroup>? acceptedTypeGroups,
+    SaveDialogOptions options = const SaveDialogOptions(),
+  }) async {
+    suggestedName = options.suggestedName;
+    return FileSaveLocation(path);
+  }
 }
