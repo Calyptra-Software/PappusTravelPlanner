@@ -20,7 +20,7 @@ dependencies:
     sdk: flutter
   # Material and Cupertino, which Flutter 3.50 moved out of the SDK. Their
   # localizations come from here too; flutter_localizations keeps the widgets'.
-  material_ui: ^1.11.1
+  material_ui: ^1.12.0
   cupertino_ui: ^1.1.7
 
   cupertino_icons: ^2.0.0
@@ -28,7 +28,7 @@ dependencies:
   # State management and routing.
   flutter_riverpod: ^3.4.3
   riverpod_annotation: ^4.0.3
-  go_router: ^18.1.4
+  go_router: ^18.1.5
 
   # Persistence: a single portable SQLite file (WasmDatabase in browser storage on web).
   drift: ^2.35.4
@@ -75,7 +75,7 @@ dependencies:
   # runs on all six targets — the native MapLibre bindings have no Linux, and a
   # Leaflet-in-a-WebView has none either. See features/map/basemap.dart for the
   # tile source and the conditions attached to it.
-  flutter_map: ^8.3.1
+  flutter_map: ^8.4.0
   # Reading a GPX track. Already resolved as a transitive dependency (via
   # `pdf`), but this app parses foreign files with it, which is a direct and
   # deliberate use rather than a coincidence of the tree — see SECURITY.md.
