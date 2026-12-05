@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
 
+import '../../core/format/civil_date.dart';
 import '../../features/itinerary/entry_times.dart';
 import 'app_database.dart';
+import 'stopovers.dart';
 
 /// The **plan** an itinerary item carries, as a companion ready to insert a
 /// copy: its title, times, notes, location, route and mode — everything that
@@ -13,11 +15,13 @@ import 'app_database.dart';
 /// [groupId] is given — the caller decides where the copy lands ([date],
 /// [alternativeId], [groupId], [sortOrder]).
 ///
-/// Nor its **provenance**: `sourceTripId` names one dated run of one service at
-/// the routing provider, so a copy on another day would refresh its live times
-/// from a train it is not. What the routing service told us *about the plan* —
-/// the day the entry ends on, the endpoint coordinates, the stops passed through — is
-/// part of what the entry is and does travel.
+/// Its **provenance** only while it stays on its day: `sourceTripId` names one
+/// dated run of one service at the routing provider, so a copy on another day
+/// would refresh its live times from a train it is not, while a copy on the
+/// same day (a duplicated option, a group copied into a decision) *is* that
+/// train and stays refreshable. What the routing service told us *about the
+/// plan* — the day the entry ends on, the endpoint coordinates, the stops
+/// passed through — is part of what the entry is and does travel.
 ///
 /// Shared by every duplicate in the app (an item, a group, a whole option) so
 /// they all carry exactly the same fields — a new column added here reaches all
@@ -63,16 +67,39 @@ ItineraryItemsCompanion copyItemPlan(
   toLat: Value(item.toLat),
   toLon: Value(item.toLon),
   // How the router addresses the ends — not *when* the service ran, unlike
-  // `sourceTripId`, which is why these travel and it does not. They are what
-  // lets a copied journey be looked up again for the day it was copied onto.
+  // `sourceTripId`, which is why these travel to any day and it does not. They
+  // are what lets a copied journey be looked up again for its new day.
   fromPlaceId: Value(item.fromPlaceId),
   toPlaceId: Value(item.toPlaceId),
+  // The run the leg was imported from, while the copy is on the run's day.
+  sourceTripId: Value(
+    daysBetween(item.date, date) == 0 ? item.sourceTripId : null,
+  ),
   stopovers: Value(item.stopovers),
   runStops: Value(item.runStops),
   // What the route planner made the entry from. Plan like the rest: the copy
   // is the same route on another day, and can be opened in the planner too.
   routePlan: Value(item.routePlan),
 );
+
+/// What putting [item] onto [day] writes, besides its place in a list.
+///
+/// On its own day nothing but the date. Onto another day it also drops what
+/// belongs to the run it was travelled on: `sourceTripId` (a refresh would read
+/// the old day's train onto the new one), the actual times and the delays at
+/// the stops. Every move of an entry between days goes through this, a trip's
+/// included, so a moved leg never shows another day's live times.
+ItineraryItemsCompanion movedOnto(ItineraryItem item, DateTime day) =>
+    daysBetween(item.date, day) == 0
+    ? ItineraryItemsCompanion(date: Value(day))
+    : ItineraryItemsCompanion(
+        date: Value(day),
+        sourceTripId: const Value(null),
+        actualStartMinutes: const Value(null),
+        actualEndMinutes: const Value(null),
+        stopovers: Value(stopoversWithoutLive(item.stopovers)),
+        runStops: Value(runStopsWithoutLive(item.runStops)),
+      );
 
 /// The days an entry about to be written spans: from its date through the day
 /// its end falls on. What `TripDao.widenToCover` is handed for a leg, since an

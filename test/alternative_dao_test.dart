@@ -426,5 +426,35 @@ void main() {
       expect(copyGroup, isNot(sourceGroup));
       expect(copyLegs.every((i) => i.groupId == copyGroup), isTrue);
     });
+
+    test(
+      'keeps an imported leg refreshable, since it stays on its day',
+      () async {
+        final tripId = await makeTrip();
+        final beach = await makeItem(tripId, title: 'Beach');
+        final setId = await db.alternativeDao.createSetFromItem(beach);
+        final chosen = (await branchesOf(tripId, setId)).first;
+        await db.itineraryDao.addItem(
+          ItineraryItemsCompanion.insert(
+            tripId: tripId,
+            date: day,
+            kind: ItemKind.transport,
+            title: const Value('ICE 585'),
+            sortOrder: const Value(1),
+            alternativeId: Value(chosen.id),
+            sourceTripId: const Value('run-585'),
+          ),
+        );
+
+        final copyId = await db.alternativeDao.duplicateAlternative(chosen.id);
+
+        // Same day, same train: the copy can pull its live times too.
+        final items = await db.itineraryDao.watchItemsForTrip(tripId).first;
+        final copyLeg = items.singleWhere(
+          (i) => i.alternativeId == copyId && i.kind == ItemKind.transport,
+        );
+        expect(copyLeg.sourceTripId, 'run-585');
+      },
+    );
   });
 }

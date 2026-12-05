@@ -268,6 +268,8 @@ class ItineraryDao extends DatabaseAccessor<AppDatabase>
   ///
   /// Emptying an option is allowed: an option with nothing planned in it yet is
   /// a normal state, so nothing is tidied away behind the move.
+  ///
+  /// Onto another day a leg leaves its live times behind ([movedOnto]).
   Future<void> moveItem(
     int itemId, {
     required DateTime day,
@@ -282,8 +284,7 @@ class ItineraryDao extends DatabaseAccessor<AppDatabase>
           ? await nextSortOrderInAlternative(alternativeId)
           : await nextSortOrder(item.tripId, day);
       await (update(itineraryItems)..where((i) => i.id.equals(itemId))).write(
-        ItineraryItemsCompanion(
-          date: Value(day),
+        movedOnto(item, day).copyWith(
           alternativeId: Value(alternativeId),
           sortOrder: Value(sortOrder),
         ),

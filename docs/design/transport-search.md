@@ -37,8 +37,9 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
 - **An imported leg keeps how the router addresses its ends** — `ItineraryItems.fromPlaceId`
   / `toPlaceId`, the `queryId` the search was issued against (a stop id, or `"lat,lon"` for
   an address). Unlike `sourceTripId`, which names *one dated run of one service* and so is
-  never copied, these say only *where*, so they survive a copy and travel in the `.tpt`
-  bundle. They sit on the run's **outer** legs, since a journey is searched again as a whole.
+  copied only onto the same day, these say only *where*, so they survive a copy and travel
+  in the `.tpt` bundle. They sit on the run's **outer** legs, since a journey is searched
+  again as a whole.
   This is what lets a routine's plan become a real connection: `RoutineController` copies the
   plan first (offline-safe, instant, correct on its own), then `TripConnectionsController`
   (driven by `lookUpTripConnections`) looks each `PlannedJourney` up for the day it now sits
@@ -397,9 +398,9 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   keeping it. The **miss** is stored rather than an actual time, unlike the leg's ends: it is
   what gets printed either way, it comes from the UTC instants and so is exact, and a delay
   past midnight cannot read as a day early. The stops are *plan*, so they travel with a copy
-  (`copyItemPlan`) and in the `.tpt` bundle; `sourceTripId` does not, since it names one
-  dated run of one service — which is also what says a lone leg has a journey to show
-  (`hasStandaloneJourney`), since a service the feed lists no stops for is an imported
+  (`copyItemPlan`) and in the `.tpt` bundle; `sourceTripId` only to the same day, since it
+  names one dated run of one service — which is also what says a lone leg has a journey to
+  show (`hasStandaloneJourney`), since a service the feed lists no stops for is an imported
   journey all the same. Since v42 each stop also keeps its position, its IANA zone and its
   planned dwell (`Stopover.lat`/`lon`/`timeZone`/`dwellMinutes`, additive keys an older app
   ignores): the trip stores no zones anywhere else, and an estimate of where a vehicle is

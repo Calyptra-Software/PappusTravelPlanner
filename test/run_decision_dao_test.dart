@@ -412,6 +412,39 @@ void main() {
         'Run 2',
       ]);
       expect((await item(ski.legs[0])).date, nextDay);
+      // The entries of its options go along to the decision's new day.
+      final options = await branches(setId);
+      final optionEntries = (await items(
+        ski.trip,
+      )).where((i) => options.any((o) => o.id == i.alternativeId));
+      expect(optionEntries, isNotEmpty);
+      expect(optionEntries.map((i) => i.date), everyElement(nextDay));
+    });
+
+    test('moving to another day drops the live times of every leg', () async {
+      final ski = await makeSkiDay();
+      final setId = await db.alternativeDao.createSetInRun([ski.legs[1]]);
+      await (db.update(db.itineraryItems)).write(
+        const ItineraryItemsCompanion(
+          sourceTripId: Value('run'),
+          actualStartMinutes: Value(612),
+        ),
+      );
+
+      await db.groupDao.moveGroup(ski.group, day: nextDay);
+
+      // A leg inside an option is a leg of the run as much as the others.
+      final options = await branches(setId);
+      expect(
+        (await items(
+          ski.trip,
+        )).where((i) => options.any((o) => o.id == i.alternativeId)),
+        isNotEmpty,
+      );
+      for (final leg in await items(ski.trip)) {
+        expect(leg.sourceTripId, isNull, reason: leg.title);
+        expect(leg.actualStartMinutes, isNull, reason: leg.title);
+      }
     });
 
     test('a run holding a decision does not go into an option', () async {

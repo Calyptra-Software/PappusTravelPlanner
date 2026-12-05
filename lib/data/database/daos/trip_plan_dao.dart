@@ -51,7 +51,8 @@ class TripPlanDao extends DatabaseAccessor<AppDatabase>
   /// caller's rule, not the plan's.
   ///
   /// [dropLiveTimes] clears what `copyItemPlan` otherwise carries of the day an
-  /// entry was travelled on: its actual times and the delays at its stops. A
+  /// entry was travelled on: its actual times, the delays at its stops, and,
+  /// for a copy onto the same dates, the run it was imported from. A
   /// copy of a trip that was already under way would else open on its new dates
   /// claiming it ran late.
   ///
@@ -163,6 +164,7 @@ class TripPlanDao extends DatabaseAccessor<AppDatabase>
       ).copyWith(tripId: Value(toTripId));
       if (dropLiveTimes) {
         entry = entry.copyWith(
+          sourceTripId: const Value(null),
           actualStartMinutes: const Value(null),
           actualEndMinutes: const Value(null),
           stopovers: Value(stopoversWithoutLive(item.stopovers)),
@@ -340,18 +342,8 @@ class TripPlanDao extends DatabaseAccessor<AppDatabase>
           itineraryItems,
         )..where((i) => i.tripId.equals(trip.id))).get();
         for (final item in items) {
-          await (update(
-            itineraryItems,
-          )..where((i) => i.id.equals(item.id))).write(
-            ItineraryItemsCompanion(
-              date: Value(addDays(item.date, days)),
-              sourceTripId: const Value(null),
-              actualStartMinutes: const Value(null),
-              actualEndMinutes: const Value(null),
-              stopovers: Value(stopoversWithoutLive(item.stopovers)),
-              runStops: Value(runStopsWithoutLive(item.runStops)),
-            ),
-          );
+          await (update(itineraryItems)..where((i) => i.id.equals(item.id)))
+              .write(movedOnto(item, addDays(item.date, days)));
         }
         final sets = await (select(
           alternativeSets,

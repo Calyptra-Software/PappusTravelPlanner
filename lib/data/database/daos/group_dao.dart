@@ -164,7 +164,8 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
   /// The shared cost rides along untouched: it hangs off the group, and the
   /// group survives the move. Members keep their order among themselves,
   /// appended after whatever the destination already holds, and a decision
-  /// inside the run moves with it in its place.
+  /// inside the run moves with it in its place, its options' entries too. Onto
+  /// another day the legs leave their live times behind ([movedOnto]).
   ///
   /// Throws for a destination the run cannot go to (see [_checkDestination]).
   Future<void> moveGroup(
@@ -188,8 +189,7 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
             await (update(
               itineraryItems,
             )..where((it) => it.id.equals(item.id))).write(
-              ItineraryItemsCompanion(
-                date: Value(day),
+              movedOnto(item, day).copyWith(
                 alternativeId: Value(alternativeId),
                 sortOrder: Value(base + i),
               ),
@@ -203,6 +203,19 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
                 sortOrder: Value(base + i),
               ),
             );
+            // The options' entries are on the decision's day, so they go
+            // with it.
+            final options = selectOnly(alternatives)
+              ..addColumns([alternatives.id])
+              ..where(alternatives.setId.equals(set.id));
+            final entries = await (select(
+              itineraryItems,
+            )..where((it) => it.alternativeId.isInQuery(options))).get();
+            for (final entry in entries) {
+              await (update(itineraryItems)
+                    ..where((it) => it.id.equals(entry.id)))
+                  .write(movedOnto(entry, day));
+            }
         }
       }
     });

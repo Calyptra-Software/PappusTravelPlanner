@@ -5,6 +5,11 @@ exact commits.
 
 ## Unreleased
 
+- **Live times on copied connections.** A duplicated option, or an entry or group copied
+  onto the same day, keeps the button that updates a connection with live times.
+- **Moving connections to another day.** A connection moved to another day no longer keeps
+  the live times of its old day, and the entries of a decision inside a moved group now
+  move along to the new day.
 - **Alternatives inside a group.** A stretch of a group, such as one descent of a ski day,
   can now have alternatives of its own while the group keeps its shared expenses, so
   several variants no longer need an option for every combination.
