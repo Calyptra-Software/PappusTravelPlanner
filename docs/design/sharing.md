@@ -42,6 +42,23 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   while paper and the calendar are not: a line needs no dates to be a line. So the file is not
   the file that was imported, and `docs/features.md` says so where a user might otherwise
   delete the original.
+- **A line leaves in the color the map draws it in**: the entry's, or the trip's accent for
+  an entry without one, so a file opened in another app looks like the map it came from.
+  GPX has no field for a color, so it goes into the track's `<extensions>` as
+  `<osmand:color>#RRGGBB</osmand:color>`, which both OsmAnd and Organic Maps read (read off
+  their sources): Organic Maps matches that literal prefixed name, so the prefix is fixed,
+  and OsmAnd's namespace is declared for it. Garmin's `DisplayColor` would reach Garmin
+  devices too, but only as the nearest of sixteen named colors. The red of an entry under
+  way is a state of the moment, not part of the record, and is not written.
+- **One entry's lines are the same export, narrowed** (`buildTripGpx(itemId:)`), offered in
+  the entry's list of lines (`openItemLines`, `features/map/track_open_flow.dart`) for
+  following one leg in a navigation app. It ignores the live rule: asked for on the entry,
+  its lines are what was asked for, chosen option or not. It is **opened** first, like a
+  document (`openBytesProvider`, `ACTION_VIEW` as `application/gpx+xml`), and shared only
+  when nothing takes it, since the point is the line in that app and not a file; and it
+  says nothing afterwards, since it sits in the item form's sheet and a snackbar would be
+  drawn behind it. It is the line the app stores, not an imported original, which the app
+  never kept: an original kept as a document (`attachments.md`) opens as itself.
 - **A bundle stamps only the format version the trip actually needs**, so an older app keeps
   reading what it can: v2 for a trip with decisions, v3 for one using a currency the old
   four-value enum never had, v7 for one with an entry ending two or more days after it starts

@@ -13,8 +13,10 @@ import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/features/transport_search/presentation/connection_search_sheet.dart';
 import 'package:travelplanner/features/transport_search/presentation/journey_destination.dart';
 import 'package:travelplanner/features/trips/application/trip_providers.dart';
+import 'package:travelplanner/features/trips/application/trip_view_provider.dart';
 import 'package:travelplanner/features/trips/presentation/trip_list_screen.dart';
 import 'package:travelplanner/features/trips/trip_filter.dart';
+import 'package:travelplanner/features/trips/widgets/trip_calendar.dart';
 import 'package:travelplanner/l10n/app_localizations.dart';
 
 import 'currency_fixture.dart';
@@ -308,6 +310,42 @@ void main() {
       ], locale: const Locale('de'));
 
       expect(find.text('2 von 2 Reisen'), findsOneWidget);
+    });
+  });
+
+  group('an empty selection', () {
+    final pastOnly = {'trips_filter_statuses': 1 << TripStatus.past.index};
+
+    testWidgets('is explained in the list', (tester) async {
+      await pumpOverview(tester, [
+        _trip(id: 1, title: 'Zermatt'),
+      ], prefs: pastOnly);
+
+      expect(find.text('No matching trips'), findsOneWidget);
+    });
+
+    testWidgets('leaves the calendar an empty calendar', (tester) async {
+      await pumpOverview(
+        tester,
+        [_trip(id: 1, title: 'Zermatt')],
+        prefs: {...pastOnly, 'trips_view': TripView.calendar.index},
+      );
+
+      expect(find.byType(TripCalendar), findsOneWidget);
+      expect(find.text('No matching trips'), findsNothing);
+    });
+
+    testWidgets('with no trips at all, still shows the calendar', (
+      tester,
+    ) async {
+      await pumpOverview(
+        tester,
+        const [],
+        prefs: {'trips_view': TripView.calendar.index},
+      );
+
+      expect(find.byType(TripCalendar), findsOneWidget);
+      expect(find.text('No trips yet'), findsNothing);
     });
   });
 }

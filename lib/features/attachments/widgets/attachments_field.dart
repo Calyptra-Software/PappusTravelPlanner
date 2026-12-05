@@ -68,10 +68,10 @@ Future<void> _showAttachmentsSheet(BuildContext context, Widget field) {
 
 /// The files hanging on one entry or one run, in the form that edits it.
 ///
-/// Offered on something that **already exists**, for the reason [TrackField]
+/// Shown for something that **already exists**, for the reason [TrackField]
 /// is: an attachment hangs off a row, and a form being filled in for a new entry
-/// has no row yet. Not a hardship — attaching the ticket is something done about
-/// a leg that is already in the plan.
+/// has no row yet. That form offers the *Add* buttons alone, and the first one
+/// pressed adds the entry before it picks the file.
 ///
 /// Exactly one of [itemId], [groupId] and [tripId] is set: an attachment
 /// belongs to an entry, to a run, or to the trip, never to two of them. The

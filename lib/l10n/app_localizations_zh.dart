@@ -1009,12 +1009,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mapOpen => '在地图上显示';
 
   @override
-  String get mapNothingToShow => '还没有可显示的内容';
-
-  @override
-  String get mapNothingToShowHint => '地点和路段获得坐标后会显示在这里——导入的路线自带坐标。';
-
-  @override
   String mapTripsHere(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1050,6 +1044,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trackImport => '导入 GPX…';
+
+  @override
+  String get trackOpen => 'Open in another app…';
 
   @override
   String get trackRemove => '移除';
@@ -1776,6 +1773,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupRename => '重命名分组';
+
+  @override
+  String get groupMapColor => 'Color on the map…';
+
+  @override
+  String get groupMapColorHint =>
+      'Colors the lines and pins of all entries in this group. Each one can still be given its own color.';
+
+  @override
+  String get groupMapColorMixed => 'Right now they have different colors.';
 
   @override
   String get groupMoveTo => '移动分组到…';

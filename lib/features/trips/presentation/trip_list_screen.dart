@@ -184,14 +184,10 @@ class _TripListScreenState extends ConsumerState<TripListScreen> {
     required Map<int, Uint8List> covers,
     required CurrencyBook book,
   }) {
-    if (visible.isEmpty) {
-      // "Nothing matches your search" and "you have not made one of these yet"
-      // are different messages: only the first is a dead end the user should
-      // back out of.
-      final searching = query.text.trim().isNotEmpty || query.hasActiveFilters;
-      if (searching) return _NoResults(query: query.text.trim());
-      return const _EmptyState();
-    }
+    // Only the list explains an empty selection. The calendar and the map stay
+    // what they are, empty, so the place to read them is not swapped out from
+    // under the user by a filter that happens to match nothing; the count line
+    // above already says "0 of n".
     switch (ref.watch(tripViewProvider)) {
       case TripView.calendar:
         return TripCalendar(
@@ -213,6 +209,14 @@ class _TripListScreenState extends ConsumerState<TripListScreen> {
         );
       case TripView.list:
         break;
+    }
+    if (visible.isEmpty) {
+      // "Nothing matches your search" and "you have not made one of these yet"
+      // are different messages: only the first is a dead end the user should
+      // back out of.
+      final searching = query.text.trim().isNotEmpty || query.hasActiveFilters;
+      if (searching) return _NoResults(query: query.text.trim());
+      return const _EmptyState();
     }
     return ListView.separated(
       // Less at the top than at the sides: the count line above already
@@ -375,7 +379,11 @@ class _TripListScreenState extends ConsumerState<TripListScreen> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(l10n.genericError('$error'))),
         data: (trips) {
-          if (trips.isEmpty) return const _EmptyState();
+          // The welcome belongs to the list; the calendar and the map are
+          // drawn empty below like any other empty selection.
+          if (trips.isEmpty && ref.watch(tripViewProvider) == TripView.list) {
+            return const _EmptyState();
+          }
           final idsByTrip = {
             for (final entry in participantsByTrip.entries)
               entry.key: {for (final p in entry.value) p.id},

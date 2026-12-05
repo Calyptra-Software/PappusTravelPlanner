@@ -229,6 +229,20 @@ class GroupDao extends DatabaseAccessor<AppDatabase> with _$GroupDaoMixin {
     );
   }
 
+  /// Gives every member of a group the same map color, or with null puts each
+  /// of them back to the trip's accent.
+  ///
+  /// Written onto the entries rather than stored on the group: a color is a
+  /// property of the entry (`ItineraryItems.colorValue`), so this is one act
+  /// saying the same thing about each member, not a third level for every
+  /// reader of the color to fall back through. Each member can still be given a
+  /// color of its own afterwards, one that leaves the run keeps the color it
+  /// has, and one that joins later keeps its own.
+  Future<void> setGroupColor(int groupId, int? colorValue) =>
+      (update(itineraryItems)..where((i) => i.groupId.equals(groupId))).write(
+        ItineraryItemsCompanion(colorValue: Value(colorValue)),
+      );
+
   /// Marks a group collapsed or expanded in the overview.
   Future<void> setGroupCollapsed(int groupId, bool collapsed) {
     return (update(itemGroups)..where((g) => g.id.equals(groupId))).write(

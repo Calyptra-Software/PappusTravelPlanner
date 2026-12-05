@@ -9,9 +9,23 @@ exact commits.
   the next turn, lift or descent with its distance and vibrates as it comes near, says when
   you go the wrong way, and off the route offers the way back. The screen stays on while
   navigating.
+- **Empty calendar and maps instead of a message.** When a filter leaves no trips, or
+  nothing has a place on the map yet, the overview's calendar and map and a trip's map now
+  stay visible and empty. The overview explains an empty selection in the list view only.
+- **One map color for a whole group.** *Color on the map…* in a group's menu colors all its
+  entries at once, for example every lift of a ski day.
+- **Expenses and files while adding an entry.** The form for a new entry now offers
+  expenses, photos, documents, a track and alternatives, so the entry no longer has to be
+  reopened for them. The first one used adds the entry and keeps the form open.
 - **A route for an entry typed in by hand.** *Plan route* in the form of a walk, ride, drive
   or ski entry opens the planner on its ends and start time, and saving keeps the entry with
   its notes, costs and photos.
+- **Line colors in the GPX export.** *Export lines (GPX)…* writes each line in the color the
+  map draws it in, which OsmAnd and Organic Maps show when they open the file.
+- **A leg's line in another app.** *Open in another app…* under an entry's lines hands
+  them as a GPX file to an app such as OsmAnd or Organic Maps, or to the share sheet.
+- **GPX files as documents.** A GPX file added as a document now opens in an app that reads
+  GPX, including one added before.
 
 ## 1.18.0 — 2026-11-30
 

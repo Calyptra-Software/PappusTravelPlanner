@@ -1018,13 +1018,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapOpen => 'Show on map';
 
   @override
-  String get mapNothingToShow => 'Nothing to place yet';
-
-  @override
-  String get mapNothingToShowHint =>
-      'Places and legs appear here once they have coordinates — imported connections bring their own.';
-
-  @override
   String mapTripsHere(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1061,6 +1054,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackImport => 'Import GPX…';
+
+  @override
+  String get trackOpen => 'Open in another app…';
 
   @override
   String get trackRemove => 'Remove';
@@ -1802,6 +1798,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupRename => 'Rename group';
+
+  @override
+  String get groupMapColor => 'Color on the map…';
+
+  @override
+  String get groupMapColorHint =>
+      'Colors the lines and pins of all entries in this group. Each one can still be given its own color.';
+
+  @override
+  String get groupMapColorMixed => 'Right now they have different colors.';
 
   @override
   String get groupMoveTo => 'Move group to…';

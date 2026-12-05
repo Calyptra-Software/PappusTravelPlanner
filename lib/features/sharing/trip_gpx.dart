@@ -13,6 +13,12 @@ const String tripGpxMimeType = 'application/gpx+xml';
 /// File extension of an exported set of lines.
 const String tripGpxExtension = 'gpx';
 
+/// The namespace OsmAnd declares for its GPX extensions, under the prefix
+/// `osmand`. Organic Maps matches the element by that literal prefixed name, so
+/// the prefix is part of the format and not a free choice.
+const String _osmandNamespace =
+    'https://osmand.net/docs/technical/osmand-file-formats/osmand-gpx';
+
 /// Renders the lines a trip's entries carry as a GPX 1.1 document — the format
 /// every mapping tool reads — or **null** when the trip holds none.
 ///
@@ -51,12 +57,22 @@ const String tripGpxExtension = 'gpx';
 ///   everywhere else. The lines themselves are worth having — the commute's
 ///   route is a route — so a routine is exported like anything else, minus the
 ///   one field that would lie.
+/// - **Every line carries the color the map draws it in**: the entry's own, or
+///   the trip's accent when it has none, which is what a null means there. GPX
+///   has no color of its own, so it goes into the track's `<extensions>` as
+///   `<osmand:color>`, an element both OsmAnd and Organic Maps read; the
+///   red of an entry under way is a state of the moment and is not written.
+///
+/// With [itemId], only the lines of the entry whose `localId` that is, for
+/// opening one leg elsewhere, and whether or not the entry is live: asked for
+/// on the entry itself, its lines are what was asked for.
 ///
 /// Pure (no database, no `BuildContext`), like its two siblings.
 /// [exportedAt] stamps the document (defaults to now); tests pass a fixed value
 /// to get a byte-stable file.
 String? buildTripGpx({
   required TripBundle bundle,
+  int? itemId,
   String? creator,
   DateTime? exportedAt,
 }) {
@@ -64,7 +80,9 @@ String? buildTripGpx({
   final isRoutine = bundle.trip.kind == TripKind.routine;
   final lines = <({BundleItem item, BundleTrack track})>[
     for (final item in bundle.items)
-      if (bundleItemIsLive(item, chosen))
+      if (itemId == null
+          ? bundleItemIsLive(item, chosen)
+          : item.localId == itemId)
         for (final track in item.tracks) (item: item, track: track),
   ];
   if (lines.isEmpty) return null;
@@ -77,6 +95,7 @@ String? buildTripGpx({
       'version': '1.1',
       'creator': creator ?? kAppName,
       'xmlns': 'http://www.topografix.com/GPX/1/1',
+      'xmlns:osmand': _osmandNamespace,
     },
     nest: () {
       builder.element(
@@ -93,20 +112,26 @@ String? buildTripGpx({
         },
       );
       for (final line in lines) {
-        _line(builder, line.item, line.track, isRoutine: isRoutine);
+        _line(
+          builder,
+          line.item,
+          line.track,
+          isRoutine: isRoutine,
+          colorValue: line.item.colorValue ?? bundle.trip.colorValue,
+        );
       }
     },
   );
   return builder.buildDocument().toXmlString(pretty: true, indent: '  ');
 }
 
-/// One stored line as its GPX element. A track's points sit in a `<trkseg>`, a
-/// route's directly in the `<rte>` — the one place the two shapes differ.
+/// One stored line as a `<trk>` drawn in [colorValue] (ARGB).
 void _line(
   XmlBuilder builder,
   BundleItem item,
   BundleTrack track, {
   required bool isRoutine,
+  required int colorValue,
 }) {
   final List<LatLng> points;
   try {
@@ -121,7 +146,7 @@ void _line(
   final elevations = trackElevationsOrNull(track.elevations, points.length);
 
   // The children in the order GPX 1.1 fixes for a <trk>: name, desc, src,
-  // type, then the segment. A strict reader rejects any other.
+  // type, extensions, then the segment. A strict reader rejects any other.
   builder.element(
     'trk',
     nest: () {
@@ -136,6 +161,10 @@ void _line(
       // The portable mode key the bundle already denormalized — "walk",
       // "train", or whatever the user called their own mode.
       if (item.mode != null) _text(builder, 'type', item.mode!);
+      builder.element(
+        'extensions',
+        nest: () => _text(builder, 'osmand:color', _gpxColor(colorValue)),
+      );
       builder.element(
         'trkseg',
         nest: () => _points(builder, points, elevations, 'trkpt'),
@@ -174,14 +203,34 @@ void _points(
 /// Nothing is invented — an entry with no label and a line with no name simply
 /// get no `<name>`, which is the rule the table itself follows.
 String? _nameOf(BundleItem item, BundleTrack track) {
-  final label =
-      item.title ??
-      (item.fromLocation != null || item.toLocation != null
-          ? '${item.fromLocation ?? '?'} → ${item.toLocation ?? '?'}'
-          : item.location);
-  final parts = [?label, ?track.name];
+  final parts = [?_labelOf(item), ?track.name];
   return parts.isEmpty ? null : parts.join(' · ');
 }
+
+/// An entry's title, else its ends, else its place, else null.
+String? _labelOf(BundleItem item) =>
+    item.title ??
+    (item.fromLocation != null || item.toLocation != null
+        ? '${item.fromLocation ?? '?'} → ${item.toLocation ?? '?'}'
+        : item.location);
+
+/// The name the lines of [item] leave the app under: the entry's label, else
+/// the trip's title, made into a name every file system takes (the characters
+/// Windows refuses, and the separators read as a folder, become `_`).
+String itemGpxFileName(TripBundle bundle, BundleItem item) {
+  final cleaned = (_labelOf(item) ?? bundle.trip.title)
+      .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), '_')
+      .trim()
+      // Windows drops a trailing dot or space.
+      .replaceAll(RegExp(r'[. ]+$'), '');
+  return '${cleaned.isEmpty ? 'lines' : cleaned}.$tripGpxExtension';
+}
+
+/// An ARGB color as the `#RRGGBB` both OsmAnd and Organic Maps read. The
+/// alpha is dropped, since every color the app offers is opaque. `%` and not
+/// a mask, since bitwise operators are 32-bit on the web.
+String _gpxColor(int argb) =>
+    '#${(argb % 0x1000000).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
 String _isoDay(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-'

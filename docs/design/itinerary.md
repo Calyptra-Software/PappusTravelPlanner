@@ -72,14 +72,15 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   fields live once, in `copyItemPlan` (`data/database/item_copy.dart`), shared by every
   duplicate so a new column reaches them all at once.
 - **What is done to a whole run is done on the run's label** — the ⋮ menu on the group band
-  (`_GroupMenu` in `widgets/timeline_tile.dart`): *Rename group*, *Move group to…*,
-  *Copy group to…*, *Ungroup*, *Delete group*. The unit an act applies to is the unit it is
-  offered on, the way a decision's acts sit on the decision card; a member's edit form is where
-  that *entry* is changed, and it cannot name the run standing above it. So all five live here
-  **only**, and the grouping section of a member's sheet keeps just what is about that entry's
-  own membership — group with next, remove from group. The name and the dissolving were the last
-  two to move: both act on the run, yet were reached through whichever member you happened to
-  open, which is an accident deciding where an act is performed from. Delete could not have
+  (`_GroupMenu` in `widgets/timeline_tile.dart`): *Rename group*, *Attachments*,
+  *Color on the map…*, *Move group to…*, *Copy group to…*, *Ungroup*, *Delete group*. The
+  unit an act applies to is the unit it is offered on, the way a decision's acts sit on the
+  decision card; a member's edit form is where that *entry* is changed, and it cannot name
+  the run standing above it. So all of them live here **only**, and the grouping section
+  of a member's sheet keeps just what is about that entry's own membership — group with
+  next, remove from group. The name and the dissolving were the last two to move: both act
+  on the run, yet were reached through whichever member you happened to open, which is an
+  accident deciding where an act is performed from. Delete could not have
   lived there in any case, since it deletes the entry the form is editing. Ungrouping sits
   directly above deleting because it is the harmless half of the same question, and the delete
   dialog says as much in words — a way out named in a warning has to be within reach of the door
@@ -189,6 +190,19 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   `routineDaysOf` / `RoutineDao.routineDays`, and what `widenToCover` is handed on an import
   — or the morning an overnight leg arrives in would be missing from a one-day trip, and a
   routine's day numbers would disagree between the timeline and the form's day field.
+- **A new entry's form adds the entry when something has to hang off it.** Expenses, files,
+  a track and a decision all need the entry's row, which a form being filled in does not
+  have. Their buttons are offered on a new entry all the same (`_newEntrySections`), and
+  the first one pressed saves the form as *Add* would (`_addAndStay`) and then does what it
+  says; the sheet stays open as the entry's edit form, with *Save*, delete and the full
+  sections. Closing the sheet after that keeps the entry: the button committed it, as
+  *Plan route* commits the form before it opens the planner. *Save* then replaces the row
+  as the database holds it, not as the live list last showed it, so a decision made from
+  the form a moment earlier is not undone by a stream that has not caught up. Buffering
+  expenses and files in the form until *Add* would have duplicated every one of those
+  editors, which write straight through the repository. Grouping, moving and copying are
+  not offered there: a new entry is added at the end of its list, so it has no next entry
+  to group with.
 
 ## Transport modes
 

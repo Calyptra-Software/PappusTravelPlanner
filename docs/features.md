@@ -174,7 +174,8 @@ when the app was updated, keeping its name and its legs.
 
 Adjacent entries can be **grouped** — the three trains of one journey, sharing one ticket.
 A group is a single thing to the plan: it drags as a unit, it is priced once, and the
-label above it is where the whole run is named, moved, copied, ungrouped, or deleted.
+label above it is where the whole run is named, colored on the map, moved, copied,
+ungrouped, or deleted.
 Tapping the label folds the group away to one line saying how many entries it holds and
 when, and tapping it again opens it; a folded group stays folded, also in copies of it.
 
@@ -528,10 +529,13 @@ you are choosing against, and the map redraws as you pick. Presets, a custom col
 first swatch showing the trip's own accent, which is what an entry is drawn in until you
 say otherwise and what that swatch puts it back to. Colors apply to whichever line the
 entry is drawn as: the GPX track when it has one, the straight segment when it has not.
+*Color on the map…* in a group's menu gives all its entries one color at once; each can
+still be given its own afterwards.
 
-Nothing else changes — the timeline, the totals and the exports do not read it. It is a
-choice about the entry, so it travels with a copy and in a shared `.tpt` bundle exactly as
-the plan does, and a connection looked up again keeps the color the run it replaces wore.
+Nothing else changes: the timeline, the totals, the PDF and the calendar export do not read
+it, and a GPX export writes each line in it. It is a choice about the entry, so it travels
+with a copy and in a shared `.tpt` bundle exactly as the plan does, and a connection looked
+up again keeps the color the run it replaces wore.
 The entry that is **under way** is still drawn red, whatever color it carries. On the
 all-trips map every line stays in its trip's accent: there, the color is what says *which
 trip* a line belongs to.
@@ -553,7 +557,8 @@ brings its computed route. The form lists them one per row — the name the file
 where it came from, and how far it runs — and each row has its own remove button, so you
 can throw away the detour and keep the walk. *Remove all* is there from two lines up. A
 line that cannot be drawn is listed too, with nothing where its length would be, which is
-how you get rid of it.
+how you get rid of it. *Open in another app…* hands the entry's lines as a GPX file to an
+app that reads GPX, such as a navigation app, or to the share sheet if none takes it.
 
 A line that came with **heights** (a planned route, a GPX file with elevations, or a
 recording on a device that reports them) shows its climb and descent in its row, with
@@ -611,7 +616,8 @@ that export lossless.
 **Getting the lines out again:** the trip's ⋮ menu has *Export lines (GPX)…*, which writes every
 line the trip's entries carry into one `.gpx`, each as a track, so other apps can analyze them;
 whether a line was recorded, imported or computed is noted in it. A line you have hidden is
-exported too: hiding is about the map, and this is the record.
+exported too: hiding is about the map, and this is the record. Each line keeps the color the
+map draws it in, which OsmAnd and Organic Maps show.
 
 It is **not the file you imported**. Timestamps are dropped when a GPX comes in and cannot be
 invented on the way out, so what you get is the geometry (to about a metre) with its heights
@@ -718,9 +724,10 @@ An entry with attachments shows **"3 photos"** and **"2 documents"** as two coun
 side rather than one saying "5 attachments", because they are two different acts: a
 photograph is *looked at*, a document is *opened*. Tapping the first opens that entry's
 photographs as a gallery; tapping the second lists its documents, and tapping one of those
-opens it in whatever program on the device reads it — a PDF in the PDF viewer. A document
-that is a picture opens in a gallery of its own instead. If nothing on the device opens the
-file, its sheet opens and says so, with **Share** beside it. A group's label shows the same two as bare icons — it already
+opens it in whatever program on the device reads it — a PDF in the PDF viewer, a GPX file
+in a navigation app. A document that is a picture opens in a gallery of its own instead.
+If nothing on the device opens the file, its sheet opens and says so, with **Share** beside
+it. A group's label shows the same two as bare icons — it already
 carries a name, the journey button, the ⋮ and the drag handle.
 
 The lists themselves are under two headings, *Photos* and *Documents*, each with its own

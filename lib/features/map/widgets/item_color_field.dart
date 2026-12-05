@@ -8,10 +8,11 @@ import '../../trips/application/trip_providers.dart';
 /// Picks the color one itinerary entry is drawn in **on the map** — the line
 /// of a leg or the pin of a place — or leaves it to the trip's own accent.
 ///
-/// One widget for the two places the choice is offered, because it is one
-/// choice: the entry's form, where everything else about it is set, and the
-/// sheet a marker opens, where the color is the thing being looked at. A
-/// second copy is how the two quietly grow different defaults.
+/// One widget for every place the choice is offered, because it is one choice:
+/// the entry's form, where everything else about it is set, the sheet a marker
+/// opens, where the color is the thing being looked at, and a run's menu, which
+/// makes the same choice for each of its members. A second copy is how they
+/// quietly grow different defaults.
 ///
 /// The "trip color" swatch shows the accent it would actually fall back to,
 /// which is the only honest way to draw *no choice*: an empty slot would say
@@ -22,6 +23,8 @@ class ItemColorField extends ConsumerWidget {
     required this.tripId,
     required this.value,
     required this.onChanged,
+    this.hint,
+    this.mixed = false,
   });
 
   final int tripId;
@@ -29,6 +32,14 @@ class ItemColorField extends ConsumerWidget {
   /// The entry's own color as ARGB, or null for the trip's accent.
   final int? value;
   final ValueChanged<int?> onChanged;
+
+  /// Replaces the line explaining what is colored, for a caller that colors
+  /// more than one entry: the default speaks of "this entry".
+  final String? hint;
+
+  /// The entries this colors do not share one color, so no swatch is marked
+  /// (see [AccentPicker.mixed]).
+  final bool mixed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,7 +53,7 @@ class ItemColorField extends ConsumerWidget {
         Text(l10n.mapColor, style: theme.textTheme.labelLarge),
         const SizedBox(height: 4),
         Text(
-          l10n.mapColorHint,
+          hint ?? l10n.mapColorHint,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -57,6 +68,7 @@ class ItemColorField extends ConsumerWidget {
           inherited: trip == null ? null : Color(trip.colorValue),
           inheritTooltip: l10n.mapColorTrip,
           onInherit: () => onChanged(null),
+          mixed: mixed,
         ),
       ],
     );

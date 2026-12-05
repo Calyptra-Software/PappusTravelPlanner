@@ -215,6 +215,14 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   not started, so it ends when the Flutter engine detaches — swiping the app out of the
   recents ends a recording, which the database then holds as one nobody stopped and the
   next launch offers to continue. Read off the Java first, and seen so on the same phone.
+- **A map with nothing to place is drawn empty, not replaced by a message.** Both the
+  trip's map and the overview's open on the whole world (`_worldCenter`, the countries map's
+  center) at `kMinMapZoom` when nothing has a position, so the screen stays the same
+  whatever the trip holds and its buttons, the record button included, stay where they are.
+  Since the map now outlives an empty start, a selection or late arrival that is a single
+  place is centered on rather than left alone, and an empty trip map moves once to where a
+  recording on it begins (`_followRecordingStart`): on a world view its first meters are a
+  dot nobody finds.
 - **A recording is made, held and filed from the trip's map, and the recorder's state is the
   only answer to "is there one".** `TrackRecorderController.build` looks for an unfiled row
   (`unfiledRecordings`) and takes it up **held** — `interrupted` when it has no stop, since
@@ -223,14 +231,14 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   (`MapRecordButton`, under the locate button) and the band (`RecordingBand`) both read that
   state, never the table: a second source would disagree for the length of a database round
   trip after every discard, which is a band flashing back up with "0 m" on it. One press has
-  four meanings, defined once in `recordAction` so the labelled button an empty map offers
-  cannot drift from the round one: start, stop (or withdraw a start still at its dialog),
-  continue a held one, and — while another trip holds the one slot — name that trip, because
-  a second recording would be filed into the wrong trip by whoever forgot the first. A
-  recording whose trip was deleted (`setNull`) is offered on every trip — which needs the
-  recorder to **watch its own row** while it holds one (`_follow`): the delete nulls the
-  column behind its back, and a state still naming the deleted trip kept the recording off
-  every map until the next launch, with the button quoting a trip that had no title left. Filing is the
+  four meanings, defined once in `recordAction`: start, stop (or withdraw a start still at
+  its dialog), continue a held one, and — while another trip holds the one slot — name that
+  trip, because a second recording would be filed into the wrong trip by whoever forgot the
+  first. A recording whose trip was deleted (`setNull`) is offered on every trip — which
+  needs the recorder to **watch its own row** while it holds one (`_follow`): the delete
+  nulls the column behind its back, and a state still naming the deleted trip kept the
+  recording off every map until the next launch, with the button quoting a trip that had no
+  title left. Filing is the
   ordinary track import (`fileRecording`, sharing `_divideAcross` with the GPX door) with
   `source: recorded`, the zone the recording **noted at its start** rather than the device's
   now, and no name, since inventing "Recording of 1 May" would be a label nobody gave it; the

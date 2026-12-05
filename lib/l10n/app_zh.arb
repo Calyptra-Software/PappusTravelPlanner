@@ -431,14 +431,6 @@
   "@mapOpen": {
     "description": "Tooltip of the action opening a trip's map."
   },
-  "mapNothingToShow": "还没有可显示的内容",
-  "@mapNothingToShow": {
-    "description": "Shown when no entry of the trip carries coordinates."
-  },
-  "mapNothingToShowHint": "地点和路段获得坐标后会显示在这里——导入的路线自带坐标。",
-  "@mapNothingToShowHint": {
-    "description": "Explains how an entry comes to have coordinates."
-  },
   "mapTripsHere": "{count, plural, =1{此处有 1 次旅行} other{此处有 {count} 次旅行}}",
   "@mapTripsHere": {
     "description": "Title of the sheet listing the trips a tapped line belongs to, when more than one runs under the finger.",

@@ -11,8 +11,10 @@ import '../../../data/database/app_database.dart';
 import '../../../data/database/tables.dart';
 import '../../../data/repositories/trip_repository.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../attachments/attachment_flow.dart';
 import '../../attachments/widgets/attachments_field.dart';
 import '../../map/map_features.dart';
+import '../../map/track_import_flow.dart';
 import '../../map/widgets/item_color_field.dart';
 import '../../map/widgets/track_field.dart';
 import '../../map/presentation/map_picker_screen.dart';
@@ -138,8 +140,17 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
   /// cannot put back the value the form opened with.
   TrackDisplay _chordDisplay = TrackDisplay.auto;
 
+  /// The entry this form edits: the one it was opened on, or the one it has
+  /// since added — see [_addAndStay]. Null while a new entry is still only a
+  /// form.
+  ItineraryItem? _existing;
+
+  /// Whether [_addAndStay] is under way, so a second tap cannot add the entry
+  /// twice.
+  bool _adding = false;
+
   bool get _isTransport => widget.kind == ItemKind.transport;
-  bool get _isEditing => widget.existing != null;
+  bool get _isEditing => _existing != null;
 
   /// Whether the leg being edited can be **replaced** by a searched connection —
   /// which is how a hand-entered leg, carrying only station names, becomes a real
@@ -154,12 +165,12 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
   /// asks a real date and lays the answer back onto the plan day, exactly as
   /// adding a connection to a routine does.
   bool get _canReplaceLeg =>
-      _isEditing && _isTransport && widget.existing!.groupId == null;
+      _isEditing && _isTransport && _existing!.groupId == null;
 
   @override
   void initState() {
     super.initState();
-    final existing = widget.existing;
+    final existing = _existing = widget.existing;
     _date = normalizeDay(existing?.date ?? widget.day ?? DateTime.now());
     if (existing != null) {
       _titleController.text = existing.title ?? '';
@@ -343,7 +354,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
   /// longer exists — so it closes with the search.
   Future<void> _searchOnline() async {
     final navigator = Navigator.of(context);
-    final existing = widget.existing;
+    final existing = _existing;
     final replacing = _canReplaceLeg ? plannedJourneyOf([existing!]) : null;
     String? named(TextEditingController c) {
       final text = c.text.trim();
@@ -393,7 +404,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
   /// travel the planner knows ([plannerModeForEntry]). A mode the user made
   /// is walked, as no mode is.
   SectionMode? _routeModeAmong(List<TransportModeRow> modes) {
-    final existing = widget.existing;
+    final existing = _existing;
     if (!_isEditing || !_isTransport || isPlannedLeg(existing!)) return null;
     final key = modes.where((m) => m.id == _mode).firstOrNull?.builtinKey;
     return plannerModeForEntry(
@@ -416,8 +427,8 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
     if (mode == null) return;
     final navigator = Navigator.of(context);
     final repo = ref.read(repositoryProvider);
-    if (!await _write()) return;
-    final id = widget.existing!.id;
+    final id = await _write();
+    if (id == null) return;
     final entry = (await repo.itemsFor(
       widget.tripId,
     )).where((item) => item.id == id).firstOrNull;
@@ -448,8 +459,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
   /// across two legs left the one it was started from with no coordinates at
   /// all while the other was correct.
   Future<void> _reloadPositions() async {
-    final items = await ref.read(repositoryProvider).itemsFor(widget.tripId);
-    final fresh = items.where((i) => i.id == widget.existing!.id).firstOrNull;
+    final fresh = await _stored(_existing!.id);
     if (fresh == null || !mounted) return;
     setState(() {
       _position = _Coordinates.of(fresh.lat, fresh.lon);
@@ -459,19 +469,45 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
   }
 
   Future<void> _save() async {
-    if (await _write() && mounted) Navigator.of(context).pop();
+    if (await _write() != null && mounted) Navigator.of(context).pop();
   }
 
-  /// Writes what the form holds, and answers whether it could: not while a
+  /// Adds the new entry and keeps the form open on it, now as its edit form,
+  /// and answers its id: null when a field refused, or while an earlier call is
+  /// still adding it.
+  ///
+  /// What the sections below the note do hangs off the entry's row (an
+  /// expense, a file, a track, a decision), and a new entry has none until it
+  /// is added. So a new entry's form offers their buttons all the same, and
+  /// the first one pressed adds the entry before doing what it says, as
+  /// planning a route saves the form first. From then on the form is the one
+  /// the entry would have been reopened in: *Save* instead of *Add*, the
+  /// delete button, and the sections themselves.
+  Future<int?> _addAndStay() async {
+    if (_adding) return null;
+    _adding = true;
+    try {
+      final id = await _write();
+      if (id == null) return null;
+      final added = await _stored(id);
+      if (added == null || !mounted) return null;
+      setState(() => _existing = added);
+      return id;
+    } finally {
+      _adding = false;
+    }
+  }
+
+  /// Writes what the form holds, and answers the entry's id, or null while a
   /// field is refused.
-  Future<bool> _write() async {
-    if (!_formKey.currentState!.validate()) return false;
+  Future<int?> _write() async {
+    if (!_formKey.currentState!.validate()) return null;
     // An end before its start is refused rather than saved: everything that
     // measures the entry would read it as a moment at its start, which is how a
     // night train used to vanish from "you are here" the minute it left.
     if (endsBeforeStart(_entryTimes)) {
       setState(() => _endBeforeStart = true);
-      return false;
+      return null;
     }
     // No end, no end day: a count of days after nothing would say the entry
     // ends on a day without saying when, and it would still widen the plan.
@@ -496,7 +532,12 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
       // where naming them all wrote null for the one that was forgotten — which
       // is how editing an imported leg used to silently drop the stops it calls
       // at and the ids its journey was searched by.
-      final base = _current!;
+      //
+      // The row as stored, not as the live list last showed it: an act from
+      // the sections below the note may have changed it a moment ago (made
+      // it one side of a decision, say), and a replace from a list the stream
+      // has not refreshed yet would undo it.
+      final base = await _stored(_existing!.id) ?? _current!;
       await repo.updateItem(
         base.copyWith(
           date: _date,
@@ -544,6 +585,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
           runStops: Value(_isTransport ? base.runStops : null),
         ),
       );
+      return base.id;
     } else {
       // An entry planned inside an option is ordered within that option; one on
       // the day is ordered among the day's blocks.
@@ -551,7 +593,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
       final sortOrder = alternativeId != null
           ? await repo.nextSortOrderInAlternative(alternativeId)
           : await repo.nextSortOrder(widget.tripId, _date);
-      await repo.addItem(
+      return repo.addItem(
         ItineraryItemsCompanion.insert(
           tripId: widget.tripId,
           date: _date,
@@ -579,7 +621,6 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
         ),
       );
     }
-    return true;
   }
 
   /// Opens the map on [current] (or, failing that, near whatever else this trip
@@ -604,7 +645,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
   /// part of the world rather than on the null island.
   List<LatLng> _tripPoints() => itemPositions(
     ref.read(itineraryProvider(widget.tripId)).value ?? const [],
-    excludingId: widget.existing?.id,
+    excludingId: _existing?.id,
   );
 
   /// One position, as a row: what it is, a button to set it on the map, and —
@@ -665,12 +706,13 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
 
   /// The entry being edited as it is *now*, or null for a new one.
   ///
-  /// Not `widget.existing` — that is a snapshot from when the sheet opened, and
-  /// the item may since have been grouped, turned into a decision, reordered,
-  /// or had its live times (and with them its stopovers) refreshed. Only when it
-  /// is no longer in the trip's items at all does the snapshot stand in.
+  /// Not [_existing] — that is a snapshot from when the sheet opened or added
+  /// the entry, and the item may since have been grouped, turned into a
+  /// decision, reordered, or had its live times (and with them its stopovers)
+  /// refreshed. Only when it is not (or not yet) in the trip's items does the
+  /// snapshot stand in.
   ItineraryItem? get _current {
-    final existing = widget.existing;
+    final existing = _existing;
     if (existing == null) return null;
     final live = ref.read(itineraryProvider(widget.tripId)).value;
     return live == null
@@ -696,8 +738,87 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
         : base.toPlaceId;
   }
 
+  /// The entry [id] as the database holds it now, or null once it is gone.
+  Future<ItineraryItem?> _stored(int id) async {
+    final items = await ref.read(repositoryProvider).itemsFor(widget.tripId);
+    return items.where((item) => item.id == id).firstOrNull;
+  }
+
+  /// Does [act] on this entry, adding it first while it is new.
+  Future<void> _onEntry(Future<void> Function(int id) act) async {
+    final id = _existing?.id ?? await _addAndStay();
+    if (id == null || !mounted) return;
+    await act(id);
+  }
+
+  /// What a new entry's form offers below the note: the buttons of the
+  /// sections an existing entry shows there, each adding the entry before it
+  /// does what it says ([_onEntry]). The sections themselves take over once it
+  /// is added.
+  ///
+  /// Not grouping, moving or copying: a new entry is added at the end of its
+  /// list, so there is no next entry to group it with, and the others are acts
+  /// on an entry that is already in the plan.
+  Widget _newEntrySections(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final hintStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    Widget addFiles(AttachmentKind kind) => TextButton.icon(
+      onPressed: () => _onEntry(
+        (id) => addAttachments(context, ref, itemId: id, kind: kind),
+      ),
+      icon: Icon(
+        kind == AttachmentKind.photo
+            ? Icons.add_photo_alternate_outlined
+            : Icons.attach_file,
+      ),
+      label: Text(
+        kind == AttachmentKind.photo
+            ? l10n.attachmentsAddPhoto
+            : l10n.attachmentsAddFile,
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // An entry planned inside an option is already one side of a decision.
+        if (widget.alternativeId == null) ...[
+          Text(l10n.alternatives, style: theme.textTheme.labelLarge),
+          const SizedBox(height: 4),
+          Text(l10n.planAlternativesHint, style: hintStyle),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.alt_route, size: 18),
+            label: Text(l10n.planAlternatives),
+            onPressed: () => _onEntry(
+              ref.read(repositoryProvider).createAlternativeSetFromItem,
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+        Text(l10n.costs, style: theme.textTheme.labelLarge),
+        const SizedBox(height: 8),
+        ActionChip(
+          avatar: const Icon(Icons.add, size: 16),
+          label: Text(l10n.addCost),
+          visualDensity: VisualDensity.compact,
+          onPressed: () =>
+              _onEntry((id) => showCostFormSheet(context, itemId: id)),
+        ),
+        const SizedBox(height: 20),
+        Text(l10n.photosTitle, style: theme.textTheme.labelLarge),
+        addFiles(AttachmentKind.photo),
+        const SizedBox(height: 8),
+        Text(l10n.documentsTitle, style: theme.textTheme.labelLarge),
+        addFiles(AttachmentKind.document),
+      ],
+    );
+  }
+
   Future<void> _delete() async {
-    await ref.read(repositoryProvider).deleteItem(widget.existing!.id);
+    await ref.read(repositoryProvider).deleteItem(_existing!.id);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -858,13 +979,12 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
                     onChanged: (v) => _toPosition = v,
                   ),
                   // The line the leg actually followed, beside the two ends
-                  // that only ever approximated it. On an existing leg only:
-                  // a track hangs off a row, and a form being filled in for a
-                  // new entry has none yet.
+                  // that only ever approximated it. A new leg is offered only
+                  // the import, which adds the leg first (see `_addAndStay`).
                   if (_isEditing) ...[
                     const SizedBox(height: 12),
                     TrackField(
-                      itemId: widget.existing!.id,
+                      itemId: _existing!.id,
                       tripId: widget.tripId,
                       from: _fromPosition?.toLatLng(),
                       to: _toPosition?.toLatLng(),
@@ -873,9 +993,25 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
                         setState(() => _chordDisplay = display);
                         ref
                             .read(repositoryProvider)
-                            .setChordDisplay(widget.existing!.id, display);
+                            .setChordDisplay(_existing!.id, display);
                       },
                       onImported: _reloadPositions,
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 12),
+                    Text(l10n.trackSection, style: theme.textTheme.labelLarge),
+                    TextButton.icon(
+                      onPressed: () => _onEntry((id) async {
+                        final imported = await startTrackImport(
+                          context,
+                          ref,
+                          tripId: widget.tripId,
+                          preselected: [id],
+                        );
+                        if (imported) await _reloadPositions();
+                      }),
+                      icon: const Icon(Icons.timeline),
+                      label: Text(l10n.trackImport),
                     ),
                   ],
                 ] else ...[
@@ -978,23 +1114,24 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
                   const SizedBox(height: 20),
                   _GroupingAndCosts(
                     tripId: widget.tripId,
-                    itemId: widget.existing!.id,
+                    itemId: _existing!.id,
                     localeName: localeName,
                   ),
                   // Last, below the money: the fields above are the plan and
                   // what it cost, which is what this form is opened to change.
                   // Files are what has accumulated *around* the entry, and two
                   // headed sections of them between the note and the expenses
-                  // pushed the latter off the screen. On an existing entry
-                  // only, for the reason the track field is — a file hangs off
-                  // a row, and a form being filled in has none yet.
+                  // pushed the latter off the screen.
                   const SizedBox(height: 20),
                   AttachmentsField(
-                    itemId: widget.existing!.id,
+                    itemId: _existing!.id,
                     // So the gallery opened from here can offer the cover star:
                     // an entry knows its trip, the field does not.
                     coverTripId: widget.tripId,
                   ),
+                ] else ...[
+                  const SizedBox(height: 20),
+                  _newEntrySections(l10n),
                 ],
                 const SizedBox(height: 20),
                 Row(

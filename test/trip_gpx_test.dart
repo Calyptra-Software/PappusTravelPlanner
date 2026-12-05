@@ -40,6 +40,7 @@ void main() {
     String? mode,
     int? alternativeLocalId,
     DateTime? date,
+    int? colorValue,
   }) => BundleItem(
     localId: id,
     date: date ?? DateTime(2026, 5, 1),
@@ -50,6 +51,7 @@ void main() {
     toLocation: 'Winterhude',
     tracks: tracks,
     alternativeLocalId: alternativeLocalId,
+    colorValue: colorValue,
   );
 
   TripBundle bundleWith({
@@ -129,7 +131,7 @@ void main() {
         'imported',
         'routed',
       ]);
-      // name, desc, src, type, trkseg: the order GPX 1.1 fixes.
+      // name, desc, src, type, extensions, trkseg: the order GPX 1.1 fixes.
       final order = [
         for (final child in tracks.first.childElements) child.name.local,
       ];
@@ -141,6 +143,7 @@ void main() {
         'link',
         'number',
         'type',
+        'extensions',
         'trkseg',
       ];
       final positions = [for (final name in order) fixed.indexOf(name)];
@@ -148,6 +151,88 @@ void main() {
       expect(positions, orderedEquals([...positions]..sort()));
     },
   );
+
+  test('every line carries the color the map draws it in', () {
+    // The entry's own color, or the trip's accent for an entry without one,
+    // as the element both OsmAnd and Organic Maps read.
+    final doc = parse(
+      buildTripGpx(
+        bundle: bundleWith(
+          items: [
+            leg(1, colorValue: 0xFF1565C0, tracks: [track(walked)]),
+            leg(2, tracks: [track(computed, source: TrackSource.routed)]),
+          ],
+        ),
+        exportedAt: exportedAt,
+      ),
+    );
+
+    final colors = [
+      for (final trk in doc.findAllElements('trk'))
+        trk.getElement('extensions')!.childElements.single,
+    ];
+    expect(colors.map((c) => c.innerText), ['#1565C0', '#00695C']);
+    for (final color in colors) {
+      // Organic Maps matches the literal prefixed name, OsmAnd the namespace.
+      expect(color.name.qualified, 'osmand:color');
+      expect(
+        color.name.namespaceUri,
+        'https://osmand.net/docs/technical/osmand-file-formats/osmand-gpx',
+      );
+    }
+  });
+
+  group('one entry', () {
+    test('takes its lines and no others, live or not', () {
+      // Opened from the entry itself, so an option the trip does not follow
+      // is still what was asked for.
+      final bundle = bundleWith(
+        alternativeSets: [
+          BundleAlternativeSet(
+            localId: 10,
+            date: DateTime(2026, 5, 1),
+            alternatives: const [
+              BundleAlternative(localId: 100, chosen: true),
+              BundleAlternative(localId: 101),
+            ],
+          ),
+        ],
+        items: [
+          leg(
+            1,
+            title: 'Ferry',
+            alternativeLocalId: 100,
+            tracks: [track(walked)],
+          ),
+          leg(
+            2,
+            title: 'Bridge',
+            alternativeLocalId: 101,
+            tracks: [track(computed)],
+          ),
+        ],
+      );
+
+      final names = [
+        for (final trk in parse(
+          buildTripGpx(bundle: bundle, itemId: 2, exportedAt: exportedAt),
+        ).findAllElements('trk'))
+          trk.getElement('name')!.innerText,
+      ];
+      expect(names, ['Bridge']);
+      expect(buildTripGpx(bundle: bundle, itemId: 3), isNull);
+    });
+
+    test("leaves under its label, else the trip's title", () {
+      final bundle = bundleWith();
+      expect(
+        itemGpxFileName(bundle, leg(1, title: 'Hamburg / Altona: walk.')),
+        'Hamburg _ Altona_ walk.gpx',
+      );
+      // An untitled leg is named after its ends.
+      expect(itemGpxFileName(bundle, leg(1)), 'Jungfernstieg → Winterhude.gpx');
+    });
+  });
 
   test('the road not taken does not leave the app', () {
     // The rule the PDF and the calendar already follow.

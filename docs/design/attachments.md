@@ -23,14 +23,14 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   attachment of that group does not), and the invariant lives in `AttachmentDao._owner`
   since SQL cannot state it. The run's are reached from the ⋮ menu on the group band,
   where everything whose unit is the run already is; an entry's from its own form, below
-  the note, and — like `TrackField` — only on an entry that **already exists**, since a
-  file hangs off a row. The trip's are a **section on the trip screen**
-  (`TripAttachmentsSection`, above the checklists), and that placement is the decision:
-  an entry's and a run's announce themselves with a badge on the timeline row they hang
-  on, the trip has no row, so a file filed at that level appears nowhere unless the screen
-  shows it — behind a menu it would be the insurance nobody can find in the one situation
-  it exists for. It collapses to a single button while there is nothing, since there is
-  nothing to say about no files.
+  the note. A file hangs off a row, so a new entry's form offers only the *Add* buttons,
+  and the first pressed adds the entry (see `itinerary.md`). The trip's are a **section on
+  the trip screen** (`TripAttachmentsSection`, above the checklists), and that placement is
+  the decision: an entry's and a run's announce themselves with a badge on the timeline
+  row they hang on, the trip has no row, so a file filed at that level appears nowhere
+  unless the screen shows it — behind a menu it would be the insurance nobody can find in
+  the one situation it exists for. It collapses to a single button while there is nothing,
+  since there is nothing to say about no files.
 - **The trip level is the one that travels when a routine is stamped out.**
   `AttachmentDao.copyTripAttachments`, called from `materializeRoutine` and the reversed
   duplicate and — like `copyItemTracks` — from nowhere else. Everywhere else a copy takes
@@ -363,10 +363,13 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   type is **not** sent (`application/octet-stream` is what this app's own `.tpt` filter
   answers, so the "viewer" would be Pappus importing it as a trip), and a desktop picks the
   program by the extension, so `attachmentFileName` puts one back on a renamed "Ticket" from
-  the table `extensionForMimeType` shares with the import. Where nothing takes the file, the
-  row's tap opens the sheet with the reason in it, not a snack bar: this list lives in a
-  modal sheet, and a snack bar would be drawn underneath it. Since no row's tap reaches the
-  sheet any more, every row carries a ⋮ to it.
+  the table `extensionForMimeType` shares with the import. A `.gpx` is in that table so
+  that a route kept as a document opens in a navigation app, and since a document is typed
+  once, when attached, `mimeTypeForOpening` reads the extension of one stored untyped
+  before its extension was in the table (only then: a stored type is a fact). Where
+  nothing takes the file, the row's tap opens the sheet with the reason in it, not a snack
+  bar: this list lives in a modal sheet, and a snack bar would be drawn underneath it.
+  Since no row's tap reaches the sheet any more, every row carries a ⋮ to it.
 - **The card reads one map, not one query per card.** `tripCoversProvider` is the
   `watchPositionedItems` rule applied again, in two steps because the thumbnail is a blob:
   `watchCoverCandidates` asks only *where* each photograph sits — no bytes — and

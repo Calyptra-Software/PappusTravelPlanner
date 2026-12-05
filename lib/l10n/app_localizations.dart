@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -79,8 +79,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -88,9 +87,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1816,18 +1813,6 @@ abstract class AppLocalizations {
   /// **'Show on map'**
   String get mapOpen;
 
-  /// Shown when no entry of the trip carries coordinates.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to place yet'**
-  String get mapNothingToShow;
-
-  /// Explains how an entry comes to have coordinates.
-  ///
-  /// In en, this message translates to:
-  /// **'Places and legs appear here once they have coordinates — imported connections bring their own.'**
-  String get mapNothingToShowHint;
-
   /// Title of the sheet listing the trips a tapped line belongs to, when more than one runs under the finger.
   ///
   /// In en, this message translates to:
@@ -1869,6 +1854,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import GPX…'**
   String get trackImport;
+
+  /// Button that hands the lines stored on this entry, as a GPX file, to an app that opens GPX, such as a navigation app; where none takes it, to the share sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in another app…'**
+  String get trackOpen;
 
   /// Tooltip of the button that deletes one of the lines stored on this entry.
   ///
@@ -3069,6 +3060,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rename group'**
   String get groupRename;
+
+  /// Item of a group's menu opening the color all its entries are drawn in on the map.
+  ///
+  /// In en, this message translates to:
+  /// **'Color on the map…'**
+  String get groupMapColor;
+
+  /// Explains what the group's map color applies to.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors the lines and pins of all entries in this group. Each one can still be given its own color.'**
+  String get groupMapColorHint;
+
+  /// Added to the hint when the group's entries do not share one map color.
+  ///
+  /// In en, this message translates to:
+  /// **'Right now they have different colors.'**
+  String get groupMapColorMixed;
 
   /// No description provided for @groupMoveTo.
   ///

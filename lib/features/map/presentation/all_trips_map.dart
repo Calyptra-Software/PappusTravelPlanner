@@ -21,6 +21,13 @@ import '../widgets/map_overlays.dart';
 import '../widgets/map_style_button.dart';
 import '../../trips/widgets/trip_card.dart';
 
+/// Where the map opens when none of its trips has anything to place: the
+/// whole world, as the countries map opens on it.
+const _worldCenter = LatLng(20, 0);
+
+/// The zoom a single place is shown at: enough to say which region it is in.
+const _singlePointZoom = 4.0;
+
 /// Every trip the overview is currently showing, on one map.
 ///
 /// A *view* of the overview rather than a screen of its own: it draws exactly
@@ -87,13 +94,21 @@ class _AllTripsMapState extends ConsumerState<AllTripsMap> {
   /// Brings [points] into view after the frame that changed them.
   ///
   /// Deferred, because the camera cannot be moved during a build — and skipped
-  /// on the first one, where `initialCameraFit` has already done it.
+  /// on the first one, where `initialCameraFit` has already done it. An empty
+  /// selection leaves the camera where it is: there is nothing to look at, and
+  /// the place the user was looking at is the best guess for the next one.
   void _frame(List<LatLng> points, Set<int> tripIds) {
     final first = _framedFor == null;
     _framedFor = tripIds;
-    if (first || points.length < 2) return;
+    if (first || points.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // A single point has no extent to fit; it is centered at the zoom the map
+      // opens on one at.
+      if (points.length == 1) {
+        _controller.move(points.single, _singlePointZoom);
+        return;
+      }
       _controller.fitCamera(
         CameraFit.bounds(
           bounds: LatLngBounds.fromPoints(points),
@@ -201,7 +216,8 @@ class _AllTripsMapState extends ConsumerState<AllTripsMap> {
     if (itemsAsync.isLoading && drawn.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (drawn.isEmpty) return _NothingToPlace(l10n: l10n);
+    // Nothing to place is drawn as an empty map, not explained: this is one
+    // view of the overview, and only the list says why a selection is empty.
 
     final points = [for (final (_, features) in drawn) ...features.allPoints];
     final casing = theme.colorScheme.surface;
@@ -231,8 +247,8 @@ class _AllTripsMapState extends ConsumerState<AllTripsMap> {
             // the frame. See finite_camera.dart.
             cameraConstraint: const FiniteCamera(),
             maxZoom: maxZoomOf(basemap),
-            initialCenter: points.first,
-            initialZoom: 4,
+            initialCenter: points.isEmpty ? _worldCenter : points.first,
+            initialZoom: points.isEmpty ? kMinMapZoom : _singlePointZoom,
             initialCameraFit: points.length > 1
                 ? CameraFit.bounds(
                     bounds: LatLngBounds.fromPoints(points),
@@ -343,51 +359,6 @@ class _AllTripsMapState extends ConsumerState<AllTripsMap> {
           child: MapAttributionBar(basemap: basemap, overlays: overlays),
         ),
       ],
-    );
-  }
-}
-
-/// Shown when none of the visible trips has anything to place.
-///
-/// Distinct from the overview's own empty state: there may well be trips here,
-/// they simply have no positions yet. Saying "no trips" would be wrong, and a
-/// blank world map would look like a failure.
-class _NothingToPlace extends StatelessWidget {
-  const _NothingToPlace({required this.l10n});
-
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.map_outlined,
-              size: 48,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.mapNothingToShow,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.mapNothingToShowHint,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
