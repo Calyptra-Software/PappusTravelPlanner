@@ -11,6 +11,7 @@ import '../../../data/database/track_points.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../itinerary/application/itinerary_providers.dart';
 import '../../itinerary/application/transport_mode_providers.dart';
+import '../../itinerary/day_blocks.dart' show runInDayOrder;
 import '../../itinerary/live_items.dart';
 import '../../itinerary/now_marker.dart';
 import '../../map/basemap_provider.dart';
@@ -215,6 +216,9 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
     final isRoutine = trip?.kind == TripKind.routine;
     final now = isRoutine ? null : ref.watch(nowProvider).value;
     final chosen = ref.watch(chosenBranchIdsProvider(tripId));
+    final sets = ref.watch(alternativeSetsProvider(tripId)).value ?? const {};
+    final branches =
+        ref.watch(alternativeBranchesProvider(tripId)).value ?? const {};
 
     return Scaffold(
       appBar: AppBar(
@@ -226,13 +230,26 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(l10n.genericError('$error'))),
         data: (items) {
-          final journey = [
-            for (final item in items)
-              if (groupId != null
-                  ? item.groupId == groupId
-                  : item.id == widget.itemId)
-                item,
-          ];
+          // A run is read as its band reads it, a decision inside it as its
+          // chosen option, so the journey and its navigation have no gap.
+          final journey = groupId != null
+              ? runInDayOrder(
+                  groupId: groupId,
+                  items: items,
+                  sets: sets,
+                  branchesBySet: branches,
+                )
+              : [
+                  for (final item in items)
+                    if (item.id == widget.itemId) item,
+                ];
+          // Searched again from end to end, such a run would be written over
+          // its decision; one leg is searched in its own slot, which stays.
+          final holdsDecision =
+              groupId != null && sets.values.any((s) => s.groupId == groupId);
+          final legCount = journey
+              .where((item) => item.kind == ItemKind.transport)
+              .length;
           // Its legs were replaced, or the entry deleted, while this was open.
           if (journey.isEmpty) {
             return Center(
@@ -247,7 +264,7 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
           // would drop a run whose ends carry no id — hand-entered, or an import
           // that lost one. Here that is not a dead end but the form's first
           // question, answered by picking the station from the geocoder.
-          final planned = plannedJourneyOf(journey);
+          final planned = holdsDecision ? null : plannedJourneyOf(journey);
           final find = planned == null
               ? null
               : () => _findConnection(context, planned, intoRoutine: isRoutine);
@@ -306,8 +323,7 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                   itemsById: {for (final item in journey) item.id: item},
                   // A run of one leg has nothing to offer per leg that the
                   // journey's own button does not already do to the same row.
-                  onFindLegConnection:
-                      planned == null || planned.legs.length < 2
+                  onFindLegConnection: legCount < 2
                       ? null
                       : (leg) => _findLegConnection(
                           context,

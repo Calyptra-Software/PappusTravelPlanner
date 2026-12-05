@@ -41,12 +41,14 @@ void main() {
     String title,
     TransportMode mode, {
     int start = 480,
+    int sortOrder = 0,
   }) async => db.itineraryDao.addItem(
     ItineraryItemsCompanion.insert(
       tripId: tripId,
       date: DateTime(2027, 3, 1),
       kind: ItemKind.transport,
       title: Value(title),
+      sortOrder: Value(sortOrder),
       startMinutes: Value(start),
       fromPlaceId: const Value('stop:a'),
       toPlaceId: const Value('stop:b'),
@@ -87,5 +89,30 @@ void main() {
 
     await db.alternativeDao.chooseAlternative(branches.last.id);
     expect(await offered(), ['Train']);
+  });
+
+  test('a run holding a decision is not offered whole', () async {
+    final first = await addLeg('Train 1', TransportMode.train, sortOrder: 0);
+    final second = await addLeg(
+      'Train 2',
+      TransportMode.train,
+      start: 540,
+      sortOrder: 1,
+    );
+    final third = await addLeg(
+      'Train 3',
+      TransportMode.train,
+      start: 600,
+      sortOrder: 2,
+    );
+    await db.groupDao.groupItems(first, second);
+    await db.groupDao.groupItems(first, third);
+    expect(await offered(), ['Train 1']);
+
+    // The middle train becomes a choice inside the run: replacing the run
+    // from end to end would write over it. The chosen train is still offered
+    // alone, in its own slot.
+    await db.alternativeDao.createSetInRun([second]);
+    expect(await offered(), ['Train 2']);
   });
 }

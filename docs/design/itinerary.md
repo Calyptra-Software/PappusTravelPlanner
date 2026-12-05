@@ -44,9 +44,9 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   the decision on the day; deleting it deletes the decision; keeping one option hands its
   entries back to the run. The band draws it as a member (`GroupBlock.members`, with the card
   a decision on the day gets), it drags among the members like an entry, and wherever the run
-  is read flat (`itemsInDayOrder`, the now-mark, a track's path) it reads as its chosen
-  option, or as the option a track import picks. A held run is not offered to an option where
-  it would nest two levels deep (`_heldFor`).
+  is read flat (`itemsInDayOrder`, the now-mark, a track's path, the journey screen and its
+  navigation) it reads as its chosen option, or as the option a track import picks. A held
+  run is not offered to an option where it would nest two levels deep (`_heldFor`).
   It is made from the unit it applies to: a stretch of several entries from the run's label
   (*Alternatives for a stretch…*, `run_stretch_sheet.dart`, picked by tapping its two ends),
   a single entry from that entry's form (*Only for this entry*, beside *For the whole group*,

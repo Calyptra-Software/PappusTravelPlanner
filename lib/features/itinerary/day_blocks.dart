@@ -241,6 +241,36 @@ List<ItineraryItem> itemsInDayOrder(List<DayBlock> blocks) => [
     },
 ];
 
+/// The live entries of the run [groupId] in the order its band reads them:
+/// its own entries, and for each decision inside it the chosen option's
+/// entries where the decision stands. Day by day, for a run that reaches past
+/// midnight. What a journey or a navigation along the run follows.
+List<ItineraryItem> runInDayOrder({
+  required int groupId,
+  required List<ItineraryItem> items,
+  required Map<int, AlternativeSet> sets,
+  required Map<int, List<Alternative>> branchesBySet,
+}) {
+  final days = {
+    for (final item in items)
+      if (item.groupId == groupId) normalizeDay(item.date),
+  }.toList()..sort();
+  return [
+    for (final day in days)
+      for (final block in buildDayBlocks(
+        day: day,
+        items: items,
+        sets: sets,
+        branchesBySet: branchesBySet,
+      ))
+        if (block case GroupBlock(
+          groupId: final id,
+          :final liveItems,
+        ) when id == groupId)
+          ...liveItems,
+  ];
+}
+
 /// The live entries of [run] before and after its decision [decision], each
 /// in day order: what a route planned into one of the decision's options fits
 /// between. Both empty when [decision] is not one of [run]'s members.

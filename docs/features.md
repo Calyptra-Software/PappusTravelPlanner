@@ -195,7 +195,8 @@ place inside the group, which keeps its shared expenses. **Alternatives for a st
 the group's ⋮ menu does the same for several entries in a row: tap the first and the last.
 A group can hold several such choices, for example two variants of a descent on a ski day.
 A choice inside a group holds no groups of its own, and a group holding one cannot become
-an option itself.
+an option itself. Such a group is not searched online as a whole, since that would replace
+the choice; each of its connections can still be searched on its own.
 
 Swiping only *browses*. To settle on one, swipe to it and press **Use this option**; the
 one currently in force shows a **Chosen** badge in place of that button, so a glance at the
@@ -436,6 +437,7 @@ to go. Going back along the route it says to turn
 around. Off the route it says so, and *Way back* asks the routing server once for the way
 to the route from where you are. A route saved before
 this version has no turns; opening it with *Edit route* and saving it again gives them.
+In a group that holds a choice, the journey and *Navigate* follow the chosen option.
 
 *Plan route* in the form of a walk, ride, drive or ski entry typed in by hand saves the
 form and opens the planner on that entry: its ends where they have a position, else the

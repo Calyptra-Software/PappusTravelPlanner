@@ -501,6 +501,18 @@ void main() {
       expect((blocks.first as GroupBlock).decisions, isEmpty);
     });
 
+    test('is read as its chosen option along the run', () {
+      expect(
+        runInDayOrder(
+          groupId: 7,
+          items: skiDay(),
+          sets: {5: set(5, sortOrder: 1, groupId: 7)},
+          branchesBySet: branches,
+        ).map((i) => i.title),
+        ['Lift', 'Red', 'Lift 2'],
+      );
+    });
+
     test('has the run\'s entries around it, for a route to fill the gap', () {
       final blocks = buildDayBlocks(
         day: day,

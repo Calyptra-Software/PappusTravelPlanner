@@ -32,17 +32,25 @@ class TripConnectionsController {
   /// not chosen is not what the trip is doing, and searching it would spend a
   /// request and the user's attention on a road not taken. The modes are read
   /// for the same kind of reason — a run of nothing but walking is one the
-  /// timetable cannot improve on, see [plannedJourneys].
+  /// timetable cannot improve on, see [plannedJourneys]. A run holding a
+  /// decision is left out: replacing it whole would write over the decision.
   Future<List<PlannedJourney>> lookUpCandidates(int tripId) async {
     final repo = _ref.read(repositoryProvider);
     final items = await repo.watchItems(tripId).first;
     final branches = await repo.watchAlternativeBranches(tripId).first;
+    final sets = await repo.alternativeSetsFor(tripId);
     final modes = await repo.transportModes();
-    return plannedJourneys(
-      liveItems(items, chosenBranchIds(branches)),
-      streetModeIds: streetTransportModeIds(modes),
-      unroutedModeIds: unroutedTransportModeIds(modes),
-    );
+    // A run holding a decision would be replaced from end to end, over the
+    // decision; its legs are searched one at a time from its journey instead.
+    final decided = {for (final set in sets.values) ?set.groupId};
+    return [
+      for (final journey in plannedJourneys(
+        liveItems(items, chosenBranchIds(branches)),
+        streetModeIds: streetTransportModeIds(modes),
+        unroutedModeIds: unroutedTransportModeIds(modes),
+      ))
+        if (!decided.contains(journey.groupId)) journey,
+    ];
   }
 
   /// Searches for [journey] as it now stands: the same endpoints the plan
