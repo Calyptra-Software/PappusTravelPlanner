@@ -5,6 +5,9 @@ exact commits.
 
 ## Unreleased
 
+- **Ski routes on roads and tracks.** Where a piste runs on a road or track, a ski route
+  now follows the direction the map gives for skiing rather than the one for traffic, which
+  can avoid a long detour.
 - **Navigate a planned route.** *Navigate* on a route's journey follows you along it, shows
   the next turn, lift or descent with its distance, says when you go the wrong way, and off
   the route offers the way back, with the screen kept on. A route planned earlier gets its

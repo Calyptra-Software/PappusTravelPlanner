@@ -49,8 +49,9 @@ class SkiWay {
   /// `piste:difficulty`, where the way has a grade this app knows.
   final PisteDifficulty? difficulty;
 
-  /// The way's `oneway` tag, or null when untagged. What an untagged way
-  /// means depends on its kind (see `SkiGraph`).
+  /// The way's `oneway` tag, on a piste its `piste:oneway` tag if it has one,
+  /// or null when untagged. What an untagged way means depends on its kind
+  /// (see `SkiGraph`).
   final SkiOneway? oneway;
 
   /// `aerialway:duration`: how long a ride takes, end to end.
@@ -65,7 +66,7 @@ class SkiWay {
   };
 }
 
-/// A way's `oneway` tag, read.
+/// A way's `oneway` (or `piste:oneway`) tag, read.
 enum SkiOneway { yes, no, reverse }
 
 /// A lift station (`aerialway=station` node).
@@ -215,7 +216,11 @@ SkiWay? _way(int id, Map element, String? Function(String key) tag) {
     aerialway: aerialway,
     name: tag('piste:name') ?? tag('name'),
     difficulty: PisteDifficulty.byName(tag('piste:difficulty')),
-    oneway: switch (tag('oneway')) {
+    // A piste may run on a road, whose `oneway` is the road's; `piste:oneway`
+    // is the piste's own.
+    oneway: switch (kind == SkiWayKind.lift
+        ? tag('oneway')
+        : tag('piste:oneway') ?? tag('oneway')) {
       'yes' || 'true' || '1' => SkiOneway.yes,
       'no' || 'false' || '0' => SkiOneway.no,
       '-1' => SkiOneway.reverse,
