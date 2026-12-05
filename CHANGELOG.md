@@ -8,6 +8,9 @@ exact commits.
 - **Alternatives inside a group.** A stretch of a group, such as one descent of a ski day,
   can now have alternatives of its own while the group keeps its shared expenses, so
   several variants no longer need an option for every combination.
+- **Ski routes on roads and tracks.** Where a piste runs on a road or track, a ski route
+  now follows the direction the map gives for skiing rather than the one for traffic, which
+  can avoid a long detour.
 - **Navigate a planned route.** *Navigate* on a route's journey follows you along it, shows
   the next turn, lift or descent with its distance, says when you go the wrong way, and off
   the route offers the way back, with the screen kept on. A route planned earlier gets its

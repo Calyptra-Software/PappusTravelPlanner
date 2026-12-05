@@ -116,6 +116,12 @@ answered (*Ski runs*).
   - A downhill piste (`piste:type=downhill`) is drawn downhill and skied that way;
     `oneway=no` makes it both ways, `-1` turns it. A connection (`piste:type=connection`)
     likewise. Pistes drawn as areas (`area=yes`) are left out.
+  - On a piste, `piste:oneway` comes before `oneway`: a piste often runs on a road or track,
+    whose `oneway` is the road's (in the Sella area 25 pistes carry `piste:oneway=no`, read
+    2026-12-05). A piste sharing a track drawn uphill, with neither tag, stays one way
+    uphill: the Città dei Sassi piste at the Sella Pass sent a run once round the Sella.
+    Letting such a piste be walked the other way was tried and dropped; the map is fixed
+    instead.
   - A lift is ridden from each stop to every stop above it: its two ends always, and a
     station node (`aerialway=station`) on it unless `aerialway:access` forbids getting on
     (`exit`) or off (`entry`) there, or both (`no`). A gondola or cable car also goes
