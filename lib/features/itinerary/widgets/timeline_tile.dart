@@ -19,6 +19,7 @@ import '../application/item_clipboard.dart';
 import '../application/transport_mode_providers.dart';
 import '../day_blocks.dart';
 import '../now_marker.dart';
+import '../presentation/run_stretch_sheet.dart';
 import '../time_marks.dart';
 import 'group_color_sheet.dart';
 import 'item_times.dart';
@@ -380,6 +381,16 @@ class GroupRunTile extends StatelessWidget {
                     label: label,
                     accent: accent,
                     memberColors: [for (final item in items) item.colorValue],
+                    // One level deep: a run inside an option holds no
+                    // decision, and a stretch leaves a member outside it.
+                    stretchMembers:
+                        items.first.alternativeId == null && items.length > 1
+                        ? GroupBlock(
+                            groupId: groupId,
+                            items: items,
+                            decisions: decisions,
+                          ).members
+                        : null,
                   ),
                   ?dragHandle,
                 ],
@@ -535,9 +546,14 @@ class _GroupMenu extends ConsumerWidget {
     required this.label,
     required this.accent,
     required this.memberColors,
+    this.stretchMembers,
   });
 
   final int groupId;
+
+  /// The run's members, when a stretch of them can become a decision inside
+  /// the run; null leaves the act out.
+  final List<DayBlock>? stretchMembers;
 
   /// The run's current name, or null while it goes by the default label — what
   /// the rename prompt opens on.
@@ -590,6 +606,10 @@ class _GroupMenu extends ConsumerWidget {
                 colors: memberColors,
               );
             }
+          case _GroupAction.stretch:
+            if (context.mounted) {
+              await showRunStretchSheet(context, members: stretchMembers!);
+            }
           case _GroupAction.ungroup:
             await repo.dissolveGroup(groupId);
           case _GroupAction.move:
@@ -624,6 +644,11 @@ class _GroupMenu extends ConsumerWidget {
           value: _GroupAction.color,
           child: Text(l10n.groupMapColor),
         ),
+        if (stretchMembers != null)
+          PopupMenuItem(
+            value: _GroupAction.stretch,
+            child: Text(l10n.groupStretchAlternatives),
+          ),
         const PopupMenuDivider(),
         PopupMenuItem(value: _GroupAction.move, child: Text(l10n.groupMoveTo)),
         PopupMenuItem(value: _GroupAction.copy, child: Text(l10n.groupCopyTo)),
@@ -665,7 +690,16 @@ class _GroupMenu extends ConsumerWidget {
   }
 }
 
-enum _GroupAction { rename, attachments, color, ungroup, move, copy, delete }
+enum _GroupAction {
+  rename,
+  attachments,
+  color,
+  stretch,
+  ungroup,
+  move,
+  copy,
+  delete,
+}
 
 /// That a run carries files. A count on the band, opening the same sheet the
 /// group menu does — the icon is quicker than the menu, and the menu is where it

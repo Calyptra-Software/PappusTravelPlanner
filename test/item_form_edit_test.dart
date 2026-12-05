@@ -144,6 +144,11 @@ void main() {
       // A routine's form draws a day *field* instead of a date picker, and
       // that reads the plan's days — another drift stream to stub out.
       alternativeSetsProvider(1).overrideWith((ref) => Stream.value(const {})),
+      // The alternatives section asks whether the entry's run or option sits
+      // inside a decision.
+      alternativeBranchesProvider(
+        1,
+      ).overrideWith((ref) => Stream.value(const {})),
       costsForTripProvider(1).overrideWith(
         (ref) => Stream.value((
           byItem: const <int, List<Cost>>{},
@@ -272,6 +277,50 @@ void main() {
     expect(saved.groupId, 1);
     expect(saved.stopovers, refreshed);
   });
+  testWidgets('a leg in a run gets alternatives of its own inside the run', (
+    tester,
+  ) async {
+    Future<ItineraryItem> lift(String title, int sortOrder) async => reread(
+      await db.itineraryDao.addItem(
+        ItineraryItemsCompanion.insert(
+          tripId: 1,
+          date: day,
+          kind: ItemKind.transport,
+          title: Value(title),
+          sortOrder: Value(sortOrder),
+        ),
+      ),
+    );
+    final first = await lift('Lift', 0);
+    final second = await lift('Red run', 1);
+    final groupId = await db.groupDao.groupItems(first.id, second.id);
+
+    await tester.pumpWidget(
+      wrap(
+        ItemFormSheet(
+          tripId: 1,
+          kind: ItemKind.transport,
+          existing: await reread(second.id),
+        ),
+        items: [await reread(first.id), await reread(second.id)],
+      ),
+    );
+    await tester.pump();
+
+    // Both ways are offered: the whole run as an option, or this leg alone.
+    expect(find.text('For the whole group'), findsOneWidget);
+    final onlyThis = find.text('Only for this entry');
+    await tester.ensureVisible(onlyThis);
+    await tester.pump();
+    await tester.tap(onlyThis);
+    await tester.pumpAndSettle();
+
+    final set = (await db.select(db.alternativeSets).get()).single;
+    expect(set.groupId, groupId);
+    expect((await reread(second.id)).alternativeId, isNotNull);
+    expect((await reread(first.id)).groupId, groupId);
+  });
+
   group('giving a leg typed in by hand its route', () {
     Future<ItineraryItem> leg({int? mode, String? routePlan}) async {
       final id = await db.itineraryDao.addItem(

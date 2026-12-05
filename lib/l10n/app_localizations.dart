@@ -3091,6 +3091,60 @@ abstract class AppLocalizations {
   /// **'Copy group to…'**
   String get groupCopyTo;
 
+  /// Group menu entry: turn a stretch of the group's entries into a choice that stays inside the group.
+  ///
+  /// In en, this message translates to:
+  /// **'Alternatives for a stretch…'**
+  String get groupStretchAlternatives;
+
+  /// No description provided for @stretchSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alternatives for a stretch'**
+  String get stretchSheetTitle;
+
+  /// No description provided for @stretchSheetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the first and the last entry of the stretch. It becomes option A of a choice inside the group, and the group keeps its shared expenses.'**
+  String get stretchSheetHint;
+
+  /// No description provided for @stretchAcrossChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'A stretch can\'t run across a choice.'**
+  String get stretchAcrossChoice;
+
+  /// No description provided for @stretchWholeGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one entry has to stay outside the stretch.'**
+  String get stretchWholeGroup;
+
+  /// No description provided for @stretchAcrossDays.
+  ///
+  /// In en, this message translates to:
+  /// **'A stretch has to lie on one day.'**
+  String get stretchAcrossDays;
+
+  /// No description provided for @planAlternativesForGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'For the whole group'**
+  String get planAlternativesForGroup;
+
+  /// No description provided for @planAlternativesForEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for this entry'**
+  String get planAlternativesForEntry;
+
+  /// No description provided for @planAlternativesInGroupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn this entry into a choice: for the whole group, or only for this entry, which keeps the group and its shared expenses.'**
+  String get planAlternativesInGroupHint;
+
   /// No description provided for @groupRemoveItem.
   ///
   /// In en, this message translates to:

@@ -47,6 +47,11 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   is read flat (`itemsInDayOrder`, the now-mark, a track's path) it reads as its chosen
   option, or as the option a track import picks. A held run is not offered to an option where
   it would nest two levels deep (`_heldFor`).
+  It is made from the unit it applies to: a stretch of several entries from the run's label
+  (*Alternatives for a stretch…*, `run_stretch_sheet.dart`, picked by tapping its two ends),
+  a single entry from that entry's form (*Only for this entry*, beside *For the whole group*,
+  the older act, which is gone once the run holds a decision). The sheet states the DAO's
+  refusals (`stretchProblem`) before the button rather than after it.
 - The timeline renders a day as a list of **blocks** (`features/itinerary/day_blocks.dart`,
   pure): an `ItemBlock` (a loose item), a `GroupBlock` (a whole run), or a `DecisionBlock` (a
   whole set). A decision draws as

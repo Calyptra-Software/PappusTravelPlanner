@@ -80,6 +80,12 @@ void main() {
       // reads one for the leg it is editing.
       itemTracksProvider.overrideWith((ref, itemId) => Stream.value(const [])),
       groupsProvider(1).overrideWith((ref) => Stream.value(const {})),
+      // The alternatives section asks whether the entry's run or option sits
+      // inside a decision: two more drift streams to stub.
+      alternativeSetsProvider(1).overrideWith((ref) => Stream.value(const {})),
+      alternativeBranchesProvider(
+        1,
+      ).overrideWith((ref) => Stream.value(const {})),
       costsForTripProvider(1).overrideWith(
         (ref) => Stream.value((
           byItem: const <int, List<Cost>>{},

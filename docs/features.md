@@ -189,6 +189,14 @@ You make one out of an entry you already have: open it and press **Plan alternat
 which turns it into a choice with that entry as the first option; the card's ⋮ menu then
 offers **Add option** for the next one, and each option can be given a name of its own.
 
+In a group, an entry's **Plan alternatives** offers two ways: **For the whole group** makes
+the whole group the first option, and **Only for this entry** puts a choice in the entry's
+place inside the group, which keeps its shared expenses. **Alternatives for a stretch…** in
+the group's ⋮ menu does the same for several entries in a row: tap the first and the last.
+A group can hold several such choices, for example two variants of a descent on a ski day.
+A choice inside a group holds no groups of its own, and a group holding one cannot become
+an option itself.
+
 Swiping only *browses*. To settle on one, swipe to it and press **Use this option**; the
 one currently in force shows a **Chosen** badge in place of that button, so a glance at the
 card says which way the day is going. Choosing is deliberately its own act rather than a

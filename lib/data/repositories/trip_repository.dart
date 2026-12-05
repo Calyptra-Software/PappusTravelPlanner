@@ -549,6 +549,8 @@ class TripRepository {
       _db.alternativeDao.branchesForTrip(tripId);
   Future<int> createAlternativeSetFromItem(int itemId, {String? label}) =>
       _db.alternativeDao.createSetFromItem(itemId, label: label);
+  Future<int> createAlternativeSetInRun(List<int> itemIds, {String? label}) =>
+      _db.alternativeDao.createSetInRun(itemIds, label: label);
   Future<int> addAlternative(int setId, {String? label}) =>
       _db.alternativeDao.addAlternative(setId, label: label);
   Future<int> duplicateAlternative(int alternativeId) =>

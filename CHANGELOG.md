@@ -5,6 +5,9 @@ exact commits.
 
 ## Unreleased
 
+- **Alternatives inside a group.** A stretch of a group, such as one descent of a ski day,
+  can now have alternatives of its own while the group keeps its shared expenses, so
+  several variants no longer need an option for every combination.
 - **Empty calendar and maps instead of a message.** When a filter leaves no trips, or
   nothing has a place on the map yet, the overview's calendar and map and a trip's map now
   stay visible and empty. The overview explains an empty selection in the list view only.

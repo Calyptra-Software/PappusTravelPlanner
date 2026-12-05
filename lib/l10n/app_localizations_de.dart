@@ -1825,6 +1825,37 @@ class AppLocalizationsDe extends AppLocalizations {
   String get groupCopyTo => 'Gruppe kopieren nach…';
 
   @override
+  String get groupStretchAlternatives => 'Alternativen für einen Abschnitt…';
+
+  @override
+  String get stretchSheetTitle => 'Alternativen für einen Abschnitt';
+
+  @override
+  String get stretchSheetHint =>
+      'Tippe auf den ersten und den letzten Eintrag des Abschnitts. Er wird zu Option A einer Wahl in der Gruppe, und die Gruppe behält ihre gemeinsamen Ausgaben.';
+
+  @override
+  String get stretchAcrossChoice =>
+      'Ein Abschnitt kann nicht über eine Wahl hinweg gehen.';
+
+  @override
+  String get stretchWholeGroup =>
+      'Mindestens ein Eintrag muss außerhalb des Abschnitts bleiben.';
+
+  @override
+  String get stretchAcrossDays => 'Ein Abschnitt muss an einem Tag liegen.';
+
+  @override
+  String get planAlternativesForGroup => 'Für die ganze Gruppe';
+
+  @override
+  String get planAlternativesForEntry => 'Nur für diesen Eintrag';
+
+  @override
+  String get planAlternativesInGroupHint =>
+      'Mache aus diesem Eintrag eine Wahl: für die ganze Gruppe oder nur für diesen Eintrag, dann bleiben die Gruppe und ihre gemeinsamen Ausgaben erhalten.';
+
+  @override
   String get groupRemoveItem => 'Aus Gruppe entfernen';
 
   @override
