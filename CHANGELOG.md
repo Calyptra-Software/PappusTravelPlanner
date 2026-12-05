@@ -5,6 +5,9 @@ exact commits.
 
 ## Unreleased
 
+- **Expenses and files while adding an entry.** The form for a new entry now offers
+  expenses, photos, documents, a track and alternatives, so the entry no longer has to be
+  reopened for them. The first one used adds the entry and keeps the form open.
 - **A route for an entry typed in by hand.** *Plan route* in the form of a walk, ride, drive
   or ski entry opens the planner on its ends and start time, and saving keeps the entry with
   its notes, costs and photos.

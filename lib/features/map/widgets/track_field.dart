@@ -13,11 +13,9 @@ import 'track_row.dart';
 
 /// The lines an entry actually followed, in the form that edits the entry.
 ///
-/// Offered on an entry that **already exists**, because a track hangs off a row
-/// and a form being filled in for a new entry has no row yet. That is the same
-/// reason the leg-replacing search is offered only on an existing leg, and it is
-/// not a hardship: importing a line is something done about a leg that is
-/// already in the plan.
+/// Shown for an entry that **already exists**, because a track hangs off a row
+/// and a form being filled in for a new entry has no row yet. That form offers
+/// the import alone, which adds the leg before it reads the file.
 ///
 /// A **list**, one row per stored line, rather than a count with one button
 /// under it. An entry carries several lines routinely — a recording that stopped

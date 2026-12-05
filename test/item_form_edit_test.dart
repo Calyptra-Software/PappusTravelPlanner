@@ -914,4 +914,105 @@ void main() {
       expect((await reread(leg.id)).routePlan, plan);
     });
   });
+
+  group('a new entry', () {
+    Future<AppLocalizations> open(
+      WidgetTester tester, {
+      int? alternativeId,
+    }) async {
+      await tester.pumpWidget(
+        wrap(
+          ItemFormSheet(
+            tripId: 1,
+            kind: ItemKind.place,
+            day: day,
+            alternativeId: alternativeId,
+          ),
+        ),
+      );
+      await tester.pump();
+      return AppLocalizations.delegate.load(const Locale('en'));
+    }
+
+    /// Taps [button] on the real event loop: what it starts reads the
+    /// database after writing to it, which fake-async never lets finish.
+    Future<void> tapButton(WidgetTester tester, Finder button) async {
+      // A focused field scrolls itself back into view on the next frame.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(button);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    Future<List<ItineraryItem>> allItems(WidgetTester tester) async =>
+        (await tester.runAsync(() => db.select(db.itineraryItems).get()))!;
+
+    testWidgets('offers what hangs off an entry, but not grouping', (
+      tester,
+    ) async {
+      final l10n = await open(tester);
+
+      expect(find.text(l10n.planAlternatives), findsOneWidget);
+      expect(find.text(l10n.addCost), findsOneWidget);
+      expect(find.text(l10n.attachmentsAddPhoto), findsOneWidget);
+      expect(find.text(l10n.attachmentsAddFile), findsOneWidget);
+      expect(find.text(l10n.grouping), findsNothing);
+      expect(find.text(l10n.moveOrCopy), findsNothing);
+    });
+
+    testWidgets('is added by the first of them, and stays open to edit', (
+      tester,
+    ) async {
+      final l10n = await open(tester);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, l10n.fieldPlace),
+        'Rathaus',
+      );
+      await tapButton(tester, find.text(l10n.planAlternatives));
+
+      final added = await allItems(tester);
+      expect(added, hasLength(1));
+      expect(added.single.location, 'Rathaus');
+      // The act ran on the entry it added: it is now one side of a decision.
+      expect(added.single.alternativeId, isNotNull);
+      // The form is the entry's edit form now.
+      expect(find.text(l10n.editPlace), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, l10n.save), findsOneWidget);
+      expect(find.byTooltip(l10n.delete), findsOneWidget);
+
+      // Saving writes to that entry rather than adding a second one.
+      await tester.enterText(
+        find.widgetWithText(TextFormField, l10n.notesOptional),
+        'Ticket am Eingang',
+      );
+      await tapButton(tester, find.widgetWithText(FilledButton, l10n.save));
+      final saved = await allItems(tester);
+      expect(saved, hasLength(1));
+      expect(saved.single.notes, 'Ticket am Eingang');
+      expect(saved.single.alternativeId, added.single.alternativeId);
+    });
+
+    testWidgets('is not added while a field is refused', (tester) async {
+      final l10n = await open(tester);
+      await tapButton(tester, find.text(l10n.planAlternatives));
+
+      expect(await allItems(tester), isEmpty);
+      expect(find.text(l10n.placeValidator), findsOneWidget);
+      expect(find.text(l10n.addPlace), findsOneWidget);
+    });
+
+    testWidgets('planned inside an option offers no second decision', (
+      tester,
+    ) async {
+      final l10n = await open(tester, alternativeId: 1);
+
+      expect(find.text(l10n.planAlternatives), findsNothing);
+      expect(find.text(l10n.addCost), findsOneWidget);
+    });
+  });
 }
