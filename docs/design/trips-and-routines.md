@@ -40,6 +40,11 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   while one is active: the search text belongs to the app bar's close button. With filters
   remembered across launches, this line is the plainest statement that the list is not
   everything.
+- **Only the list explains an empty selection.** "No trips yet" and "no matching trips"
+  are drawn in the list view alone; the calendar and the map stay an empty calendar and an
+  empty world map, also when no visible trip has a position. A message in their place
+  swapped the view out from under the user whenever a filter matched nothing, and the count
+  line above already says "0 of 40". How the empty map opens is in `map.md`.
 - **The all-trips statistics have a filter, and it is theirs.** `statsTripQueryProvider`
   (`features/trips/application/stats_trips_provider.dart`) is a `TripQuery` read through the
   same `applyTripQuery`, and `statsTripsProvider` is the one answer to "which trips count"

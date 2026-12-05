@@ -171,13 +171,14 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('a trip with no positions says so instead of drawing a map', (
+  testWidgets('a trip with no positions draws an empty world map', (
     tester,
   ) async {
     await pumpMap(tester, items: [place(id: 1)]);
 
-    expect(find.text('Nothing to place yet'), findsOneWidget);
-    expect(find.byType(FlutterMap), findsNothing);
+    final map = tester.widget<FlutterMap>(find.byType(FlutterMap));
+    expect(map.options.initialZoom, kMinMapZoom);
+    expect(find.byTooltip('Record a track'), findsOneWidget);
 
     // Tile loading is throttled, so a timer outlives the last pump. It runs on
     // once after firing (the trailing call), hence twice — otherwise the tree is
@@ -196,7 +197,6 @@ void main() {
     );
 
     expect(find.byType(FlutterMap), findsOneWidget);
-    expect(find.text('Nothing to place yet'), findsNothing);
     // Attribution is a condition of use, so it is on screen without being asked
     // for.
     expect(find.textContaining('OpenStreetMap'), findsOneWidget);
@@ -1244,15 +1244,26 @@ void main() {
       await settle(tester);
     });
 
-    testWidgets('a map with nothing to draw offers it in words', (
+    testWidgets('an empty map follows where a recording begins', (
       tester,
     ) async {
       final recorder = FakeTrackRecorder();
       await pumpMap(tester, items: [place(id: 1)], recorder: recorder);
 
-      expect(find.byType(FlutterMap), findsNothing);
-      await tester.tap(find.widgetWithText(FilledButton, 'Record a track'));
+      await tester.tap(find.byTooltip('Record a track'));
       expect(recorder.calls, ['start:$tripId']);
+      // As in the app: the recording is under way, and its band shown, before
+      // the first fix arrives.
+      recorder.set(held(lines: const [[]]));
+      await tester.pump();
+      recorder.set(held());
+      await tester.pump();
+      await tester.pump();
+
+      final camera = MapCamera.of(tester.element(polylineLayer.first));
+      expect(camera.center.latitude, closeTo(line.last.latitude, 1e-6));
+      expect(camera.center.longitude, closeTo(line.last.longitude, 1e-6));
+      expect(camera.zoom, kLocationZoom);
       await settle(tester);
     });
 

@@ -1018,13 +1018,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapOpen => 'Show on map';
 
   @override
-  String get mapNothingToShow => 'Nothing to place yet';
-
-  @override
-  String get mapNothingToShowHint =>
-      'Places and legs appear here once they have coordinates — imported connections bring their own.';
-
-  @override
   String mapTripsHere(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

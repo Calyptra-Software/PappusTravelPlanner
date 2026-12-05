@@ -431,14 +431,6 @@
   "@mapOpen": {
     "description": "Tooltip of the action opening a trip's map."
   },
-  "mapNothingToShow": "Nothing to place yet",
-  "@mapNothingToShow": {
-    "description": "Shown when no entry of the trip carries coordinates."
-  },
-  "mapNothingToShowHint": "Places and legs appear here once they have coordinates \u2014 imported connections bring their own.",
-  "@mapNothingToShowHint": {
-    "description": "Explains how an entry comes to have coordinates."
-  },
   "mapTripsHere": "{count, plural, =1{1 trip here} other{{count} trips here}}",
   "@mapTripsHere": {
     "description": "Title of the sheet listing the trips a tapped line belongs to, when more than one runs under the finger.",
