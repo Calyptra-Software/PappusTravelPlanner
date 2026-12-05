@@ -72,14 +72,15 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   fields live once, in `copyItemPlan` (`data/database/item_copy.dart`), shared by every
   duplicate so a new column reaches them all at once.
 - **What is done to a whole run is done on the run's label** — the ⋮ menu on the group band
-  (`_GroupMenu` in `widgets/timeline_tile.dart`): *Rename group*, *Move group to…*,
-  *Copy group to…*, *Ungroup*, *Delete group*. The unit an act applies to is the unit it is
-  offered on, the way a decision's acts sit on the decision card; a member's edit form is where
-  that *entry* is changed, and it cannot name the run standing above it. So all five live here
-  **only**, and the grouping section of a member's sheet keeps just what is about that entry's
-  own membership — group with next, remove from group. The name and the dissolving were the last
-  two to move: both act on the run, yet were reached through whichever member you happened to
-  open, which is an accident deciding where an act is performed from. Delete could not have
+  (`_GroupMenu` in `widgets/timeline_tile.dart`): *Rename group*, *Attachments*,
+  *Color on the map…*, *Move group to…*, *Copy group to…*, *Ungroup*, *Delete group*. The
+  unit an act applies to is the unit it is offered on, the way a decision's acts sit on the
+  decision card; a member's edit form is where that *entry* is changed, and it cannot name
+  the run standing above it. So all of them live here **only**, and the grouping section
+  of a member's sheet keeps just what is about that entry's own membership — group with
+  next, remove from group. The name and the dissolving were the last two to move: both act
+  on the run, yet were reached through whichever member you happened to open, which is an
+  accident deciding where an act is performed from. Delete could not have
   lived there in any case, since it deletes the entry the form is editing. Ungrouping sits
   directly above deleting because it is the harmless half of the same question, and the delete
   dialog says as much in words — a way out named in a warning has to be within reach of the door

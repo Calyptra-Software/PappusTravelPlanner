@@ -5,6 +5,8 @@ exact commits.
 
 ## Unreleased
 
+- **One map color for a whole group.** *Color on the map…* in a group's menu colors all its
+  entries at once, for example every lift of a ski day.
 - **Expenses and files while adding an entry.** The form for a new entry now offers
   expenses, photos, documents, a track and alternatives, so the entry no longer has to be
   reopened for them. The first one used adds the entry and keeps the form open.

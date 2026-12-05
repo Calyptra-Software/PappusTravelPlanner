@@ -527,6 +527,8 @@ class TripRepository {
   Future<void> deleteGroup(int groupId) => _db.groupDao.deleteGroup(groupId);
   Future<void> setGroupLabel(int groupId, String? label) =>
       _db.groupDao.setGroupLabel(groupId, label);
+  Future<void> setGroupColor(int groupId, int? colorValue) =>
+      _db.groupDao.setGroupColor(groupId, colorValue);
   Future<void> setGroupCollapsed(int groupId, bool collapsed) =>
       _db.groupDao.setGroupCollapsed(groupId, collapsed);
 

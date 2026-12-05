@@ -302,6 +302,16 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   a user's choice must not hide where they are. The **all-trips map** ignores it and keeps
   every line in its trip's accent — there the color answers "which trip is that line", which
   is the whole reason that map is readable.
+- **A run is colored by coloring its members, not by a color of the group.** *Color on the
+  map…* in the group menu writes every member's `colorValue` at once
+  (`GroupDao.setGroupColor`); there is no `ItemGroups.colorValue`. A group color would be a
+  third level for every reader of the color to fall back through (the map,
+  `gatheredPinColor`, the `.gpx` export), a field for the `.tpt`, and a silent repaint of an
+  entry the moment it left the run. Written onto the members, each can still be given its
+  own color afterwards, one that leaves keeps it, and one that joins later keeps its own:
+  the act says what it did, once. The sheet opens on the members' shared color, or with no
+  swatch marked (`AccentPicker.mixed`) when they disagree, since marking either would claim
+  an agreement that is not there.
 - **A leg with a track draws the track instead of its straight segment**
   (`tripMapFeatures`'s `tracks:`). The chord between the ends and the path between them are
   two answers to the same question, and drawing both puts a line across the bay beside the

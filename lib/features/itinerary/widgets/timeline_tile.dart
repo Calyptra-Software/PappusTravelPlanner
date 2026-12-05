@@ -20,6 +20,7 @@ import '../application/transport_mode_providers.dart';
 import '../day_blocks.dart' show Continuation;
 import '../now_marker.dart';
 import '../time_marks.dart';
+import 'group_color_sheet.dart';
 import 'item_times.dart';
 import 'live_refresh_button.dart';
 import 'now_line.dart';
@@ -356,6 +357,7 @@ class GroupRunTile extends StatelessWidget {
                     tripId: items.first.tripId,
                     label: label,
                     accent: accent,
+                    memberColors: [for (final item in items) item.colorValue],
                   ),
                   ?dragHandle,
                 ],
@@ -459,8 +461,8 @@ class GroupRunTile extends StatelessWidget {
 
 /// What can be done to a whole group, on the group's own label.
 ///
-/// Every act here is one whose *unit* is the run: its name, where it goes, and
-/// whether it survives. Each of them was once reachable only from the grouping
+/// Every act here is one whose *unit* is the run: its name, its color on the
+/// map, where it goes, and whether it survives. Each of them was once reachable only from the grouping
 /// section of one member's edit form — a place you go to change that entry, and
 /// which says nothing about the run standing above it; which member you had
 /// opened to rename the band or dissolve it was pure accident. Deleting a run
@@ -490,6 +492,7 @@ class _GroupMenu extends ConsumerWidget {
     required this.tripId,
     required this.label,
     required this.accent,
+    required this.memberColors,
   });
 
   final int groupId;
@@ -502,6 +505,9 @@ class _GroupMenu extends ConsumerWidget {
   /// trip is not in doubt even if the groups stream has yet to arrive.
   final int tripId;
   final Color accent;
+
+  /// Each member's own map color, what the color sheet opens on.
+  final List<int?> memberColors;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -529,6 +535,18 @@ class _GroupMenu extends ConsumerWidget {
             // it.
             if (context.mounted) {
               showGroupAttachmentsSheet(context, groupId, tripId: tripId);
+            }
+          case _GroupAction.color:
+            // Every member's own color, set at once: a journey or a ski day
+            // reads as one thing on the map, and twenty lifts colored one by
+            // one is the chore this saves.
+            if (context.mounted) {
+              await showGroupColorSheet(
+                context,
+                groupId: groupId,
+                tripId: tripId,
+                colors: memberColors,
+              );
             }
           case _GroupAction.ungroup:
             await repo.dissolveGroup(groupId);
@@ -559,6 +577,10 @@ class _GroupMenu extends ConsumerWidget {
         PopupMenuItem(
           value: _GroupAction.attachments,
           child: Text(l10n.attachmentsLabel),
+        ),
+        PopupMenuItem(
+          value: _GroupAction.color,
+          child: Text(l10n.groupMapColor),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(value: _GroupAction.move, child: Text(l10n.groupMoveTo)),
@@ -601,7 +623,7 @@ class _GroupMenu extends ConsumerWidget {
   }
 }
 
-enum _GroupAction { rename, attachments, ungroup, move, copy, delete }
+enum _GroupAction { rename, attachments, color, ungroup, move, copy, delete }
 
 /// That a run carries files. A count on the band, opening the same sheet the
 /// group menu does — the icon is quicker than the menu, and the menu is where it
