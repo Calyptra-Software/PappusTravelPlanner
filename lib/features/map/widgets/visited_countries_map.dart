@@ -379,6 +379,10 @@ class _WorldMapState extends State<_WorldMap> {
                 // sit under tiles, and there are no tiles here — left alone it
                 // is a white sheet in a dark app.
                 backgroundColor: theme.colorScheme.surfaceContainerLowest,
+                // flutter_map draws a grid on the background for tiles still
+                // loading. Here it would sit in the sea for good, a square
+                // pixel raster that reads as a graticule and is none.
+                backgroundGridOptions: null,
                 interactionOptions: const InteractionOptions(
                   flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                 ),
