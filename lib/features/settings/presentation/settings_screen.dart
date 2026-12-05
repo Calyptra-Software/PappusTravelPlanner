@@ -22,6 +22,7 @@ import '../../costs/presentation/currencies_settings.dart';
 import '../../costs/presentation/people_settings.dart';
 import '../../itinerary/application/transport_mode_providers.dart';
 import '../../itinerary/presentation/transport_modes_settings.dart';
+import '../../map/widgets/tile_server_settings.dart';
 import '../application/database_providers.dart';
 import 'about_settings.dart';
 import '../../route_planner/presentation/routing_server_settings.dart';
@@ -202,6 +203,9 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => _export(context, ref),
             ),
           ],
+          const Divider(),
+          _SectionHeader(title: l10n.mapSection),
+          const TileServerSettings(),
           const Divider(),
           _SectionHeader(title: l10n.connectionSearchSection),
           const TransitServerSettings(),

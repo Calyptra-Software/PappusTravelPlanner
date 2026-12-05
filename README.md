@@ -155,7 +155,8 @@ OpenStreetMap Foundation's own servers. Their
 interactive viewing and forbids downloading areas in advance. The other map styles come from
 the servers of OpenTopoMap, OpenStreetMap France and MeMoMaps, and the overlays from OpenSnowMap,
 OpenRailwayMap and OpenSeaMap, which are contacted only once you pick one of them. The app
-never downloads areas in advance from any of them.
+never downloads areas in advance from any of them. A tile server of your own can be set in
+the settings and then appears as one more map style.
 
 Both policies are functional requirements of this app — see the
 *routing service* section of [CONTRIBUTING.md](CONTRIBUTING.md) before touching anything

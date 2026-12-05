@@ -5,6 +5,8 @@ exact commits.
 
 ## Unreleased
 
+- **Your own tile server.** *Settings → Map → Own tile server* takes the address of another
+  map tile server, such as your own, which then appears as one more map style.
 - **Live times on copied connections.** A duplicated option, or an entry or group copied
   onto the same day, keeps the button that updates a connection with live times.
 - **Moving connections to another day.** A connection moved to another day no longer keeps

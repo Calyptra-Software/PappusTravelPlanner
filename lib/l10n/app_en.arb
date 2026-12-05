@@ -745,6 +745,10 @@
   "@mapStylePublicTransport": {
     "description": "Line under the ÖPNVKarte entry in the list of map styles: a map showing bus, tram, subway and train lines labeled with their numbers."
   },
+  "mapStyleOwnServer": "Your own tile server",
+  "@mapStyleOwnServer": {
+    "description": "Line under the entry for the tile server the user set in settings, in the list of map styles. The entry itself is named after the server's host."
+  },
   "mapOverlays": "Show on top",
   "@mapOverlays": {
     "description": "Heading of the optional layers drawn over any map style, in the map style sheet."
@@ -1795,6 +1799,25 @@
   "@attributionFixTheMap": {
     "description": "Link to OpenStreetMap's page for reporting a wrong piste, lift or anything else in the map data."
   },
+  "mapSection": "Map",
+  "@mapSection": {
+    "description": "Heading of the settings section for the maps."
+  },
+  "tileServer": "Own tile server",
+  "@tileServer": {
+    "description": "Settings row for a map tile server the user sets; once set, it appears as one more map style."
+  },
+  "tileServerNone": "None. A server set here becomes one more map style.",
+  "tileServerHint": "A tile address, e.g. {example}",
+  "@tileServerHint": {
+    "description": "Hint in the address field for the user's own tile server.",
+    "placeholders": { "example": { "type": "String" } }
+  },
+  "tileServerInvalid": "That isn't a tile address. It starts with https:// or http:// and names the tile like {example}.",
+  "@tileServerInvalid": {
+    "placeholders": { "example": { "type": "String" } }
+  },
+  "tileServerRemove": "Remove the tile server",
   "connectionSearchSection": "Connection search",
   "transitServer": "Connection server",
   "transitServerHint": "A MOTIS server, e.g. https://motis.example.org",

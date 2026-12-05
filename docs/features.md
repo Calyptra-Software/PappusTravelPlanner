@@ -687,6 +687,11 @@ not a substitute for official nautical charts. The choice applies to every map, 
 source's server is contacted only once you pick it. Tiles already fetched are cached so
 panning back over ground you have seen does not need to download new tiles again.
 
+**Settings → Map → Own tile server** takes the address of another tile server, your own for
+example, such as `https://tiles.example.org/{z}/{x}/{y}.png`. It then appears as one more
+style, named after its host, and is picked right away; with it, no map needs the servers
+above. Removing it goes back to the standard map.
+
 ---
 
 ## Photos and files

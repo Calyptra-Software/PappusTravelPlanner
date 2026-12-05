@@ -2227,6 +2227,12 @@ abstract class AppLocalizations {
   /// **'Public transport, with line numbers'**
   String get mapStylePublicTransport;
 
+  /// Line under the entry for the tile server the user set in settings, in the list of map styles. The entry itself is named after the server's host.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own tile server'**
+  String get mapStyleOwnServer;
+
   /// Heading of the optional layers drawn over any map style, in the map style sheet.
   ///
   /// In en, this message translates to:
@@ -5388,6 +5394,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Report a map error'**
   String get attributionFixTheMap;
+
+  /// Heading of the settings section for the maps.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get mapSection;
+
+  /// Settings row for a map tile server the user sets; once set, it appears as one more map style.
+  ///
+  /// In en, this message translates to:
+  /// **'Own tile server'**
+  String get tileServer;
+
+  /// No description provided for @tileServerNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None. A server set here becomes one more map style.'**
+  String get tileServerNone;
+
+  /// Hint in the address field for the user's own tile server.
+  ///
+  /// In en, this message translates to:
+  /// **'A tile address, e.g. {example}'**
+  String tileServerHint(String example);
+
+  /// No description provided for @tileServerInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a tile address. It starts with https:// or http:// and names the tile like {example}.'**
+  String tileServerInvalid(String example);
+
+  /// No description provided for @tileServerRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the tile server'**
+  String get tileServerRemove;
 
   /// No description provided for @connectionSearchSection.
   ///

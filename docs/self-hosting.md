@@ -72,7 +72,8 @@ one without applies to every other. Without the tags, both links are hidden. Lik
 - **The OpenStreetMap [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).**
   Maps load tiles from `tile.openstreetmap.org`, which identifies your site by its address.
   Heavy use can get it blocked. A visitor who picks another map style or an overlay loads from
-  that source's server as well, under its own terms (`lib/features/map/basemap.dart`).
+  that source's server as well, under its own terms (`lib/features/map/basemap.dart`), and
+  one who sets a tile server of their own in the settings loads from that one.
 - **Fonts from Google.** For characters the bundled fonts lack, such as Chinese text or
   emoji, the app downloads Noto fonts from `fonts.gstatic.com`. To prevent that, add
   `config: { fontFallbackBaseUrl: "/fonts/" }` to the object passed to
