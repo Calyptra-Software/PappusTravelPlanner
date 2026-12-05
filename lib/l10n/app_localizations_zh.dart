@@ -1781,6 +1781,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupRename => '重命名分组';
 
   @override
+  String get groupMapColor => 'Color on the map…';
+
+  @override
+  String get groupMapColorHint =>
+      'Colors the lines and pins of all entries in this group. Each one can still be given its own color.';
+
+  @override
+  String get groupMapColorMixed => 'Right now they have different colors.';
+
+  @override
   String get groupMoveTo => '移动分组到…';
 
   @override

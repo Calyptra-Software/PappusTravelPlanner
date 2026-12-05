@@ -174,7 +174,8 @@ when the app was updated, keeping its name and its legs.
 
 Adjacent entries can be **grouped** — the three trains of one journey, sharing one ticket.
 A group is a single thing to the plan: it drags as a unit, it is priced once, and the
-label above it is where the whole run is named, moved, copied, ungrouped, or deleted.
+label above it is where the whole run is named, colored on the map, moved, copied,
+ungrouped, or deleted.
 Tapping the label folds the group away to one line saying how many entries it holds and
 when, and tapping it again opens it; a folded group stays folded, also in copies of it.
 
@@ -521,6 +522,8 @@ you are choosing against, and the map redraws as you pick. Presets, a custom col
 first swatch showing the trip's own accent, which is what an entry is drawn in until you
 say otherwise and what that swatch puts it back to. Colors apply to whichever line the
 entry is drawn as: the GPX track when it has one, the straight segment when it has not.
+*Color on the map…* in a group's menu gives all its entries one color at once; each can
+still be given its own afterwards.
 
 Nothing else changes — the timeline, the totals and the exports do not read it. It is a
 choice about the entry, so it travels with a copy and in a shared `.tpt` bundle exactly as

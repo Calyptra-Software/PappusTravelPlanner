@@ -11,7 +11,9 @@ import 'package:travelplanner/core/providers.dart';
 import 'package:travelplanner/data/database/app_database.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/data/repositories/trip_repository.dart';
+import 'package:travelplanner/features/itinerary/widgets/group_color_sheet.dart';
 import 'package:travelplanner/features/itinerary/widgets/timeline_tile.dart';
+import 'package:travelplanner/features/trips/application/trip_providers.dart';
 import 'package:travelplanner/l10n/app_localizations.dart';
 import 'support/attachment_overrides.dart';
 
@@ -20,7 +22,7 @@ import 'support/attachment_overrides.dart';
 /// of one member's edit form — a place that says nothing about the band above
 /// it, and which member you had opened was pure accident. Deleting is covered
 /// where it is written (`group_dao_test.dart`); what is asserted here is that
-/// the five acts are reachable from the label and write what they claim.
+/// the acts are reachable from the label and write what they claim.
 void main() {
   late AppDatabase db;
   late TripRepository repo;
@@ -63,17 +65,28 @@ void main() {
     db.itemGroups,
   )..where((g) => g.id.equals(groupId))).getSingle();
 
-  Future<void> pumpRun(WidgetTester tester, {String? label}) async {
+  Future<void> pumpRun(
+    WidgetTester tester, {
+    String? label,
+    int? firstColor,
+  }) async {
     final first = await addItem('Museum', sortOrder: 0);
     final second = await addItem('Lunch', sortOrder: 1);
     groupId = await db.groupDao.groupItems(first, second);
     if (label != null) await db.groupDao.setGroupLabel(groupId, label);
+    if (firstColor != null) {
+      await db.itineraryDao.setItemColor(first, firstColor);
+    }
     final run = await items();
+    final trip = (await db.tripDao.findTrip(tripId))!;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
           ...attachmentTestOverrides,
+          // The color sheet's "trip color" swatch reads the trip; a real drift
+          // stream would leave a timer pending (`docs/design/testing.md`).
+          tripProvider.overrideWith((ref, id) => Stream.value(trip)),
         ],
         child: MaterialApp(
           localizationsDelegates: const [
@@ -150,6 +163,7 @@ void main() {
     await openMenu(tester);
     for (final action in const [
       'Rename group',
+      'Color on the map…',
       'Move group to…',
       'Copy group to…',
       'Ungroup',
@@ -157,5 +171,28 @@ void main() {
     ]) {
       expect(find.text(action), findsOneWidget, reason: action);
     }
+  });
+
+  testWidgets('one pick colors every member of the run', (tester) async {
+    await pumpRun(tester, firstColor: 0xFF00AA00);
+    await openMenu(tester);
+    await tester.tap(find.text('Color on the map…'));
+    await tester.pumpAndSettle();
+    // One member has a color of its own and the other the trip's: the sheet
+    // says they differ rather than marking either as the run's.
+    expect(find.textContaining('different colors'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Trip color'));
+    await tester.pumpAndSettle();
+    expect((await items()).map((i) => i.colorValue), [null, null]);
+    // Now they agree, and the sheet says so.
+    expect(find.textContaining('different colors'), findsNothing);
+  });
+
+  test('sharedColor agrees only when every member does', () {
+    expect(sharedColor(const [null, null]), (value: null, mixed: false));
+    expect(sharedColor(const [7, 7]), (value: 7, mixed: false));
+    expect(sharedColor(const [7, null]), (value: null, mixed: true));
+    expect(sharedColor(const [7, 8]), (value: null, mixed: true));
   });
 }

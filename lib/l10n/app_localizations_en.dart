@@ -1807,6 +1807,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupRename => 'Rename group';
 
   @override
+  String get groupMapColor => 'Color on the map…';
+
+  @override
+  String get groupMapColorHint =>
+      'Colors the lines and pins of all entries in this group. Each one can still be given its own color.';
+
+  @override
+  String get groupMapColorMixed => 'Right now they have different colors.';
+
+  @override
   String get groupMoveTo => 'Move group to…';
 
   @override

@@ -3073,6 +3073,24 @@ abstract class AppLocalizations {
   /// **'Rename group'**
   String get groupRename;
 
+  /// Item of a group's menu opening the color all its entries are drawn in on the map.
+  ///
+  /// In en, this message translates to:
+  /// **'Color on the map…'**
+  String get groupMapColor;
+
+  /// Explains what the group's map color applies to.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors the lines and pins of all entries in this group. Each one can still be given its own color.'**
+  String get groupMapColorHint;
+
+  /// Added to the hint when the group's entries do not share one map color.
+  ///
+  /// In en, this message translates to:
+  /// **'Right now they have different colors.'**
+  String get groupMapColorMixed;
+
   /// No description provided for @groupMoveTo.
   ///
   /// In en, this message translates to:

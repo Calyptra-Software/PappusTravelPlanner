@@ -1079,6 +1079,18 @@
   "groupActions": "Group actions",
   "groupWithNext": "Group with next item",
   "groupRename": "Rename group",
+  "groupMapColor": "Color on the map…",
+  "@groupMapColor": {
+    "description": "Item of a group's menu opening the color all its entries are drawn in on the map."
+  },
+  "groupMapColorHint": "Colors the lines and pins of all entries in this group. Each one can still be given its own color.",
+  "@groupMapColorHint": {
+    "description": "Explains what the group's map color applies to."
+  },
+  "groupMapColorMixed": "Right now they have different colors.",
+  "@groupMapColorMixed": {
+    "description": "Added to the hint when the group's entries do not share one map color."
+  },
   "groupMoveTo": "Move group to…",
   "groupCopyTo": "Copy group to…",
   "groupRemoveItem": "Remove from group",

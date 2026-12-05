@@ -269,4 +269,28 @@ void main() {
     groups = await db.groupDao.watchGroupsForTrip(tripId).first;
     expect(groups[groupId]!.label, isNull);
   });
+
+  test(
+    'setGroupColor colors every member and leaves other entries alone',
+    () async {
+      final tripId = await makeTrip();
+      final a = await makeItem(tripId, sortOrder: 0);
+      final b = await makeItem(tripId, sortOrder: 1);
+      final loose = await makeItem(tripId, sortOrder: 2);
+      final groupId = await db.groupDao.groupItems(a, b);
+      await db.itineraryDao.setItemColor(a, 0xFF00AA00);
+      await db.itineraryDao.setItemColor(loose, 0xFF0000AA);
+
+      await db.groupDao.setGroupColor(groupId, 0xFFAA00AA);
+      expect((await readItem(a))!.colorValue, 0xFFAA00AA);
+      expect((await readItem(b))!.colorValue, 0xFFAA00AA);
+      expect((await readItem(loose))!.colorValue, 0xFF0000AA);
+
+      // Null puts each member back to the trip's accent.
+      await db.groupDao.setGroupColor(groupId, null);
+      expect((await readItem(a))!.colorValue, isNull);
+      expect((await readItem(b))!.colorValue, isNull);
+      expect((await readItem(loose))!.colorValue, 0xFF0000AA);
+    },
+  );
 }
