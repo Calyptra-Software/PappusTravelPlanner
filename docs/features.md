@@ -604,7 +604,8 @@ that export lossless.
 **Getting the lines out again:** the trip's ⋮ menu has *Export lines (GPX)…*, which writes every
 line the trip's entries carry into one `.gpx`, each as a track, so other apps can analyze them;
 whether a line was recorded, imported or computed is noted in it. A line you have hidden is
-exported too: hiding is about the map, and this is the record.
+exported too: hiding is about the map, and this is the record. Each line keeps the color the
+map draws it in, which OsmAnd and Organic Maps show.
 
 It is **not the file you imported**. Timestamps are dropped when a GPX comes in and cannot be
 invented on the way out, so what you get is the geometry (to about a metre) with its heights

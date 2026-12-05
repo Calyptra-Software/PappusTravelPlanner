@@ -287,8 +287,9 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   has to be colorable before there is a track to hang the color on (the straight segment is
   the ordinary case), and an entry that later gains a recording would otherwise lose the
   color it was given. Nothing outside the map reads it — the timeline, the totals and the
-  PDF are untouched — so it is the one property whose choice is offered *on* the map, in
-  `MapItemSheet`, which is otherwise a reading and not an editor: a color is chosen against
+  PDF are untouched, and the `.gpx` export only copies it out (`sharing.md`) — so it is the
+  one property whose choice is offered *on* the map, in `MapItemSheet`, which is otherwise
+  a reading and not an editor: a color is chosen against
   the picture it lands in, and picking it anywhere else means guessing which line was hard to
   follow. The same `ItemColorField` sits in the item form, and the sheet writes through
   `setItemColor` (a targeted update, since it holds a snapshot of the row from when the

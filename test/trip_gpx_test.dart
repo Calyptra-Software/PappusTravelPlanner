@@ -40,6 +40,7 @@ void main() {
     String? mode,
     int? alternativeLocalId,
     DateTime? date,
+    int? colorValue,
   }) => BundleItem(
     localId: id,
     date: date ?? DateTime(2026, 5, 1),
@@ -50,6 +51,7 @@ void main() {
     toLocation: 'Winterhude',
     tracks: tracks,
     alternativeLocalId: alternativeLocalId,
+    colorValue: colorValue,
   );
 
   TripBundle bundleWith({
@@ -129,7 +131,7 @@ void main() {
         'imported',
         'routed',
       ]);
-      // name, desc, src, type, trkseg: the order GPX 1.1 fixes.
+      // name, desc, src, type, extensions, trkseg: the order GPX 1.1 fixes.
       final order = [
         for (final child in tracks.first.childElements) child.name.local,
       ];
@@ -141,6 +143,7 @@ void main() {
         'link',
         'number',
         'type',
+        'extensions',
         'trkseg',
       ];
       final positions = [for (final name in order) fixed.indexOf(name)];
@@ -148,6 +151,36 @@ void main() {
       expect(positions, orderedEquals([...positions]..sort()));
     },
   );
+
+  test('every line carries the color the map draws it in', () {
+    // The entry's own color, or the trip's accent for an entry without one,
+    // as the element both OsmAnd and Organic Maps read.
+    final doc = parse(
+      buildTripGpx(
+        bundle: bundleWith(
+          items: [
+            leg(1, colorValue: 0xFF1565C0, tracks: [track(walked)]),
+            leg(2, tracks: [track(computed, source: TrackSource.routed)]),
+          ],
+        ),
+        exportedAt: exportedAt,
+      ),
+    );
+
+    final colors = [
+      for (final trk in doc.findAllElements('trk'))
+        trk.getElement('extensions')!.childElements.single,
+    ];
+    expect(colors.map((c) => c.innerText), ['#1565C0', '#00695C']);
+    for (final color in colors) {
+      // Organic Maps matches the literal prefixed name, OsmAnd the namespace.
+      expect(color.name.qualified, 'osmand:color');
+      expect(
+        color.name.namespaceUri,
+        'https://osmand.net/docs/technical/osmand-file-formats/osmand-gpx',
+      );
+    }
+  });
 
   test('the road not taken does not leave the app', () {
     // The rule the PDF and the calendar already follow.
