@@ -192,7 +192,9 @@ answered (*Ski runs*).
   two points stores none unless it has heights: its ends are its line), their heights
   where every leg kept some, titles and stations. Both were missed once: a lift of two
   points lost its heights on saving, and the run was read back without any, though each
-  leg showed its own. A leg is kept on
+  leg showed its own. **Where the stretch begins and ends stays a waypoint**, even where
+  the router chose it: a lift moved into an option of a decision begins and ends at
+  stations, and with both left out it could not be opened at all. A leg is kept on
   saving again while its run runs between the same two waypoints and it is the same ride
   or descent at the same place in it (`TourLegPart.index`, part and title). An older app
   reads `ski` as no profile it knows and declines to open the tour, as for any profile it
@@ -364,7 +366,9 @@ answered (*Ski runs*).
   entry's form untouched. **A run with more than one stretch asks which**
   (`routeStretches`, `editRunRoute`): a decision cuts its route in two, and a run can hold
   two routes. Opening the first, as the button once did, left the rest out of reach. Each
-  is named by where it runs from and to, with its entries below.
+  is named by where it runs from and to, with its entries below. **In an option of a
+  decision inside a run the option's label is the door**: its entries stand loose there,
+  so each leg offered the same route on its own.
 - **The reversed routine turns the plan round with the line** (`reversedRoutePlan`), so
   the way back can be opened too.
 - **An entry typed in by hand is given its route as a route edited again**

@@ -446,13 +446,14 @@ keeps it, with its notes, actual times, photos and costs; a route that grows int
 legs puts them in a group with it.
 
 *Edit route* on the route's label, beside *Show journey* (or on the leg itself, for a
-route of one leg), opens the whole route in the planner again, as it was saved. Saving
-there keeps every entry that is still part of the route, with its notes, actual times,
-photos, costs and recordings: a place for as long as its point is there, however moved or
-renamed, and a leg for as long as it runs between the same two points. Without a start
-time the entries keep their times. An entry the route no longer has is removed, and its
-costs and files move to the route's group. When a choice inside the group splits the route,
-or the group holds two routes, *Edit route* asks which part to open.
+route of one leg, or on an option's label inside a group), opens the whole route in the
+planner again, as it was saved. Saving there keeps every entry that is still part of the
+route, with its notes, actual times, photos, costs and recordings: a place for as long as
+its point is there, however moved or renamed, and a leg for as long as it runs between the
+same two points. Without a start time the entries keep their times. An entry the route no
+longer has is removed, and its costs and files move to the route's group. When a choice
+inside the group splits the route, or the group holds two routes, *Edit route* asks which
+part to open.
 
 The routes come from the [BRouter](https://brouter.de) server at brouter.de, which
 receives the points you set. **Settings → Route planner** takes the address of another

@@ -10,12 +10,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travelplanner/core/providers.dart';
 import 'package:travelplanner/core/settings/locale_provider.dart';
 import 'package:travelplanner/data/database/app_database.dart';
+import 'package:travelplanner/data/database/route_plan.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/data/repositories/trip_repository.dart';
 import 'package:travelplanner/features/costs/application/cost_providers.dart';
 import 'package:travelplanner/features/itinerary/application/transport_mode_providers.dart';
 import 'package:travelplanner/features/itinerary/widgets/alternative_card.dart';
 import 'package:travelplanner/features/itinerary/widgets/itinerary_timeline.dart';
+import 'package:travelplanner/features/itinerary/widgets/timeline_tile.dart';
 import 'package:travelplanner/l10n/app_localizations.dart';
 
 import 'currency_fixture.dart';
@@ -33,6 +35,7 @@ void main() {
     required int sortOrder,
     int? groupId,
     int? alternativeId,
+    String? routePlan,
   }) => ItineraryItem(
     id: id,
     tripId: 1,
@@ -44,6 +47,7 @@ void main() {
     title: title,
     groupId: groupId,
     alternativeId: alternativeId,
+    routePlan: routePlan,
   );
 
   // A ski day: Lift, the choice of descent (Red, or nothing yet), Lift 2.
@@ -63,8 +67,9 @@ void main() {
   };
 
   Future<List<({int? option, String? before, String? after})>> pump(
-    WidgetTester tester,
-  ) async {
+    WidgetTester tester, {
+    List<ItineraryItem>? withItems,
+  }) async {
     tester.view
       ..devicePixelRatio = 1.0
       ..physicalSize = const Size(800, 2400);
@@ -96,7 +101,7 @@ void main() {
           home: Scaffold(
             body: SingleChildScrollView(
               child: ItineraryTimeline(
-                items: items,
+                items: withItems ?? items,
                 accent: Colors.teal,
                 tripStart: day,
                 tripEnd: day,
@@ -175,5 +180,53 @@ void main() {
         );
     await tester.tap(find.byWidget(dayOffer.single.widget));
     expect(asked.single, (option: null, before: null, after: null));
+  });
+
+  testWidgets('a route through an option is edited from the option\'s label', (
+    tester,
+  ) async {
+    // Two descents planned as one route, standing loose in the option as
+    // every entry of an option inside a run does.
+    String leg(double from, double to) => encodeRoutePlan(
+      RoutePlan(
+        tour: 'r',
+        waypoints: [
+          RoutePlanPoint(lat: from, lon: 11),
+          RoutePlanPoint(lat: to, lon: 11),
+        ],
+      ),
+    );
+    await pump(
+      tester,
+      withItems: [
+        items[0],
+        items[1],
+        entry(
+          3,
+          'Red',
+          sortOrder: 0,
+          alternativeId: 10,
+          routePlan: leg(47, 46.9),
+        ),
+        entry(
+          4,
+          'Red 2',
+          sortOrder: 1,
+          alternativeId: 10,
+          routePlan: leg(46.9, 46.8),
+        ),
+      ],
+    );
+
+    final edit = find.descendant(
+      of: find.byType(AlternativeCard),
+      matching: find.byTooltip('Edit route'),
+    );
+    expect(edit, findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(TimelineTile), matching: edit),
+      findsNothing,
+      reason: 'the option\'s entries offer none of their own',
+    );
   });
 }

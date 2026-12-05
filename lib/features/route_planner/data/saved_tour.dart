@@ -313,6 +313,14 @@ SavedTour? savedTourOf(
   final spans = <({int first, int last})>[];
   // Where each leg's ends stand in [waypoints], where they are waypoints.
   final ends = <({int? from, int? to})>[];
+  // Where the stretch begins and ends is a waypoint even where the router
+  // chose it: a part of a ski run a decision cut off (a lift moved into an
+  // option, say) begins and ends at stations, and would have no tour without
+  // them.
+  final start = legs.first.plan.waypoints.first;
+  final finish = legs.last.plan.waypoints.last;
+  bool isWaypoint(RoutePlanPoint point) =>
+      !point.byRouter || identical(point, start) || identical(point, finish);
   for (final (item: _, :plan) in legs) {
     final mode = _modeOf(plan);
     if (mode == null) return null;
@@ -323,14 +331,14 @@ SavedTour? savedTourOf(
     // The leg's first waypoint is the one the leg before it ended on.
     final points = waypoints.isEmpty ? plan.waypoints : plan.waypoints.skip(1);
     for (final point in points) {
-      if (point.byRouter) continue;
+      if (!isWaypoint(point)) continue;
       waypoints.add(_waypoint(point));
       if (waypoints.length > 1) modes.add(mode);
     }
     spans.add((first: first, last: waypoints.length - 1));
     ends.add((
-      from: plan.waypoints.first.byRouter ? null : first,
-      to: plan.waypoints.last.byRouter ? null : waypoints.length - 1,
+      from: isWaypoint(plan.waypoints.first) ? first : null,
+      to: isWaypoint(plan.waypoints.last) ? waypoints.length - 1 : null,
     ));
   }
   if (waypoints.length < 2) return null;
