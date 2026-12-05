@@ -355,7 +355,10 @@ answered (*Ski runs*).
   offered on the unit it applies to and not inside one member's form, where it first was:
   saving there replaced the very entry the form was editing. `isPlannedLeg` decides, and a
   place of a tour opens nothing of its own. The plan rides through an ordinary edit of the
-  entry's form untouched.
+  entry's form untouched. **A run with more than one stretch asks which**
+  (`routeStretches`, `editRunRoute`): a decision cuts its route in two, and a run can hold
+  two routes. Opening the first, as the button once did, left the rest out of reach. Each
+  is named by where it runs from and to, with its entries below.
 - **The reversed routine turns the plan round with the line** (`reversedRoutePlan`), so
   the way back can be opened too.
 - **An entry typed in by hand is given its route as a route edited again**

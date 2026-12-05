@@ -5173,6 +5173,12 @@ abstract class AppLocalizations {
   /// **'This route can\'t be opened in the planner. It may have been planned with a newer version of the app.'**
   String get routeEditUnavailable;
 
+  /// No description provided for @routeEditWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'This group holds more than one route. Pick the one to edit.'**
+  String get routeEditWhich;
+
   /// No description provided for @trackSourceDrawn.
   ///
   /// In en, this message translates to:

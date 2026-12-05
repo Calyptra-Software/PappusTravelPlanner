@@ -1142,6 +1142,29 @@ void main() {
       ]);
     });
 
+    test('cuts the run\'s route in two stretches to choose from', () async {
+      final (:ids, setId: _) = await decideSummit();
+      final all = await items();
+      final group = all.first.groupId;
+      final run = [
+        for (final i in all)
+          if (i.groupId == group) i,
+      ];
+      final sets = (await repo.alternativeSetsFor(tripId)).values.toList();
+
+      expect(
+        routeStretches(
+          run,
+          sets: sets,
+        ).map((stretch) => stretch.map((i) => i.id).toList()),
+        [
+          ids.take(2).toList(),
+          [ids[3]],
+        ],
+      );
+      expect(routeStretches(run), hasLength(1));
+    });
+
     test('a new tour into an option opens on the gap it fills', () async {
       final (:ids, setId: _) = await decideSummit();
       final all = await items();

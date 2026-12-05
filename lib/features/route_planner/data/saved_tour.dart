@@ -264,6 +264,28 @@ List<ItineraryItem> tourItemsAround(
   );
 }
 
+/// The saved routes among [items], the entries of one run, each as the
+/// stretch the planner opens it as ([tourItemsAround]), in the run's order.
+/// [sets] are the run's decisions, each ending a stretch.
+///
+/// More than one when the run holds two routes, or one a decision cuts in
+/// two: what *Edit route* on the run's label asks to choose from.
+List<List<ItineraryItem>> routeStretches(
+  List<ItineraryItem> items, {
+  List<AlternativeSet> sets = const [],
+}) {
+  final stretches = <List<ItineraryItem>>[];
+  final taken = <int>{};
+  for (final item in items) {
+    if (taken.contains(item.id)) continue;
+    if (!(decodeRoutePlan(item.routePlan)?.isLeg ?? false)) continue;
+    final stretch = tourItemsAround(items, item, sets: sets);
+    taken.addAll(stretch.map((i) => i.id));
+    stretches.add(stretch);
+  }
+  return stretches;
+}
+
 /// Reads [members], the entries of one tour in plan order, back into the tour
 /// they were saved from. [tracksOf] gives an entry's stored lines.
 ///

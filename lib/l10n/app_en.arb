@@ -1733,6 +1733,7 @@
   "routeEdit": "Edit route",
   "elevationProfile": "Elevation profile",
   "routeEditUnavailable": "This route can't be opened in the planner. It may have been planned with a newer version of the app.",
+  "routeEditWhich": "This group holds more than one route. Pick the one to edit.",
   "trackSourceDrawn": "Drawn by hand",
   "attributionBrouter": "Routes by BRouter",
   "attributionOverpass": "Pistes and lifts via the Overpass API",

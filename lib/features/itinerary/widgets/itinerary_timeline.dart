@@ -18,6 +18,7 @@ import 'alternative_card.dart';
 import 'now_line.dart';
 import 'put_down_chip.dart';
 import 'timeline_tile.dart';
+import '../../route_planner/data/saved_tour.dart' show routeStretches;
 import '../../route_planner/presentation/saved_route.dart';
 import '../../../core/providers.dart';
 
@@ -780,9 +781,18 @@ class _DaySection extends ConsumerWidget {
                           groupId: groupId,
                         )
                       : null,
-                  onEditRoute: switch (items.where(isPlannedLeg).firstOrNull) {
-                    final leg? => () => editSavedRoute(context, ref, leg),
-                    null => null,
+                  // A decision in the run, or a second route, makes more
+                  // than one stretch, and the button asks which.
+                  onEditRoute: switch (routeStretches(
+                    items,
+                    sets: [for (final d in block.decisions) d.set],
+                  )) {
+                    [] => null,
+                    final stretches => () => editRunRoute(
+                      context,
+                      ref,
+                      stretches,
+                    ),
                   },
                   dragHandle: dragHandle,
                   isNow: index == happeningIndex,

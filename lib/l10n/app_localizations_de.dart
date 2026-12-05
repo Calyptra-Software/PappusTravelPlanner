@@ -3123,6 +3123,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Diese Route lässt sich nicht im Planer öffnen. Vielleicht wurde sie mit einer neueren Version der App geplant.';
 
   @override
+  String get routeEditWhich =>
+      'Diese Gruppe enthält mehrere Routen. Wähle die, die du bearbeiten willst.';
+
+  @override
   String get trackSourceDrawn => 'Von Hand gezeichnet';
 
   @override

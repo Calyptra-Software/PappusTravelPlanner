@@ -3,6 +3,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers.dart';
+import '../../../core/widgets/app_sheet.dart';
+import '../../attachments/trip_gallery.dart' show itemLabel;
 import '../../../l10n/app_localizations.dart';
 
 import '../../../data/database/app_database.dart';
@@ -48,6 +50,102 @@ Future<void> editSavedRoute(
     color: saved.color,
     editing: saved.tour,
   );
+}
+
+/// *Edit route* on a run's label: opens the one route of the run's
+/// [stretches] (`routeStretches`), or asks which when there are several, a
+/// run holding two routes or one a decision cuts in two.
+Future<void> editRunRoute(
+  BuildContext context,
+  WidgetRef ref,
+  List<List<ItineraryItem>> stretches,
+) async {
+  if (stretches.length == 1) {
+    return editSavedRoute(context, ref, _firstLeg(stretches.single));
+  }
+  final picked = await showAppSheet<List<ItineraryItem>>(
+    context,
+    builder: (_) => _RouteStretchPicker(stretches: stretches),
+  );
+  if (picked == null || !context.mounted) return;
+  await editSavedRoute(context, ref, _firstLeg(picked));
+}
+
+ItineraryItem _firstLeg(List<ItineraryItem> stretch) =>
+    stretch.firstWhere(isPlannedLeg, orElse: () => stretch.first);
+
+/// Where [stretch] runs from and to, as its entries name their ends, or null
+/// when they name neither.
+String? stretchEndsLabel(List<ItineraryItem> stretch) {
+  String? named(String? text) =>
+      (text?.trim().isEmpty ?? true) ? null : text!.trim();
+  final first = stretch.first;
+  final last = stretch.last;
+  final from = named(
+    first.kind == ItemKind.place ? first.location : first.fromLocation,
+  );
+  final to = named(
+    last.kind == ItemKind.place ? last.location : last.toLocation,
+  );
+  if (from == null && to == null) return null;
+  return '${from ?? '?'} → ${to ?? '?'}';
+}
+
+class _RouteStretchPicker extends StatelessWidget {
+  const _RouteStretchPicker({required this.stretches});
+
+  final List<List<ItineraryItem>> stretches;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.routeEdit, style: theme.textTheme.titleLarge),
+          const SizedBox(height: 4),
+          Text(
+            l10n.routeEditWhich,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final stretch in stretches)
+                  ListTile(
+                    key: ValueKey('route-stretch-${stretch.first.id}'),
+                    leading: const Icon(Icons.polyline_outlined),
+                    title: Text(
+                      stretchEndsLabel(stretch) ??
+                          itemLabel(stretch.first) ??
+                          l10n.untitledEntry,
+                    ),
+                    // Which entries it is, as the band lists them.
+                    subtitle: Text(
+                      [
+                        for (final item in stretch)
+                          itemLabel(item) ?? l10n.untitledEntry,
+                      ].join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onTap: () => Navigator.of(context).pop(stretch),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Reads the tour [item] belongs to out of the trip as it stands now, with the

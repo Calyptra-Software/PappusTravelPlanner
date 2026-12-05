@@ -1053,6 +1053,7 @@
   "routeEdit": "Route bearbeiten",
   "elevationProfile": "Höhenprofil",
   "routeEditUnavailable": "Diese Route lässt sich nicht im Planer öffnen. Vielleicht wurde sie mit einer neueren Version der App geplant.",
+  "routeEditWhich": "Diese Gruppe enthält mehrere Routen. Wähle die, die du bearbeiten willst.",
   "trackSourceDrawn": "Von Hand gezeichnet",
   "attributionBrouter": "Routen von BRouter",
   "attributionOverpass": "Pisten und Lifte über die Overpass API",
