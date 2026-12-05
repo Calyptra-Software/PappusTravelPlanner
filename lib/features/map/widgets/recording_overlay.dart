@@ -102,8 +102,7 @@ class _Head extends StatelessWidget {
 /// continue one this trip holds — the press that started it, made again — and,
 /// while another trip holds one, say where it is. There is one recording at a
 /// time, and a second would only be filed into the wrong trip by whoever forgot
-/// the first. Shared by the round button over a map and the labelled one an
-/// empty map offers instead, so the two cannot come to mean different things.
+/// the first.
 ({IconData icon, String label, bool on, bool busy, VoidCallback onPressed})
 recordAction(BuildContext context, WidgetRef ref, int tripId) {
   final l10n = AppLocalizations.of(context);
@@ -159,24 +158,6 @@ class MapRecordButton extends ConsumerWidget {
       tooltip: action.label,
       onPressed: action.onPressed,
       busy: action.busy,
-    );
-  }
-}
-
-/// The same press, with its words on it, for a map that has nothing to draw
-/// yet — where a recording is the one way to get something onto it.
-class RecordTrackButton extends ConsumerWidget {
-  const RecordTrackButton({super.key, required this.tripId});
-
-  final int tripId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final action = recordAction(context, ref, tripId);
-    return FilledButton.tonalIcon(
-      icon: Icon(action.icon),
-      label: Text(action.label),
-      onPressed: action.onPressed,
     );
   }
 }

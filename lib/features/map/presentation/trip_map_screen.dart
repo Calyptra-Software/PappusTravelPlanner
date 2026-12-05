@@ -33,6 +33,13 @@ import '../widgets/recording_overlay.dart';
 import '../location/track_recorder.dart';
 import 'map_item_sheet.dart';
 
+/// Where a trip's map opens when it has nothing to place: the whole world, as
+/// the countries map and the overview's map open on it.
+const _worldCenter = LatLng(20, 0);
+
+/// The zoom a single place is shown at: street level.
+const _singlePointZoom = 13.0;
+
 /// A trip on a map: its places as pins, its transport legs as lines between
 /// their ends, and — on today — the entry that is under way, marked as the
 /// timeline marks it.
@@ -60,13 +67,6 @@ class TripMapScreen extends ConsumerWidget {
     final now = isRoutine ? null : ref.watch(nowProvider).value;
 
     reportRecordingProblems(context, ref);
-    // A recording draws on a map with nothing else on it, so a trip without a
-    // single position still gets a map once something has been recorded.
-    final recordingDrawn = ref.watch(
-      trackRecorderProvider.select(
-        (s) => recordingIsFor(s, tripId) && s.lines.any((l) => l.isNotEmpty),
-      ),
-    );
     final recordingHere = ref.watch(
       trackRecorderProvider.select((s) => recordingIsFor(s, tripId)),
     );
@@ -102,9 +102,9 @@ class TripMapScreen extends ConsumerWidget {
             // here is drawn from.
             photos: photos,
           );
-          if (features.isEmpty && !recordingDrawn) {
-            return _EmptyMap(l10n: l10n, tripId: tripId);
-          }
+          // A trip with nothing to place still gets its map, empty: the map
+          // stays the same screen whatever the trip holds, and its record
+          // button is one way to put something on it.
           return _MapView(
             tripId: tripId,
             features: features,
@@ -220,11 +220,37 @@ class _MapViewState extends ConsumerState<_MapView> {
     _framedComplete = true;
     if (_handsOn) return;
     final points = widget.features.allPoints;
-    if (points.length < 2) return;
+    if (points.isEmpty) return;
     // Deferred, because the camera cannot be moved during a build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _handsOn) return;
+      // A map that opened empty has a single place to go to, too.
+      if (points.length == 1) {
+        _controller.move(points.single, _singlePointZoom);
+        return;
+      }
       _controller.fitCamera(_fitTo(points));
+    });
+  }
+
+  /// Takes an empty map to where a recording on it has begun.
+  ///
+  /// A map with nothing of its own to frame opens on the whole world, where
+  /// the first metres of a recording are a dot nobody can find. Pressing record
+  /// is an act with an expectation attached, so the camera follows the first
+  /// point once; after that it is left alone, as everywhere else here.
+  void _followRecordingStart(bool? before, bool now) {
+    if (before != false || !now || widget.features.allPoints.isNotEmpty) {
+      return;
+    }
+    final points = recordingPoints(ref.read(trackRecorderProvider));
+    if (points.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _controller.move(
+        points.last,
+        math.max(_controller.camera.zoom, kLocationZoom),
+      );
     });
   }
 
@@ -420,6 +446,14 @@ class _MapViewState extends ConsumerState<_MapView> {
     // After that the mark moves and the camera does not — see
     // `listenForFirstFix`.
     listenForFirstFix(ref, (fix) => centerOnFix(_controller, fix));
+    ref.listen(
+      trackRecorderProvider.select(
+        (s) =>
+            recordingIsFor(s, widget.tripId) &&
+            s.lines.any((l) => l.isNotEmpty),
+      ),
+      _followRecordingStart,
+    );
 
     /// What one entry is drawn in: its own color when it has been given one,
     /// and the trip's accent otherwise — which is what an entry that carries
@@ -466,9 +500,10 @@ class _MapViewState extends ConsumerState<_MapView> {
               // now, and the rest once it has (`didUpdateWidget`). A single point
               // has no extent to fit, so it is centred at a street-level zoom
               // instead.
+              // Nothing at all to frame opens on the whole world.
               initialCameraFit: points.length > 1 ? _fitTo(points) : null,
-              initialCenter: points.isEmpty ? const LatLng(0, 0) : points.first,
-              initialZoom: 13,
+              initialCenter: points.isEmpty ? _worldCenter : points.first,
+              initialZoom: points.isEmpty ? kMinMapZoom : _singlePointZoom,
               maxZoom: maxZoomOf(basemap),
               interactionOptions: const InteractionOptions(
                 // No rotation: every label the app draws is horizontal, and a map
@@ -645,55 +680,6 @@ class _ModeBadge extends StatelessWidget {
         border: Border.all(color: color, width: 2),
       ),
       child: Icon(icon, size: 16, color: color),
-    );
-  }
-}
-
-/// Shown when the trip has nothing to place.
-///
-/// A world map centred on nothing would look like a failure; saying what is
-/// missing is both truer and actionable — the positions come from picking a
-/// place on the map or from importing a connection, and neither has happened
-/// here yet.
-class _EmptyMap extends StatelessWidget {
-  const _EmptyMap({required this.l10n, required this.tripId});
-
-  final AppLocalizations l10n;
-  final int tripId;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.map_outlined,
-              size: 48,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.mapNothingToShow,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.mapNothingToShowHint,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 24),
-            RecordTrackButton(tripId: tripId),
-          ],
-        ),
-      ),
     );
   }
 }

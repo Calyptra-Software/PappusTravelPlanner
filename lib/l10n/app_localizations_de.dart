@@ -1025,13 +1025,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mapOpen => 'Auf Karte zeigen';
 
   @override
-  String get mapNothingToShow => 'Noch nichts zu verorten';
-
-  @override
-  String get mapNothingToShowHint =>
-      'Orte und Abschnitte erscheinen hier, sobald sie Koordinaten haben — importierte Verbindungen bringen ihre mit.';
-
-  @override
   String mapTripsHere(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

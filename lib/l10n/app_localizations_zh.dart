@@ -1009,12 +1009,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mapOpen => '在地图上显示';
 
   @override
-  String get mapNothingToShow => '还没有可显示的内容';
-
-  @override
-  String get mapNothingToShowHint => '地点和路段获得坐标后会显示在这里——导入的路线自带坐标。';
-
-  @override
   String mapTripsHere(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

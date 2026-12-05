@@ -1813,18 +1813,6 @@ abstract class AppLocalizations {
   /// **'Show on map'**
   String get mapOpen;
 
-  /// Shown when no entry of the trip carries coordinates.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to place yet'**
-  String get mapNothingToShow;
-
-  /// Explains how an entry comes to have coordinates.
-  ///
-  /// In en, this message translates to:
-  /// **'Places and legs appear here once they have coordinates — imported connections bring their own.'**
-  String get mapNothingToShowHint;
-
   /// Title of the sheet listing the trips a tapped line belongs to, when more than one runs under the finger.
   ///
   /// In en, this message translates to:

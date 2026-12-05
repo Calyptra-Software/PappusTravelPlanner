@@ -217,12 +217,70 @@ void main() {
     await tester.pump(kTileUpdateThrottle);
   });
 
+  testWidgets('a single place selected after none is centered on', (
+    tester,
+  ) async {
+    // The map outlives an empty selection now, so the camera has to follow
+    // when a filter brings back a trip with a single place on it.
+    late StateSetter setTrips;
+    var trips = <Trip>[];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appVersionProvider.overrideWithValue('0.0.0-test'),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          positionedItemsProvider.overrideWith(
+            (ref) => Stream.value([place(10, 1, 50.1)]),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                setTrips = setState;
+                return AllTripsMap(
+                  trips: trips,
+                  book: seededBook,
+                  onOpenTrip: (t) => opened = t,
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final controller = tester
+        .widget<FlutterMap>(find.byType(FlutterMap))
+        .mapController!;
+    expect(controller.camera.zoom, kMinMapZoom);
+
+    setTrips(() => trips = [trip(1, tealTrip)]);
+    await tester.pumpAndSettle();
+
+    expect(controller.camera.center.latitude, closeTo(50.1, 1e-6));
+    expect(controller.camera.center.longitude, closeTo(8.6821, 1e-6));
+    expect(controller.camera.zoom, greaterThan(kMinMapZoom));
+
+    await tester.pump(kTileUpdateThrottle);
+    await tester.pump(kTileUpdateThrottle);
+  });
+
   testWidgets('a leg placed at one end alone gives the map nothing to draw', (
     tester,
   ) async {
     // The query hands such a leg over, because the countries count the end it
-    // has; on a map one end is not a line. A trip holding nothing else must
-    // read as having nothing to place rather than as a map with nothing on it.
+    // has; on a map one end is not a line. A trip holding nothing else leaves
+    // the map empty.
     final oneEnded = leg(
       10,
       1,
@@ -230,8 +288,8 @@ void main() {
     ).copyWith(toLat: const Value(null), toLon: const Value(null));
     await pumpMap(tester, trips: [trip(1, tealTrip)], items: [oneEnded]);
 
-    expect(find.text('Nothing to place yet'), findsOneWidget);
-    expect(find.byType(FlutterMap), findsNothing);
+    expect(find.byType(FlutterMap), findsOneWidget);
+    expect(tester.widget<PolylineLayer>(polylineLayer).polylines, isEmpty);
 
     await tester.pump(kTileUpdateThrottle);
     await tester.pump(kTileUpdateThrottle);
@@ -257,13 +315,14 @@ void main() {
     await tester.pump(kTileUpdateThrottle);
   });
 
-  testWidgets('trips without a position say so instead of drawing a map', (
-    tester,
-  ) async {
+  testWidgets('trips without a position draw an empty map', (tester) async {
+    // Only the overview's list explains an empty selection; the map stays a
+    // map, so switching filters does not swap the view out from under the user.
     await pumpMap(tester, trips: [trip(1, tealTrip)], items: const []);
 
-    expect(find.text('Nothing to place yet'), findsOneWidget);
-    expect(find.byType(FlutterMap), findsNothing);
+    expect(find.text('Nothing to place yet'), findsNothing);
+    expect(find.byType(FlutterMap), findsOneWidget);
+    expect(tester.widget<PolylineLayer>(polylineLayer).polylines, isEmpty);
 
     // Tile loading is throttled, so a timer outlives the last pump. It runs on
     // once after firing (the trailing call), hence twice — otherwise the tree is

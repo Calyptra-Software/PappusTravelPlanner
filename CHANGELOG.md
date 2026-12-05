@@ -5,6 +5,9 @@ exact commits.
 
 ## Unreleased
 
+- **Empty calendar and maps instead of a message.** When a filter leaves no trips, or
+  nothing has a place on the map yet, the overview's calendar and map and a trip's map now
+  stay visible and empty. The overview explains an empty selection in the list view only.
 - **One map color for a whole group.** *Color on the map…* in a group's menu colors all its
   entries at once, for example every lift of a ski day.
 - **Expenses and files while adding an entry.** The form for a new entry now offers
