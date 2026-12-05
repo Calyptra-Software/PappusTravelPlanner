@@ -124,6 +124,7 @@ class SkiRoute {
 /// - A **piste** goes from each of its nodes to the next, in the direction it
 ///   is drawn, which for a downhill piste is downhill and for a connection the
 ///   way it is skied; `oneway=no` makes it both ways, `oneway=-1` turns it.
+///   `piste:oneway` comes before `oneway`.
 /// - A **lift** goes from each station to every station above it. A gondola
 ///   or cable car goes down as well, since one can ride it down, unless it is
 ///   tagged `oneway=yes`; a chairlift only with `oneway=no`; a drag lift never.

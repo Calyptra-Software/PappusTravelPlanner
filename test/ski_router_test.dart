@@ -405,6 +405,30 @@ void main() {
       );
     });
 
+    test('piste:oneway comes before oneway on a piste', () {
+      SkiGraph drawnUp(Map<String, String> tags) => _graph([
+        _way(1, [(1, 0, 0), (2, 10, 0)], {'piste:type': 'downhill', ...tags}),
+      ]);
+
+      // A track one way for cars, skied both ways in winter.
+      final both = drawnUp({'oneway': 'yes', 'piste:oneway': 'no'});
+      expect(_kinds(both.route([_at(10, 0), _at(0, 0)])), [
+        SegmentKind.descent,
+      ]);
+      expect(_kinds(both.route([_at(0, 0), _at(10, 0)])), [
+        SegmentKind.descent,
+      ]);
+
+      // A road open both ways, skied one way only.
+      expect(
+        () => drawnUp({
+          'oneway': 'no',
+          'piste:oneway': 'yes',
+        }).route([_at(10, 0), _at(0, 0)]),
+        _refusedAs(RouteEngineFailure.noRoute),
+      );
+    });
+
     test('a short walk from the piste to the lift is part of the descent', () {
       final graph = _graph([
         _way(1, [(1, 0, 0), (2, 10, 0)], {'aerialway': 'drag_lift'}),
