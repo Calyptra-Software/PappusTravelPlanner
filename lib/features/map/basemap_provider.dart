@@ -21,12 +21,51 @@ class BasemapController extends Notifier<Basemap> {
   Basemap build() => basemapById(
     ref.read(sharedPreferencesProvider).getString(_key),
     web: kIsWeb,
+    custom: ref.watch(customTileServerProvider),
   );
 
   Future<void> set(Basemap basemap) async {
     if (basemap == state) return;
     state = basemap;
     await ref.read(sharedPreferencesProvider).setString(_key, basemap.id);
+  }
+}
+
+/// The style drawn from the user's own tile server, or null while none is set;
+/// remembered like the style, by its address.
+///
+/// The one setting that frees the map from every server the app names: a tile
+/// server is self-hostable, and with one set here no map needs any of them.
+final customTileServerProvider =
+    NotifierProvider<CustomTileServerController, RasterBasemap?>(
+      CustomTileServerController.new,
+    );
+
+class CustomTileServerController extends Notifier<RasterBasemap?> {
+  static const _key = 'map_tile_server';
+
+  @override
+  RasterBasemap? build() {
+    final stored = parseTileTemplate(
+      ref.read(sharedPreferencesProvider).getString(_key) ?? '',
+    );
+    return stored == null ? null : customBasemap(stored);
+  }
+
+  /// Draws the style from [urlTemplate], as [parseTileTemplate] accepted it,
+  /// from now on; null removes it, and the map goes back to the default style
+  /// if it was on it. Picking it is [BasemapController.set]'s, which depends
+  /// on this.
+  Future<void> set(String? urlTemplate) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (urlTemplate == null) {
+      state = null;
+      await prefs.remove(_key);
+      return;
+    }
+    if (urlTemplate == state?.urlTemplate) return;
+    state = customBasemap(urlTemplate);
+    await prefs.setString(_key, urlTemplate);
   }
 }
 

@@ -361,6 +361,22 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   map gray. So `Basemap.servesBrowsers` is false for it, `basemapsFor(web: kIsWeb)` leaves it
   out of the picker, and `basemapById` treats it as unknown there. The fix is on the
   server's side, not ours: a proxy of our own would be a host the app contacts.
+- **The user's own tile server is one more style, not a replacement of one.** A URL
+  template set in Settings → Map (`customTileServerProvider`, `parseTileTemplate`) becomes a
+  `RasterBasemap` with the id `custom`, offered last in the picker and picked by the settings
+  row as it is saved; removing it falls back to the default like any style the build cannot
+  draw. It is what frees the map from every server the app names, which F-Droid's
+  TetheredNet anti-feature asks for: "a simple configuration option that allows pointing the
+  app to" another instance of a self-hostable service. Overriding the OpenStreetMap entry's
+  URL instead was rejected because the entry would then carry OpenStreetMap's name and
+  credit over tiles drawn by somebody else. The app knows nothing of the server but its
+  address, so the style is named after the host and credits OpenStreetMap and the host:
+  nearly every tile server draws OpenStreetMap's data, and an extra field for the credit
+  would make the option less simple. Everything the layer does for the listed servers, the
+  `User-Agent`, caching, stopping on a 429, applies to it alike; it is offered on the web
+  too, whether its server sends `Access-Control-Allow-Origin` being for whoever set it to
+  know. `BasemapController` watches the provider, so the provider cannot pick its own style
+  (a dependency cycle); the settings row does.
 - **A 429 means stop.** OpenRailwayMap's terms ask a client to stop on one rather than risk a
   longer block, and flutter_map, though it does not retry a 429, goes on asking for every new
   tile. `tile_client.dart` therefore leaves a host alone for the `Retry-After` it gave, or for

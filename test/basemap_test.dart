@@ -13,6 +13,7 @@ import 'package:travelplanner/features/map/basemap.dart';
 import 'package:travelplanner/features/map/basemap_provider.dart';
 import 'package:travelplanner/features/map/widgets/map_overlays.dart';
 import 'package:travelplanner/features/map/widgets/map_style_button.dart';
+import 'package:travelplanner/features/map/widgets/tile_server_settings.dart';
 import 'package:travelplanner/l10n/app_localizations.dart';
 
 void main() {
@@ -86,6 +87,64 @@ void main() {
       expect(basemapsFor(web: true), contains(same(kDefaultBasemap)));
       expect(basemapById('oepnvkarte'), same(publicTransportBasemap));
       expect(basemapById('oepnvkarte', web: true), same(kDefaultBasemap));
+    });
+  });
+
+  group("the user's own tile server", () {
+    const template = 'https://tiles.example.org/osm/{z}/{x}/{y}.png';
+
+    test('an address naming the tile is taken as typed, trimmed', () {
+      expect(parseTileTemplate('  $template '), template);
+      expect(
+        parseTileTemplate('http://localhost:8080/{z}/{x}/{y}.png'),
+        'http://localhost:8080/{z}/{x}/{y}.png',
+      );
+      // A key the server asks for, and flutter_map's subdomains.
+      expect(
+        parseTileTemplate('https://{s}.example.org/{z}/{x}/{y}.png?key=abc'),
+        'https://{s}.example.org/{z}/{x}/{y}.png?key=abc',
+      );
+      expect(
+        parseTileTemplate('https://example.org/{z}/{y}/{x}{r}.png'),
+        isNotNull,
+      );
+    });
+
+    test('anything else is not a tile address', () {
+      for (final text in [
+        '',
+        'tiles.example.org/{z}/{x}/{y}.png',
+        'https://tiles.example.org/{z}/{x}.png',
+        'https://tiles.example.org',
+        'ftp://tiles.example.org/{z}/{x}/{y}.png',
+        'https:///{z}/{x}/{y}.png',
+        'https://tiles.example.org/{z}/{x}/{y}.png#top',
+      ]) {
+        expect(parseTileTemplate(text), isNull, reason: text);
+      }
+    });
+
+    test('is named after its host and credits OpenStreetMap and it', () {
+      final basemap = customBasemap(
+        'https://{s}.tiles.example.org/{z}/{x}/{y}.png',
+      );
+      expect(basemap.id, kCustomBasemapId);
+      expect(basemap.name, 'tiles.example.org');
+      expect(basemap.purpose, BasemapPurpose.ownServer);
+      expect(basemap.attributions, [
+        osmAttribution,
+        (label: 'tiles.example.org', url: 'https://tiles.example.org/'),
+      ]);
+      expect(basemap.offlineDownload, OfflineDownload.forbidden);
+      expect(maxZoomOf(basemap), kBasemapMaxZoom);
+    });
+
+    test('is offered last, also on the web, and only while set', () {
+      final custom = customBasemap(template);
+      expect(basemapsFor(web: false, custom: custom), [...kBasemaps, custom]);
+      expect(basemapsFor(web: true, custom: custom).last, same(custom));
+      expect(basemapById('custom', custom: custom), same(custom));
+      expect(basemapById('custom'), same(kDefaultBasemap));
     });
   });
 
@@ -196,6 +255,67 @@ void main() {
       expect(prefs.getString('map_basemap'), 'hot');
     });
 
+    test('no tile server of its own until one is set', () async {
+      final (container, _) = await open({});
+      expect(container.read(customTileServerProvider), isNull);
+    });
+
+    test('a tile server is read back, and its style with it', () async {
+      final (container, _) = await open({
+        'map_tile_server': 'https://tiles.example.org/{z}/{x}/{y}.png',
+        'map_basemap': 'custom',
+      });
+      final custom = container.read(customTileServerProvider);
+      expect(custom?.name, 'tiles.example.org');
+      expect(container.read(basemapProvider), same(custom));
+    });
+
+    test('a stored address that is not one is ignored', () async {
+      final (container, _) = await open({
+        'map_tile_server': 'tiles.example.org',
+        'map_basemap': 'custom',
+      });
+      expect(container.read(customTileServerProvider), isNull);
+      expect(container.read(basemapProvider), same(kDefaultBasemap));
+    });
+
+    test('a tile server set is stored, and its style can be picked', () async {
+      final (container, prefs) = await open({'map_basemap': 'cyclosm'});
+      container.listen(basemapProvider, (_, _) {});
+      const template = 'https://tiles.example.org/{z}/{x}/{y}.png';
+
+      await container.read(customTileServerProvider.notifier).set(template);
+      final custom = container.read(customTileServerProvider)!;
+      expect(custom.urlTemplate, template);
+      expect(prefs.getString('map_tile_server'), template);
+      expect(container.read(basemapProvider), same(cyclOsmBasemap));
+
+      await container.read(basemapProvider.notifier).set(custom);
+      expect(container.read(basemapProvider), same(custom));
+      expect(prefs.getString('map_basemap'), 'custom');
+
+      // Another address is the same style, drawn from the new one.
+      const moved = 'https://maps.example.net/{z}/{x}/{y}.png';
+      await container.read(customTileServerProvider.notifier).set(moved);
+      expect(
+        (container.read(basemapProvider) as RasterBasemap).urlTemplate,
+        moved,
+      );
+    });
+
+    test('removed while drawn, the map goes back to the default', () async {
+      final (container, prefs) = await open({
+        'map_tile_server': 'https://tiles.example.org/{z}/{x}/{y}.png',
+        'map_basemap': 'custom',
+      });
+      container.listen(basemapProvider, (_, _) {});
+
+      await container.read(customTileServerProvider.notifier).set(null);
+      expect(container.read(customTileServerProvider), isNull);
+      expect(container.read(basemapProvider), same(kDefaultBasemap));
+      expect(prefs.getString('map_tile_server'), isNull);
+    });
+
     test('overlays start off', () async {
       final (container, _) = await open({});
       expect(container.read(mapOverlaysProvider), isEmpty);
@@ -271,6 +391,66 @@ void main() {
     expect(find.text('CyclOSM'), findsOneWidget);
     expect(prefs.getString('map_basemap'), 'opentopomap');
     expect(prefs.getStringList('map_overlays'), ['railways']);
+  });
+
+  testWidgets('the sheet offers the own tile server once one is set', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(const Center(child: MapStyleButton())));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MapStyleButton)),
+    );
+    await container
+        .read(customTileServerProvider.notifier)
+        .set('https://tiles.example.org/{z}/{x}/{y}.png');
+    await container
+        .read(basemapProvider.notifier)
+        .set(container.read(customTileServerProvider)!);
+
+    await tester.tap(find.byIcon(Icons.layers_outlined));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('tiles.example.org'));
+    expect(find.text('Your own tile server'), findsOneWidget);
+    final selected = tester.widget<RadioGroup<Basemap>>(
+      find.byType(RadioGroup<Basemap>),
+    );
+    expect(selected.groupValue?.id, kCustomBasemapId);
+  });
+
+  group('the settings row', () {
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.tap(find.text('Own tile server'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), text);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('sets a tile server, and removes it again', (tester) async {
+      await tester.pumpWidget(app(const TileServerSettings()));
+      expect(
+        find.text('None. A server set here becomes one more map style.'),
+        findsOneWidget,
+      );
+
+      await type(tester, 'https://tiles.example.org/{z}/{x}/{y}.png');
+      expect(
+        find.text('https://tiles.example.org/{z}/{x}/{y}.png'),
+        findsOneWidget,
+      );
+      expect(prefs.getString('map_basemap'), 'custom');
+
+      await tester.tap(find.byTooltip('Remove the tile server'));
+      await tester.pumpAndSettle();
+      expect(prefs.getString('map_tile_server'), isNull);
+    });
+
+    testWidgets('says so when the address names no tile', (tester) async {
+      await tester.pumpWidget(app(const TileServerSettings()));
+      await type(tester, 'https://tiles.example.org');
+      expect(find.textContaining("That isn't a tile address."), findsOneWidget);
+      expect(prefs.getString('map_tile_server'), isNull);
+    });
   });
 
   testWidgets('the button says when an overlay is on', (tester) async {

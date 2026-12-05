@@ -61,7 +61,10 @@ class _MapStyleSheet extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final basemap in basemapsFor(web: kIsWeb))
+                  for (final basemap in basemapsFor(
+                    web: kIsWeb,
+                    custom: ref.watch(customTileServerProvider),
+                  ))
                     RadioListTile<Basemap>(
                       value: basemap,
                       title: Text(basemap.name),
@@ -72,6 +75,7 @@ class _MapStyleSheet extends ConsumerWidget {
                         BasemapPurpose.muted => l10n.mapStyleMuted,
                         BasemapPurpose.publicTransport =>
                           l10n.mapStylePublicTransport,
+                        BasemapPurpose.ownServer => l10n.mapStyleOwnServer,
                       }),
                     ),
                 ],

@@ -47,7 +47,16 @@ typedef MapAttribution = ({String label, String url});
 /// An enum rather than a text on the entry because that line is translated, and
 /// `basemap.dart` knows nothing of localizations: the compiler then insists on a
 /// sentence for every value. Never persisted.
-enum BasemapPurpose { everyday, topographic, cycling, muted, publicTransport }
+enum BasemapPurpose {
+  everyday,
+  topographic,
+  cycling,
+  muted,
+  publicTransport,
+
+  /// A tile server the user set ([customBasemap]).
+  ownServer,
+}
 
 sealed class Basemap {
   const Basemap({
@@ -226,19 +235,79 @@ const List<Basemap> kBasemaps = [
 
 const Basemap kDefaultBasemap = osmStandardBasemap;
 
-/// The basemaps a build can draw, in menu order: on the [web], only those whose
-/// server lets a page read its tiles.
-List<Basemap> basemapsFor({required bool web}) => [
+/// The id of the style drawn from a tile server the user set.
+const String kCustomBasemapId = 'custom';
+
+/// Reads what the user typed as the address of a tile server, or null when it
+/// is not one: an `http` or `https` address with a host, naming the tile by
+/// `{z}`, `{x}` and `{y}`, and nothing after a `#`. A query is kept, for a key
+/// the server asks for; so are flutter_map's `{s}` and `{r}`.
+String? parseTileTemplate(String text) {
+  final template = text.trim();
+  if (!const ['{z}', '{x}', '{y}'].every(template.contains)) return null;
+  final uri = _tileUri(template);
+  if (uri == null ||
+      !(uri.scheme == 'https' || uri.scheme == 'http') ||
+      uri.host.isEmpty ||
+      uri.hasFragment) {
+    return null;
+  }
+  return template;
+}
+
+/// [template] with its placeholders filled in, so that it parses as an
+/// address; a `{s}.` in front of the host is dropped, leaving the host the
+/// subdomains share.
+Uri? _tileUri(String template) => Uri.tryParse(
+  template
+      .replaceFirst('://{s}.', '://')
+      .replaceAll('{s}', 'a')
+      .replaceAll('{r}', '')
+      .replaceAll(RegExp(r'\{[xyz]\}'), '0'),
+);
+
+/// The style drawn from the tile server at [urlTemplate], as
+/// [parseTileTemplate] accepted it: what makes the map independent of the
+/// servers listed above, since a self-hosted one serves the same tiles.
+///
+/// Named after its host, which is all the app knows of it, and credited to
+/// OpenStreetMap and that host: nearly every tile server draws OpenStreetMap's
+/// data, and what it draws is for whoever set it to know. The usage conditions
+/// met for the listed servers, the `User-Agent`, caching, and stopping on a
+/// 429, apply to it alike, and nothing is downloaded ahead of being looked at.
+RasterBasemap customBasemap(String urlTemplate) {
+  final uri = _tileUri(urlTemplate)!;
+  return RasterBasemap(
+    id: kCustomBasemapId,
+    name: uri.host,
+    purpose: BasemapPurpose.ownServer,
+    urlTemplate: urlTemplate,
+    maxNativeZoom: kBasemapMaxZoom.toInt(),
+    attributions: [
+      _osmAttribution,
+      (label: uri.host, url: '${uri.scheme}://${uri.host}/'),
+    ],
+    offlineDownload: OfflineDownload.forbidden,
+  );
+}
+
+/// The basemaps a build can draw, in menu order, the user's own tile server
+/// ([custom]) last: on the [web], only those whose server lets a page read its
+/// tiles. Whether the user's own does is theirs to know.
+List<Basemap> basemapsFor({required bool web, Basemap? custom}) => [
   for (final basemap in kBasemaps)
     if (!web || basemap.servesBrowsers) basemap,
+  ?custom,
 ];
 
 /// The entry stored under [id], or the default for anything this build cannot
-/// draw: nothing stored yet, a style from a newer version, or one the [web]
-/// build does not offer.
-Basemap basemapById(String? id, {bool web = false}) => basemapsFor(
-  web: web,
-).firstWhere((basemap) => basemap.id == id, orElse: () => kDefaultBasemap);
+/// draw: nothing stored yet, a style from a newer version, one the [web]
+/// build does not offer, or the user's own tile server once none is set.
+Basemap basemapById(String? id, {bool web = false, Basemap? custom}) =>
+    basemapsFor(
+      web: web,
+      custom: custom,
+    ).firstWhere((basemap) => basemap.id == id, orElse: () => kDefaultBasemap);
 
 /// What an overlay shows, which the picker names in the user's language.
 ///

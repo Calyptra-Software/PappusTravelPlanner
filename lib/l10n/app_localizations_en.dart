@@ -1310,6 +1310,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapStylePublicTransport => 'Public transport, with line numbers';
 
   @override
+  String get mapStyleOwnServer => 'Your own tile server';
+
+  @override
   String get mapOverlays => 'Show on top';
 
   @override
@@ -3220,6 +3223,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get attributionFixTheMap => 'Report a map error';
+
+  @override
+  String get mapSection => 'Map';
+
+  @override
+  String get tileServer => 'Own tile server';
+
+  @override
+  String get tileServerNone =>
+      'None. A server set here becomes one more map style.';
+
+  @override
+  String tileServerHint(String example) {
+    return 'A tile address, e.g. $example';
+  }
+
+  @override
+  String tileServerInvalid(String example) {
+    return 'That isn\'t a tile address. It starts with https:// or http:// and names the tile like $example.';
+  }
+
+  @override
+  String get tileServerRemove => 'Remove the tile server';
 
   @override
   String get connectionSearchSection => 'Connection search';

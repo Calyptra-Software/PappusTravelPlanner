@@ -1319,6 +1319,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mapStylePublicTransport => 'Bus und Bahn, mit Liniennummern';
 
   @override
+  String get mapStyleOwnServer => 'Dein eigener Kachelserver';
+
+  @override
   String get mapOverlays => 'Zusätzlich einblenden';
 
   @override
@@ -3239,6 +3242,29 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get attributionFixTheMap => 'Kartenfehler melden';
+
+  @override
+  String get mapSection => 'Karte';
+
+  @override
+  String get tileServer => 'Eigener Kachelserver';
+
+  @override
+  String get tileServerNone =>
+      'Keiner. Ein hier gesetzter Server wird zu einem weiteren Kartenstil.';
+
+  @override
+  String tileServerHint(String example) {
+    return 'Eine Kachel-Adresse, z. B. $example';
+  }
+
+  @override
+  String tileServerInvalid(String example) {
+    return 'Das ist keine Kachel-Adresse. Sie beginnt mit https:// oder http:// und benennt die Kachel wie $example.';
+  }
+
+  @override
+  String get tileServerRemove => 'Kachelserver entfernen';
 
   @override
   String get connectionSearchSection => 'Verbindungssuche';
