@@ -5,9 +5,11 @@ import 'package:drift/native.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travelplanner/core/providers.dart';
 import 'package:travelplanner/core/settings/locale_provider.dart';
@@ -17,6 +19,7 @@ import 'package:travelplanner/data/database/stopovers.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/data/repositories/trip_repository.dart';
 import 'package:travelplanner/features/costs/application/cost_providers.dart';
+import 'package:travelplanner/features/costs/presentation/cost_form_sheet.dart';
 import 'package:travelplanner/features/itinerary/application/itinerary_providers.dart';
 import 'package:travelplanner/features/itinerary/application/transport_mode_providers.dart';
 import 'package:travelplanner/features/itinerary/presentation/item_form_sheet.dart';
@@ -918,16 +921,19 @@ void main() {
   group('a new entry', () {
     Future<AppLocalizations> open(
       WidgetTester tester, {
+      ItemKind kind = ItemKind.place,
       int? alternativeId,
+      List<Override> extra = const [],
     }) async {
       await tester.pumpWidget(
         wrap(
           ItemFormSheet(
             tripId: 1,
-            kind: ItemKind.place,
+            kind: kind,
             day: day,
             alternativeId: alternativeId,
           ),
+          extra: extra,
         ),
       );
       await tester.pump();
@@ -1006,6 +1012,68 @@ void main() {
       expect(find.text(l10n.addPlace), findsOneWidget);
     });
 
+    testWidgets('opens the expense form on the entry it added', (tester) async {
+      final l10n = await open(
+        tester,
+        extra: [
+          reasonsProvider.overrideWith((ref) => Stream.value(const [])),
+          reasonRowsProvider.overrideWith((ref) => Stream.value(const [])),
+          peopleProvider.overrideWith((ref) => Stream.value(const [])),
+          mePersonProvider.overrideWith((ref) => Stream.value(null)),
+        ],
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, l10n.fieldPlace),
+        'Rathaus',
+      );
+      await tapButton(tester, find.text(l10n.addCost));
+
+      final added = (await allItems(tester)).single;
+      final costForm = tester.widget<CostFormSheet>(find.byType(CostFormSheet));
+      expect(costForm.itemId, added.id);
+    });
+
+    testWidgets('keeps the entry it added when the chooser is dismissed', (
+      tester,
+    ) async {
+      final picker = _DismissedFilePicker();
+      final previous = FilePickerPlatform.instance;
+      FilePickerPlatform.instance = picker;
+      addTearDown(() => FilePickerPlatform.instance = previous);
+
+      final l10n = await open(tester);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, l10n.fieldPlace),
+        'Rathaus',
+      );
+      await tapButton(tester, find.text(l10n.attachmentsAddFile));
+
+      expect(picker.asked, 1);
+      expect(await allItems(tester), hasLength(1));
+      expect(find.text(l10n.editPlace), findsOneWidget);
+    });
+
+    testWidgets('a new leg imports its track into the leg it added', (
+      tester,
+    ) async {
+      final picker = _DismissedFilePicker();
+      final previous = FilePickerPlatform.instance;
+      FilePickerPlatform.instance = picker;
+      addTearDown(() => FilePickerPlatform.instance = previous);
+
+      final l10n = await open(tester, kind: ItemKind.transport);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, l10n.fieldTo),
+        'Hamburg Hbf',
+      );
+      await tapButton(tester, find.text(l10n.trackImport));
+
+      expect(picker.asked, 1);
+      final added = (await allItems(tester)).single;
+      expect(added.toLocation, 'Hamburg Hbf');
+      expect(find.text(l10n.editTransport), findsOneWidget);
+    });
+
     testWidgets('planned inside an option offers no second decision', (
       tester,
     ) async {
@@ -1015,4 +1083,47 @@ void main() {
       expect(find.text(l10n.addCost), findsOneWidget);
     });
   });
+}
+
+/// A chooser the user closes without picking anything, counting how often it
+/// was opened.
+class _DismissedFilePicker extends FilePickerPlatform
+    with MockPlatformInterfaceMixin {
+  int asked = 0;
+
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    asked++;
+    return const [];
+  }
+
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    asked++;
+    return null;
+  }
 }
