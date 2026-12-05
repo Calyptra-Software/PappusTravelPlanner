@@ -33,6 +33,11 @@ enum PositionDemand {
   /// The map's mark: where the device is, while a map is open.
   mark,
 
+  /// A route being navigated: a reading every second while the navigation
+  /// screen is open, so the next turn is not said seconds late. No
+  /// foreground service, since navigating keeps the screen on.
+  navigation,
+
   /// A track being recorded: every reading, for as long as the recording
   /// runs.
   recording,
@@ -87,6 +92,18 @@ LocationSettings positionSettingsFor(
   PositionDemand.mark => const LocationSettings(
     accuracy: LocationAccuracy.high,
     distanceFilter: 5,
+  ),
+  // Android's default, for settings without an interval, is a reading every
+  // five seconds (geolocator's `LocationOptions`): a walker is 7 m on by
+  // then, a driver 70.
+  PositionDemand.navigation
+      when !kIsWeb && defaultTargetPlatform == TargetPlatform.android =>
+    AndroidSettings(
+      accuracy: LocationAccuracy.bestForNavigation,
+      intervalDuration: const Duration(seconds: 1),
+    ),
+  PositionDemand.navigation => const LocationSettings(
+    accuracy: LocationAccuracy.bestForNavigation,
   ),
   PositionDemand.recording
       when !kIsWeb && defaultTargetPlatform == TargetPlatform.android =>

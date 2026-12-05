@@ -1411,6 +1411,56 @@
   },
   "routeProgressOffRoute": "Not on the planned route",
   "routeProgressNoLocation": "Switch on your location on the map to see whether you're on plan.",
+  "navigationTitle": "Navigation",
+  "navigationStart": "Navigate",
+  "navigationWaiting": "Waiting for your position…",
+  "navigationWayBack": "Way back",
+  "navigationOnWayBack": "On the way back to the route",
+  "navigationFollow": "Follow my position",
+  "navigationRemaining": "{distance} to go",
+  "@navigationRemaining": {
+    "placeholders": {
+      "distance": {"type": "String"}
+    }
+  },
+  "navigationNoTurns": "Part of this route was saved without turns. Open it with Edit route and save it again to get them.",
+  "navigationStraight": "Go straight on",
+  "navigationLeft": "Turn left",
+  "navigationSlightLeft": "Bear left",
+  "navigationSharpLeft": "Turn sharp left",
+  "navigationRight": "Turn right",
+  "navigationSlightRight": "Bear right",
+  "navigationSharpRight": "Turn sharp right",
+  "navigationKeepLeft": "Keep left",
+  "navigationKeepRight": "Keep right",
+  "navigationUTurn": "Turn around",
+  "navigationRoundabout": "Enter the roundabout",
+  "navigationRoundaboutExit": "Take exit {exit} at the roundabout",
+  "@navigationRoundaboutExit": {
+    "placeholders": {
+      "exit": {"type": "int"}
+    }
+  },
+  "navigationExitLeft": "Take the exit on the left",
+  "navigationExitRight": "Take the exit on the right",
+  "navigationRideLift": "Take the lift",
+  "navigationRide": "Take {name}",
+  "@navigationRide": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "navigationDescend": "Ski down",
+  "navigationDescendNamed": "Ski down {name}",
+  "@navigationDescendNamed": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "navigationArrive": "Destination",
+  "navigationNow": "Now",
+  "navigationInaccurate": "Position too inaccurate",
+  "navigationWrongWay": "Wrong way",
   "journeyVehicleEstimated": "Estimated position of the vehicle",
   "@journeyVehicleEstimated": {
     "description": "Accessibility label of the vehicle icon placed on a journey's line and map, estimated from its timetable and last known delays."

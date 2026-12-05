@@ -402,8 +402,11 @@ SavedTour? savedTourOf(
     if (key == null) continue;
     final path = _storedPath(tracksOf(item.id), plan);
     // A line drawn by hand is kept for its heights; without them the planner
-    // draws it from its waypoints and asks for them.
-    if (path != null && (!plan.straight || path.elevations != null)) {
+    // draws it from its waypoints and asks for them. A routed line saved
+    // before turns were asked for is asked for again, turns and all, so that
+    // saving the tour again gives it what navigating it needs.
+    if (path != null &&
+        (plan.straight ? path.elevations != null : plan.turnsAsked)) {
       paths[key] = path;
     }
   }

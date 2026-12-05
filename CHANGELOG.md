@@ -8,6 +8,10 @@ exact commits.
 - **Alternatives inside a group.** A stretch of a group, such as one descent of a ski day,
   can now have alternatives of its own while the group keeps its shared expenses, so
   several variants no longer need an option for every combination.
+- **Navigate a planned route.** *Navigate* on a route's journey follows you along it, shows
+  the next turn, lift or descent with its distance, says when you go the wrong way, and off
+  the route offers the way back, with the screen kept on. A route planned earlier gets its
+  turns when opened with *Edit route* and saved again.
 - **Empty calendar and maps instead of a message.** When a filter leaves no trips, or
   nothing has a place on the map yet, the overview's calendar and map and a trip's map now
   stay visible and empty. The overview explains an empty selection in the list view only.

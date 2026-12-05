@@ -268,6 +268,8 @@ void main() {
     expect(find.textContaining('1:00 PM'), findsNWidgets(2));
     // What the import wrote into the leg is where the platforms survive.
     expect(find.textContaining('Pl. 14 → Pl. 7'), findsOneWidget);
+    // A connection is no route to navigate.
+    expect(find.text('Navigate'), findsNothing);
   });
 
   testWidgets('the stops are folded away until asked for', (tester) async {
