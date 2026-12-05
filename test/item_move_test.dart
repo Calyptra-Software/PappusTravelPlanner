@@ -76,6 +76,47 @@ void main() {
     expect(await dayTitles(tripId, day2), ['Market', 'Museum']);
   });
 
+  test('a leg moved to another day leaves its live times behind', () async {
+    final tripId = await makeTrip();
+    Future<int> leg(String title) => db.itineraryDao.addItem(
+      ItineraryItemsCompanion.insert(
+        tripId: tripId,
+        date: day1,
+        kind: ItemKind.transport,
+        title: Value(title),
+        actualStartMinutes: const Value(612),
+        sourceTripId: const Value('run-585'),
+        stopovers: Value(
+          encodeStopovers(const [
+            Stopover(name: 'Fulda', minutes: 600, delayMinutes: 7),
+          ]),
+        ),
+      ),
+    );
+    final moved = await leg('Moved');
+    final stayed = await leg('Stayed');
+    final options = await db.alternativeDao.createSetFromItem(
+      await makeItem(tripId, title: 'Hotel', sortOrder: 5),
+    );
+    final option =
+        (await db.alternativeDao.watchBranchesForTrip(tripId).first)[options]!
+            .first;
+
+    await db.itineraryDao.moveItem(moved, day: day2);
+    await db.itineraryDao.moveItem(stayed, day: day1, alternativeId: option.id);
+
+    // Another day, another train: nothing of the old run's day stays.
+    final away = await readItem(moved);
+    expect(away.sourceTripId, isNull);
+    expect(away.actualStartMinutes, isNull);
+    final stop = decodeStopovers(away.stopovers).single;
+    expect((stop.name, stop.minutes, stop.delayMinutes), ('Fulda', 600, null));
+    // Into an option on its own day it is still that train.
+    final here = await readItem(stayed);
+    expect(here.sourceTripId, 'run-585');
+    expect(here.actualStartMinutes, 612);
+  });
+
   test('an entry moves into an option, and keeps its own costs', () async {
     final tripId = await makeTrip();
     final beach = await makeItem(tripId, title: 'Beach', sortOrder: 0);
@@ -214,6 +255,25 @@ void main() {
     // Its identity at the routing service does not: that names one dated run of
     // one train, and the copy is on another day.
     expect(copy.sourceTripId, isNull);
+  });
+
+  test('a leg copied onto its own day stays refreshable', () async {
+    final tripId = await makeTrip();
+    final leg = await db.itineraryDao.addItem(
+      ItineraryItemsCompanion.insert(
+        tripId: tripId,
+        date: day1,
+        kind: ItemKind.transport,
+        title: const Value('ICE 585'),
+        sourceTripId: const Value('run-585'),
+      ),
+    );
+
+    // Same day, same train: the copy names the run its original does.
+    final copy = await readItem(
+      await db.itineraryDao.duplicateItem(leg, day: day1),
+    );
+    expect(copy.sourceTripId, 'run-585');
   });
 
   test('a copy keeps the color it is drawn in on the map', () async {
@@ -382,6 +442,36 @@ void main() {
       final costs = await db.costDao.watchCostsForTrip(tripId).first;
       expect(costs.length, 2);
       expect(costs.map((c) => c.groupId), everyElement(isNot(newGroupId)));
+    });
+
+    test('a group copied on its day keeps its legs refreshable', () async {
+      final tripId = await makeTrip();
+      Future<int> leg(String title, int sortOrder) => db.itineraryDao.addItem(
+        ItineraryItemsCompanion.insert(
+          tripId: tripId,
+          date: day1,
+          kind: ItemKind.transport,
+          title: Value(title),
+          sortOrder: Value(sortOrder),
+          sourceTripId: Value('run-$title'),
+        ),
+      );
+      final groupId = await db.groupDao.groupItems(
+        await leg('RE 1', 0),
+        await leg('RE 2', 1),
+      );
+
+      final sameDay = await db.groupDao.copyGroup(groupId, day: day1);
+      final otherDay = await db.groupDao.copyGroup(groupId, day: day2);
+
+      final items = await db.itineraryDao.watchItemsForTrip(tripId).first;
+      Map<String, String?> runsOf(int group) => {
+        for (final i in items.where((i) => i.groupId == group))
+          i.title!: i.sourceTripId,
+      };
+      // On its day the copy is the same trains; on another day it is not.
+      expect(runsOf(sameDay), {'RE 1': 'run-RE 1', 'RE 2': 'run-RE 2'});
+      expect(runsOf(otherDay), {'RE 1': null, 'RE 2': null});
     });
   });
 }

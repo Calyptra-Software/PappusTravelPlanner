@@ -98,7 +98,13 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   `GroupDao.moveGroup` (members travel together, still grouped, the shared cost riding along
   since it hangs off the surviving group) / `copyGroup` (a fresh bundle, no costs). The copy
   fields live once, in `copyItemPlan` (`data/database/item_copy.dart`), shared by every
-  duplicate so a new column reaches them all at once.
+  duplicate so a new column reaches them all at once. A leg copied onto **its own day**
+  keeps its `sourceTripId` and stays refreshable, since it is the same train; a duplicated
+  option always is, and a group copied into a decision usually. Onto another day it drops
+  it, as moving a trip does: a refresh would read the old day's run onto the new one. A
+  *move* onto another day (`movedOnto`, used by `moveItem`, `moveGroup` and `moveTrip`) also
+  drops the actual times and the delays at the stops, since they are that day's too; a copy
+  keeps them, as a starting point the user can overwrite.
 - **What is done to a whole run is done on the run's label** — the ⋮ menu on the group band
   (`_GroupMenu` in `widgets/timeline_tile.dart`): *Rename group*, *Attachments*,
   *Color on the map…*, *Move group to…*, *Copy group to…*, *Ungroup*, *Delete group*. The
