@@ -500,5 +500,19 @@ void main() {
       expect(blocks.whereType<DecisionBlock>().single.set.id, 5);
       expect((blocks.first as GroupBlock).decisions, isEmpty);
     });
+
+    test('has the run\'s entries around it, for a route to fill the gap', () {
+      final blocks = buildDayBlocks(
+        day: day,
+        items: skiDay(),
+        sets: {5: set(5, sortOrder: 1, groupId: 7)},
+        branchesBySet: branches,
+      );
+      final run = blocks[0] as GroupBlock;
+
+      final around = aroundInRun(run, run.members[1] as DecisionBlock);
+      expect(around.before.map((i) => i.title), ['Lift']);
+      expect(around.after.map((i) => i.title), ['Lift 2']);
+    });
   });
 }

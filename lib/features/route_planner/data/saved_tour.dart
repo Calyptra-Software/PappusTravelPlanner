@@ -63,8 +63,13 @@ class SavedTour {
   final String tourId;
 
   /// The entries the tour is saved as, in plan order: what saving it again
-  /// takes out.
+  /// takes out. Empty for a tour that is new and only opens on its first
+  /// points ([newTourBetween]).
   final List<int> itemIds;
+
+  /// Whether the tour has no entries yet, so that saving it adds them rather
+  /// than writing over any.
+  bool get isNew => itemIds.isEmpty;
 
   /// The group the entries share, when they share one.
   final int? groupId;
@@ -118,6 +123,66 @@ SavedTour entryAsSavedTour({
   );
 }
 
+/// A new tour planned between [before] and [after], the entries around the
+/// option of a decision inside a run it is planned into: it starts where
+/// [before] leaves you and runs to where [after] begins, as [before] or else
+/// [after] was planned to be traveled (on foot when neither was). An end
+/// without a position is left for the map, and with no start there is no tour
+/// to open on (null): an end alone would be taken for a start.
+///
+/// The tour is new ([SavedTour.isNew]): saving it adds its entries into the
+/// option, as saving a tour planned there from nothing does.
+SavedTour? newTourBetween({
+  required ItineraryItem? before,
+  required ItineraryItem? after,
+  required String tourId,
+}) {
+  final from = before == null ? null : _leavesAt(before);
+  if (from == null) return null;
+  final to = after == null ? null : _reachedAt(after);
+  final mode =
+      _plannedModeOf(before) ??
+      _plannedModeOf(after) ??
+      const RoutedMode(RouteProfile.foot);
+  return SavedTour(
+    tourId: tourId,
+    itemIds: const [],
+    groupId: null,
+    tour: Tour(waypoints: [from, ?to], modes: [if (to != null) mode]),
+    paths: const {},
+    nextMode: mode,
+  );
+}
+
+/// Where [item] leaves you, as a point to plan from: a place where it stands,
+/// a leg where it arrives. Null without a position.
+TourWaypoint? _leavesAt(ItineraryItem item) => switch (item.kind) {
+  ItemKind.place => _pointAt(item.lat, item.lon, item.location),
+  ItemKind.transport => _pointAt(item.toLat, item.toLon, item.toLocation),
+};
+
+/// Where [item] begins, as a point to plan to: a place where it stands, a leg
+/// where it departs. Null without a position.
+TourWaypoint? _reachedAt(ItineraryItem item) => switch (item.kind) {
+  ItemKind.place => _pointAt(item.lat, item.lon, item.location),
+  ItemKind.transport => _pointAt(item.fromLat, item.fromLon, item.fromLocation),
+};
+
+TourWaypoint? _pointAt(double? lat, double? lon, String? name) =>
+    lat == null || lon == null
+    ? null
+    : TourWaypoint(
+        LatLng(lat, lon),
+        name: (name?.trim().isEmpty ?? true) ? null : name!.trim(),
+      );
+
+/// How the leg [item] was planned to be traveled, or null for an entry the
+/// planner did not make, a place, or a way this version does not know.
+SectionMode? _plannedModeOf(ItineraryItem? item) {
+  final plan = decodeRoutePlan(item?.routePlan);
+  return plan != null && plan.isLeg ? _modeOf(plan) : null;
+}
+
 /// The entries of the tour [opened] belongs to, in plan order, or empty when
 /// it does not belong to one.
 ///
@@ -126,10 +191,17 @@ SavedTour entryAsSavedTour({
 /// its group and option, and **connected**: each leg starts where the one
 /// before it ended. That is the stretch around [opened] the planner could have
 /// written in one go, which is the only thing it can honestly open.
+///
+/// A decision among [sets] that stands between two of them in their slot (on
+/// the day, or among a run's members) ends the stretch there too, however
+/// well the two ends meet: the planner cannot write the decision, and a
+/// stretch around it would be saved back over it (`RoutineDao.rewriteRoute`
+/// numbers the entries it writes one after the other).
 List<ItineraryItem> tourItemsAround(
   List<ItineraryItem> items,
-  ItineraryItem opened,
-) {
+  ItineraryItem opened, {
+  List<AlternativeSet> sets = const [],
+}) {
   final tourId = decodeRoutePlan(opened.routePlan)?.tour;
   if (tourId == null) return const [];
   final candidates = [
@@ -141,18 +213,36 @@ List<ItineraryItem> tourItemsAround(
         item,
   ]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
+  // An option holds no decision, so only a stretch on the day or in a run
+  // can have one in between.
+  final between = opened.alternativeId != null
+      ? const <int>[]
+      : [
+          for (final set in sets)
+            if (normalizeDay(set.date) == normalizeDay(opened.date) &&
+                set.groupId == opened.groupId)
+              set.sortOrder,
+        ];
+
   final chains = <List<ItineraryItem>>[];
   RoutePlanPoint? end;
+  int? previous;
   for (final item in candidates) {
     final plan = decodeRoutePlan(item.routePlan)!;
+    // A tie counts as between: the stretch is only ever cut shorter for it.
+    final decided =
+        previous != null &&
+        between.any((order) => order >= previous! && order <= item.sortOrder);
+    previous = item.sortOrder;
     final bool connected;
     if (plan.isLeg) {
-      connected = end != null && _same(end, plan.waypoints.first);
+      connected = !decided && end != null && _same(end, plan.waypoints.first);
       end = plan.waypoints.last;
     } else {
       // A place stands at the end of the leg that reaches it; one standing
       // anywhere else opens the stretch that leaves it.
       connected =
+          !decided &&
           end != null &&
           item.lat != null &&
           item.lon != null &&

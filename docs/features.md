@@ -404,7 +404,8 @@ straight from station to station.
 
 The locate button sets the next point at your position, or puts the point you are moving
 there, and centers the map on it. *Plan route* is also under each option of a decision,
-and plans the route into that option.
+and plans the route into that option. In a choice inside a group, the route starts where
+the option or the entry before the choice ends, and runs to where the entry after it begins.
 
 Tap a point to name it, to add it to the plan as a place of its own, to move it (the next
 tap on the map says where to) or to remove it. Tap a line to travel that section another

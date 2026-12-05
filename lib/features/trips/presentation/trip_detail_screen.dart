@@ -20,6 +20,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../map/map_features.dart';
 import '../../map/track_import_flow.dart';
 import '../../route_planner/presentation/route_planner_screen.dart';
+import '../../route_planner/application/tour_planner_controller.dart';
+import '../../route_planner/data/saved_tour.dart';
 import '../../attachments/widgets/trip_attachments_section.dart';
 import '../../attachments/widgets/trip_photo_strip.dart';
 import '../../checklist/presentation/trip_checklists_section.dart';
@@ -867,7 +869,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                           // the day itself is picked as an ordinal.
                           intoRoutine: trip.kind == TripKind.routine,
                         ),
-                    onPlanRoute: (day, latestTime, {alternativeId}) =>
+                    onPlanRoute: (day, latestTime, {alternativeId, between}) =>
                         planRoute(
                           context,
                           tripId: tripId,
@@ -876,6 +878,16 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                           alternativeId: alternativeId,
                           color: accent,
                           nearby: itemPositions(items),
+                          // Inside a run the route opens on the gap it
+                          // fills, both ends set where they are known.
+                          editing: switch (between) {
+                            (:final before, :final after) => newTourBetween(
+                              before: before,
+                              after: after,
+                              tourId: TourPlannerController.newTourId(),
+                            ),
+                            null => null,
+                          },
                         ),
                     onTapCost: (cost) => showCostFormSheet(
                       context,

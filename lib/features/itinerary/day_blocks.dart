@@ -241,6 +241,24 @@ List<ItineraryItem> itemsInDayOrder(List<DayBlock> blocks) => [
     },
 ];
 
+/// The live entries of [run] before and after its decision [decision], each
+/// in day order: what a route planned into one of the decision's options fits
+/// between. Both empty when [decision] is not one of [run]'s members.
+({List<ItineraryItem> before, List<ItineraryItem> after}) aroundInRun(
+  GroupBlock run,
+  DecisionBlock decision,
+) {
+  final members = run.members;
+  final index = members.indexWhere(
+    (m) => m is DecisionBlock && m.set.id == decision.set.id,
+  );
+  if (index < 0) return (before: const [], after: const []);
+  return (
+    before: itemsInDayOrder(members.sublist(0, index)),
+    after: itemsInDayOrder(members.sublist(index + 1)),
+  );
+}
+
 /// An entry that began on an earlier day and is still running on this one — a
 /// night train on the morning it arrives, a festival on its second day.
 ///

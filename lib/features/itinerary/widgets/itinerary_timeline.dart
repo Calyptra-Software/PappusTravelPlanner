@@ -133,7 +133,16 @@ class ItineraryTimeline extends StatefulWidget {
   /// Opens the tour planner for [day], with the latest time the day already
   /// has ([lastTimeOfDay]) as where its start time is picked from. Null leaves
   /// the offer out.
-  final void Function(DateTime day, int? latestTime, {int? alternativeId})?
+  ///
+  /// For an option of a decision inside a run, [between] holds the entries
+  /// the route fills the gap between: where the option leaves off (or the
+  /// run's entry before the decision) and the run's entry after it.
+  final void Function(
+    DateTime day,
+    int? latestTime, {
+    int? alternativeId,
+    ({ItineraryItem? before, ItineraryItem? after})? between,
+  })?
   onPlanRoute;
   final Map<int, List<Cost>> costsByItem;
   final String localeName;
@@ -418,7 +427,12 @@ class _DaySection extends ConsumerWidget {
   onQuickAddPlace;
   final void Function(DateTime day, String? fromDefault, {int? alternativeId})
   onAddTransport;
-  final void Function(DateTime day, int? latestTime, {int? alternativeId})?
+  final void Function(
+    DateTime day,
+    int? latestTime, {
+    int? alternativeId,
+    ({ItineraryItem? before, ItineraryItem? after})? between,
+  })?
   onPlanRoute;
   final void Function(List<DayBlock>, int, int) onReorder;
   final void Function(List<DayBlock>, int, int) onReorderBranch;
@@ -609,9 +623,11 @@ class _DaySection extends ConsumerWidget {
     final arrival = hasCurrentLocation && lastItem!.kind == ItemKind.transport
         ? currentLocation
         : null;
-    // A decision draws the same on the day and inside a run.
+    // A decision draws the same on the day and inside a run; inside one,
+    // [run] is the run.
     Widget decisionCard(
       DecisionBlock block, {
+      GroupBlock? run,
       required Widget dragHandle,
       required bool isNow,
       int? nowLineMinutes,
@@ -637,11 +653,26 @@ class _DaySection extends ConsumerWidget {
       onQuickAddPlace: (branchId, location) =>
           onQuickAddPlace(day, location, alternativeId: branchId),
       onPlanRoute: switch (onPlanRoute) {
-        final plan? => (branchId, latestTime) => plan(
+        final plan? when run == null => (branchId, latestTime) => plan(
           day,
           latestTime,
           alternativeId: branchId,
         ),
+        // Inside a run a route fills a gap: from where the option leaves off,
+        // or else the run's entry before the decision, to the entry after it.
+        final plan? => (branchId, latestTime) {
+          final around = aroundInRun(run!, block);
+          final own = block.itemsByBranch[branchId] ?? const [];
+          plan(
+            day,
+            latestTime ?? lastTimeOfDay(around.before),
+            alternativeId: branchId,
+            between: (
+              before: own.lastOrNull ?? around.before.lastOrNull,
+              after: around.after.firstOrNull,
+            ),
+          );
+        },
         null => null,
       },
       onReorderBranch: onReorderBranch,
@@ -712,7 +743,19 @@ class _DaySection extends ConsumerWidget {
                   key: ValueKey('group-$groupId'),
                   groupId: groupId,
                   decisions: block.decisions,
-                  decisionBuilder: decisionCard,
+                  decisionBuilder:
+                      (
+                        decision, {
+                        required dragHandle,
+                        required isNow,
+                        nowLineMinutes,
+                      }) => decisionCard(
+                        decision,
+                        run: block,
+                        dragHandle: dragHandle,
+                        isNow: isNow,
+                        nowLineMinutes: nowLineMinutes,
+                      ),
                   label: groups[groupId]?.label,
                   collapsed: groups[groupId]?.collapsed ?? false,
                   onToggleCollapsed: () => ref
@@ -842,8 +885,6 @@ class _DaySection extends ConsumerWidget {
     );
   }
 
-  /// Where an option's last entry leaves you, to pre-fill the "from" field of a
-  /// leg added to that option.
   /// What [block]'s card may offer to put down in its options: the held entry,
   /// but no run where it would nest two levels deep — into an option of a
   /// decision inside a run, or a run holding a decision into any option (see
@@ -855,6 +896,8 @@ class _DaySection extends ConsumerWidget {
     final held => held,
   };
 
+  /// Where an option's last entry leaves you, to pre-fill the "from" field of a
+  /// leg added to that option.
   String? _branchLastLocation(DecisionBlock block, int branchId) {
     final items = block.itemsByBranch[branchId] ?? const [];
     if (items.isEmpty) return null;

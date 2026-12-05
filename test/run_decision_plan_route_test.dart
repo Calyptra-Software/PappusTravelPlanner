@@ -1,0 +1,179 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
+import 'package:drift/native.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travelplanner/core/providers.dart';
+import 'package:travelplanner/core/settings/locale_provider.dart';
+import 'package:travelplanner/data/database/app_database.dart';
+import 'package:travelplanner/data/database/tables.dart';
+import 'package:travelplanner/data/repositories/trip_repository.dart';
+import 'package:travelplanner/features/costs/application/cost_providers.dart';
+import 'package:travelplanner/features/itinerary/application/transport_mode_providers.dart';
+import 'package:travelplanner/features/itinerary/widgets/alternative_card.dart';
+import 'package:travelplanner/features/itinerary/widgets/itinerary_timeline.dart';
+import 'package:travelplanner/l10n/app_localizations.dart';
+
+import 'currency_fixture.dart';
+import 'support/attachment_overrides.dart';
+
+/// Covers *Plan route* in an option of a decision inside a run: the route
+/// fills the gap the decision stands in, so the planner is handed the entries
+/// around it, where on the day it is handed none.
+void main() {
+  final day = DateTime(2026, 2, 10);
+
+  ItineraryItem entry(
+    int id,
+    String title, {
+    required int sortOrder,
+    int? groupId,
+    int? alternativeId,
+  }) => ItineraryItem(
+    id: id,
+    tripId: 1,
+    date: day,
+    sortOrder: sortOrder,
+    kind: ItemKind.transport,
+    endDayOffset: 0,
+    chordDisplay: TrackDisplay.auto,
+    title: title,
+    groupId: groupId,
+    alternativeId: alternativeId,
+  );
+
+  // A ski day: Lift, the choice of descent (Red, or nothing yet), Lift 2.
+  final items = [
+    entry(1, 'Lift', sortOrder: 0, groupId: 7),
+    entry(2, 'Lift 2', sortOrder: 2, groupId: 7),
+    entry(3, 'Red', sortOrder: 0, alternativeId: 10),
+  ];
+  final sets = {
+    5: AlternativeSet(id: 5, tripId: 1, date: day, sortOrder: 1, groupId: 7),
+  };
+  final branches = {
+    5: const [
+      Alternative(id: 10, setId: 5, sortOrder: 0, chosen: true),
+      Alternative(id: 11, setId: 5, sortOrder: 1, chosen: false),
+    ],
+  };
+
+  Future<List<({int? option, String? before, String? after})>> pump(
+    WidgetTester tester,
+  ) async {
+    tester.view
+      ..devicePixelRatio = 1.0
+      ..physicalSize = const Size(800, 2400);
+    addTearDown(tester.view.reset);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final asked = <({int? option, String? before, String? after})>[];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...currencyOverrides,
+          repositoryProvider.overrideWithValue(TripRepository(db)),
+          ...attachmentTestOverrides,
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          reasonRowsProvider.overrideWith((ref) => Stream.value(const [])),
+          transportModesProvider.overrideWith((ref) => Stream.value(const [])),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ItineraryTimeline(
+                items: items,
+                accent: Colors.teal,
+                tripStart: day,
+                tripEnd: day,
+                onTapItem: (_) {},
+                onAddPlace: (_, {alternativeId}) {},
+                onQuickAddPlace: (_, _, {alternativeId}) {},
+                onAddTransport: (_, _, {alternativeId}) {},
+                onPlanRoute: (_, _, {alternativeId, between}) => asked.add((
+                  option: alternativeId,
+                  before: between?.before?.title,
+                  after: between?.after?.title,
+                )),
+                onReorder: (_, _, _) {},
+                onReorderBranch: (_, _, _) {},
+                onReorderRun: (_, _, _) {},
+                costsByItem: const {},
+                groups: const {},
+                costsByGroup: const {},
+                sets: sets,
+                branches: branches,
+                localeName: 'en',
+                onTapCost: (_) {},
+                collapsedDays: const {},
+                onToggleDayCollapsed: (_, _) {},
+                now: DateTime(2026, 1, 1, 12),
+                held: null,
+                onPutDown: (_, {alternativeId}) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return asked;
+  }
+
+  Finder cardPlanRoute() => find.descendant(
+    of: find.byType(AlternativeCard),
+    matching: find.text('Plan route'),
+  );
+
+  testWidgets('an option plans from where it leaves off to the run\'s next '
+      'entry', (tester) async {
+    final asked = await pump(tester);
+
+    await tester.tap(cardPlanRoute());
+    expect(asked.single, (option: 10, before: 'Red', after: 'Lift 2'));
+  });
+
+  testWidgets('an empty option plans from the run\'s entry before it', (
+    tester,
+  ) async {
+    final asked = await pump(tester);
+
+    await tester.tap(find.text('Option B'));
+    await tester.pumpAndSettle();
+    await tester.tap(cardPlanRoute());
+    expect(asked.single, (option: 11, before: 'Lift', after: 'Lift 2'));
+  });
+
+  testWidgets('the day\'s own offer is handed no gap', (tester) async {
+    final asked = await pump(tester);
+
+    final dayOffer = find
+        .text('Plan route')
+        .evaluate()
+        .where(
+          (e) => find
+              .descendant(
+                of: find.byType(AlternativeCard),
+                matching: find.byWidget(e.widget),
+              )
+              .evaluate()
+              .isEmpty,
+        );
+    await tester.tap(find.byWidget(dayOffer.single.widget));
+    expect(asked.single, (option: null, before: null, after: null));
+  });
+}

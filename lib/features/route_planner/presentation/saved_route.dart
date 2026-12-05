@@ -63,7 +63,8 @@ Future<({SavedTour tour, Color color})?> loadSavedRoute(
   // The row as it is now; the one handed in may be a snapshot.
   final current = items.where((entry) => entry.id == item.id).firstOrNull;
   if (current == null) return null;
-  final members = tourItemsAround(items, current);
+  final sets = await repository.alternativeSetsFor(item.tripId);
+  final members = tourItemsAround(items, current, sets: sets.values.toList());
   if (members.isEmpty) return null;
   final tracks = await repository.tracksOfItems([
     for (final member in members) member.id,

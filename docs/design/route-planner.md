@@ -318,7 +318,10 @@ answered (*Ski runs*).
   `tourItemsAround` takes the entries with the opened entry's id that are on its day, in
   its group and option, and **connected**: each leg starts where the one before ended.
   So a duplicated leg opens as a tour of its own, and a leg moved to another day leaves
-  the tour in two. That is the stretch the planner could have written in one go.
+  the tour in two. That is the stretch the planner could have written in one go. **A
+  decision between two entries ends the stretch too**, even where their ends meet (a hut
+  turned into a choice in the middle of a walk): `rewriteRoute` numbers what it writes one
+  after the other from the first slot, and would write the stretch over the decision.
 - **Opening asks the router nothing.** `savedTourOf` reads each leg's routed track back
   as the answer for its run (`SavedTour.paths`), with the heights the track holds and the
   duration and length the plan kept. Only a leg whose line was removed since is asked
@@ -440,6 +443,13 @@ answered (*Ski runs*).
 - **An option of a decision has its own *Plan route***, and a new route planned from it
   is saved into that option (`insertJourney`'s `alternativeId`); its start time is
   picked from the option's own last time. A route opened again keeps the place it has.
+- **In an option of a decision inside a run, a route fills a gap** (`newTourBetween`): it
+  opens with its start where the option, or else the run's entry before the decision, leaves
+  off, and its end where the entry after begins, routed the way either was planned. That
+  is the stretch a ski day's variant replaces, and the router finds the descent between the
+  two lifts with no tap. The tour has no entries yet (`SavedTour.isNew`), so saving it adds
+  them, as from an empty planner. Without a position to start from it opens empty: an end
+  alone would be taken for a start.
 - **The tour lives with the screen** (`autoDispose`): one not added to a day is not kept.
 - **A straight line leaves the entry's mode alone.** `tourToItems` writes no mode for a
   `StraightMode` leg without one, so the mode a user gives the entry afterwards (ski, for

@@ -142,7 +142,8 @@ class RoutePlannerScreen extends ConsumerStatefulWidget {
   /// start-time picker opens, the tour being added after the day's entries.
   final int? latestTime;
 
-  /// The saved tour being edited, or null for a new one.
+  /// The saved tour being edited, or null for a new one. A new tour that
+  /// opens on its first points is one too ([SavedTour.isNew]).
   final SavedTour? editing;
 
   final int tripId;
@@ -428,7 +429,9 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
             onPressed: entries == null || _saving ? null : _save,
             // Editing replaces what is there, which "add" would not say.
             child: Text(
-              widget.editing == null ? l10n.connectionAddToDay : l10n.save,
+              widget.editing?.isNew ?? true
+                  ? l10n.connectionAddToDay
+                  : l10n.save,
             ),
           ),
         ],
