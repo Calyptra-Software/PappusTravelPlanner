@@ -1,20 +1,28 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:travelplanner/core/providers.dart';
 import 'package:travelplanner/data/database/app_database.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/data/database/track_points.dart';
+import 'package:travelplanner/features/attachments/attachment_flow.dart';
 import 'package:travelplanner/features/itinerary/application/itinerary_providers.dart';
 import 'package:travelplanner/features/map/widgets/track_field.dart';
 import 'package:travelplanner/l10n/app_localizations.dart';
+import 'package:xml/xml.dart';
 
 /// What the item form says about the lines an entry followed.
 ///
@@ -101,6 +109,8 @@ void main() {
     // Nothing to remove, either one at a time or all at once.
     expect(find.byIcon(Icons.close), findsNothing);
     expect(find.text('Remove all'), findsNothing);
+    // And nothing to hand to another app.
+    expect(find.text('Open in another app…'), findsNothing);
   });
 
   testWidgets('a line reads as its name, where it came from and how far', (
@@ -260,8 +270,15 @@ void main() {
     late AppDatabase db;
     late int trip;
     late int leg;
+    late List<({String fileName, String gpx, String mimeType})> handed;
+
+    /// What the program the file is handed to answers: taken, not taken, or
+    /// an exception on the way.
+    late Object answer;
 
     setUp(() async {
+      handed = [];
+      answer = true;
       db = AppDatabase.forTesting(NativeDatabase.memory());
       trip = await db
           .into(db.trips)
@@ -296,6 +313,23 @@ void main() {
           overrides: [
             databaseProvider.overrideWithValue(db),
             itemTracksProvider(leg).overrideWith((ref) => Stream.value(rows)),
+            appVersionProvider.overrideWithValue('1.0.0'),
+            // `flutter test` has no program to hand a file to; this records
+            // what would have been handed and says it was taken.
+            openBytesProvider.overrideWithValue(({
+              required fileName,
+              required bytes,
+              required mimeType,
+              required slot,
+            }) async {
+              handed.add((
+                fileName: fileName,
+                gpx: utf8.decode(bytes),
+                mimeType: mimeType,
+              ));
+              if (answer case final Exception error) throw error;
+              return answer as bool;
+            }),
           ],
           child: MaterialApp(
             localizationsDelegates: const [
@@ -351,5 +385,81 @@ void main() {
 
       expect(await db.select(db.tracks).get(), isEmpty);
     });
+
+    testWidgets('the lines are handed to another app as one GPX file', (
+      tester,
+    ) async {
+      await pumpAgainstDb(tester);
+
+      await tester.tap(find.text('Open in another app…'));
+      // The bundle is read from a real database, which takes real time.
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      expect(handed, hasLength(1));
+      expect(handed.single.mimeType, 'application/gpx+xml');
+      // An entry with no label leaves under its trip's title.
+      expect(handed.single.fileName, 'T.gpx');
+      final tracks = XmlDocument.parse(
+        handed.single.gpx,
+      ).findAllElements('trk');
+      expect(tracks.map((t) => t.getElement('name')!.innerText), ['A', 'B']);
+    });
+
+    for (final (what, refusal) in [
+      ('no app takes them', false as Object),
+      ('handing them over fails', const FileSystemException('held open')),
+    ]) {
+      testWidgets('where $what, the desktop saves them instead', (
+        tester,
+      ) async {
+        answer = refusal;
+        final folder = (await tester.runAsync(
+          () => Directory.systemTemp.createTemp('lines'),
+        ))!;
+        addTearDown(() => folder.deleteSync(recursive: true));
+        final selector = _FakeFileSelector('${folder.path}/saved.gpx');
+        final previous = FileSelectorPlatform.instance;
+        FileSelectorPlatform.instance = selector;
+        addTearDown(() => FileSelectorPlatform.instance = previous);
+
+        debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+        await pumpAgainstDb(tester);
+        await tester.tap(find.text('Open in another app…'));
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        // Put back inside the body: the binding checks it before tear-downs.
+        debugDefaultTargetPlatformOverride = null;
+
+        expect(handed, hasLength(1));
+        expect(selector.suggestedName, 'T.gpx');
+        final saved = (await tester.runAsync(
+          () => File('${folder.path}/saved.gpx').readAsString(),
+        ))!;
+        expect(saved, handed.single.gpx);
+      });
+    }
   });
+}
+
+/// The desktop's save dialog, answering with a path chosen in advance.
+class _FakeFileSelector extends FileSelectorPlatform
+    with MockPlatformInterfaceMixin {
+  _FakeFileSelector(this.path);
+
+  final String path;
+
+  String? suggestedName;
+
+  @override
+  Future<FileSaveLocation?> getSaveLocation({
+    List<XTypeGroup>? acceptedTypeGroups,
+    SaveDialogOptions options = const SaveDialogOptions(),
+  }) async {
+    suggestedName = options.suggestedName;
+    return FileSaveLocation(path);
+  }
 }

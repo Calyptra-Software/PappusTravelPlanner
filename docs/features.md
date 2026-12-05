@@ -546,7 +546,8 @@ brings its computed route. The form lists them one per row — the name the file
 where it came from, and how far it runs — and each row has its own remove button, so you
 can throw away the detour and keep the walk. *Remove all* is there from two lines up. A
 line that cannot be drawn is listed too, with nothing where its length would be, which is
-how you get rid of it.
+how you get rid of it. *Open in another app…* hands the entry's lines as a GPX file to an
+app that reads GPX, such as a navigation app, or to the share sheet if none takes it.
 
 A line that came with **heights** (a planned route, a GPX file with elevations, or a
 recording on a device that reports them) shows its climb and descent in its row, with
@@ -712,9 +713,10 @@ An entry with attachments shows **"3 photos"** and **"2 documents"** as two coun
 side rather than one saying "5 attachments", because they are two different acts: a
 photograph is *looked at*, a document is *opened*. Tapping the first opens that entry's
 photographs as a gallery; tapping the second lists its documents, and tapping one of those
-opens it in whatever program on the device reads it — a PDF in the PDF viewer. A document
-that is a picture opens in a gallery of its own instead. If nothing on the device opens the
-file, its sheet opens and says so, with **Share** beside it. A group's label shows the same two as bare icons — it already
+opens it in whatever program on the device reads it — a PDF in the PDF viewer, a GPX file
+in a navigation app. A document that is a picture opens in a gallery of its own instead.
+If nothing on the device opens the file, its sheet opens and says so, with **Share** beside
+it. A group's label shows the same two as bare icons — it already
 carries a name, the journey button, the ⋮ and the drag handle.
 
 The lists themselves are under two headings, *Photos* and *Documents*, each with its own

@@ -469,6 +469,10 @@
   "@trackImport": {
     "description": "Button that picks a GPX file and stores its lines on this entry."
   },
+  "trackOpen": "Open in another app\u2026",
+  "@trackOpen": {
+    "description": "Button that hands the lines stored on this entry, as a GPX file, to an app that opens GPX, such as a navigation app; where none takes it, to the share sheet."
+  },
   "trackRemove": "Remove",
   "@trackRemove": {
     "description": "Tooltip of the button that deletes one of the lines stored on this entry."

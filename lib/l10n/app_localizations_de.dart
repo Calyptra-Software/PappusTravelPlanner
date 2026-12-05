@@ -1070,6 +1070,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get trackImport => 'GPX importieren…';
 
   @override
+  String get trackOpen => 'In anderer App öffnen…';
+
+  @override
   String get trackRemove => 'Entfernen';
 
   @override

@@ -10,6 +10,10 @@ exact commits.
   its notes, costs and photos.
 - **Line colors in the GPX export.** *Export lines (GPX)…* writes each line in the color the
   map draws it in, which OsmAnd and Organic Maps show when they open the file.
+- **A leg's line in another app.** *Open in another app…* under an entry's lines hands
+  them as a GPX file to an app such as OsmAnd or Organic Maps, or to the share sheet.
+- **GPX files as documents.** A GPX file added as a document now opens in an app that reads
+  GPX, including one added before.
 
 ## 1.18.0 — 2026-11-30
 

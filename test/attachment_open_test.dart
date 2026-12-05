@@ -112,7 +112,15 @@ void main() {
   test('the media types a document is stored as come back as extensions', () {
     // One table in both directions, so a type recognised on the way in is
     // named on the way out.
-    for (final extension in ['pdf', 'txt', 'csv', 'json', 'ics', 'zip']) {
+    for (final extension in [
+      'pdf',
+      'txt',
+      'csv',
+      'json',
+      'ics',
+      'zip',
+      'gpx',
+    ]) {
       final prepared = prepareAttachment(
         pdf,
         name: 'x.$extension',
@@ -121,6 +129,29 @@ void main() {
       expect(extensionForMimeType(prepared.mimeType), extension);
     }
     expect(extensionForMimeType('image/png'), 'png');
+  });
+
+  test('a document stored untyped is opened as its extension says', () {
+    // A `.gpx` attached before the app knew the extension is stored as
+    // `application/octet-stream`, which Android hands to nothing.
+    expect(
+      mimeTypeForOpening('application/octet-stream', 'walk.gpx'),
+      'application/gpx+xml',
+    );
+    // A stored type is a fact about the bytes and stays.
+    expect(
+      mimeTypeForOpening('application/pdf', 'walk.gpx'),
+      'application/pdf',
+    );
+    // And a file nobody can name stays untyped.
+    expect(
+      mimeTypeForOpening('application/octet-stream', 'notes.xyz'),
+      'application/octet-stream',
+    );
+    expect(
+      mimeTypeForOpening('application/octet-stream', null),
+      'application/octet-stream',
+    );
   });
 
   group('a tap on a document', () {

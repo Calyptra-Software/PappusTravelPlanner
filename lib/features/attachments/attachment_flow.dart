@@ -259,7 +259,7 @@ Future<bool> openAttachment(WidgetRef ref, Attachment attachment) async {
     return await ref.read(openBytesProvider)(
       fileName: attachmentFileName(attachment),
       bytes: bytes,
-      mimeType: attachment.mimeType,
+      mimeType: mimeTypeForOpening(attachment.mimeType, attachment.name),
       slot: '${attachment.id}',
     );
   } on Exception catch (error) {

@@ -363,10 +363,13 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   type is **not** sent (`application/octet-stream` is what this app's own `.tpt` filter
   answers, so the "viewer" would be Pappus importing it as a trip), and a desktop picks the
   program by the extension, so `attachmentFileName` puts one back on a renamed "Ticket" from
-  the table `extensionForMimeType` shares with the import. Where nothing takes the file, the
-  row's tap opens the sheet with the reason in it, not a snack bar: this list lives in a
-  modal sheet, and a snack bar would be drawn underneath it. Since no row's tap reaches the
-  sheet any more, every row carries a ⋮ to it.
+  the table `extensionForMimeType` shares with the import. A `.gpx` is in that table so
+  that a route kept as a document opens in a navigation app, and since a document is typed
+  once, when attached, `mimeTypeForOpening` reads the extension of one stored untyped
+  before its extension was in the table (only then: a stored type is a fact). Where
+  nothing takes the file, the row's tap opens the sheet with the reason in it, not a snack
+  bar: this list lives in a modal sheet, and a snack bar would be drawn underneath it.
+  Since no row's tap reaches the sheet any more, every row carries a ⋮ to it.
 - **The card reads one map, not one query per card.** `tripCoversProvider` is the
   `watchPositionedItems` rule applied again, in two steps because the thumbnail is a blob:
   `watchCoverCandidates` asks only *where* each photograph sits — no bytes — and

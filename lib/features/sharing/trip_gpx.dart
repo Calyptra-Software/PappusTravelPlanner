@@ -63,11 +63,16 @@ const String _osmandNamespace =
 ///   `<osmand:color>`, an element both OsmAnd and Organic Maps read; the
 ///   red of an entry under way is a state of the moment and is not written.
 ///
+/// With [itemId], only the lines of the entry whose `localId` that is, for
+/// opening one leg elsewhere, and whether or not the entry is live: asked for
+/// on the entry itself, its lines are what was asked for.
+///
 /// Pure (no database, no `BuildContext`), like its two siblings.
 /// [exportedAt] stamps the document (defaults to now); tests pass a fixed value
 /// to get a byte-stable file.
 String? buildTripGpx({
   required TripBundle bundle,
+  int? itemId,
   String? creator,
   DateTime? exportedAt,
 }) {
@@ -75,7 +80,9 @@ String? buildTripGpx({
   final isRoutine = bundle.trip.kind == TripKind.routine;
   final lines = <({BundleItem item, BundleTrack track})>[
     for (final item in bundle.items)
-      if (bundleItemIsLive(item, chosen))
+      if (itemId == null
+          ? bundleItemIsLive(item, chosen)
+          : item.localId == itemId)
         for (final track in item.tracks) (item: item, track: track),
   ];
   if (lines.isEmpty) return null;
@@ -196,13 +203,27 @@ void _points(
 /// Nothing is invented — an entry with no label and a line with no name simply
 /// get no `<name>`, which is the rule the table itself follows.
 String? _nameOf(BundleItem item, BundleTrack track) {
-  final label =
-      item.title ??
-      (item.fromLocation != null || item.toLocation != null
-          ? '${item.fromLocation ?? '?'} → ${item.toLocation ?? '?'}'
-          : item.location);
-  final parts = [?label, ?track.name];
+  final parts = [?_labelOf(item), ?track.name];
   return parts.isEmpty ? null : parts.join(' · ');
+}
+
+/// An entry's title, else its ends, else its place, else null.
+String? _labelOf(BundleItem item) =>
+    item.title ??
+    (item.fromLocation != null || item.toLocation != null
+        ? '${item.fromLocation ?? '?'} → ${item.toLocation ?? '?'}'
+        : item.location);
+
+/// The name the lines of [item] leave the app under: the entry's label, else
+/// the trip's title, made into a name every file system takes (the characters
+/// Windows refuses, and the separators read as a folder, become `_`).
+String itemGpxFileName(TripBundle bundle, BundleItem item) {
+  final cleaned = (_labelOf(item) ?? bundle.trip.title)
+      .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), '_')
+      .trim()
+      // Windows drops a trailing dot or space.
+      .replaceAll(RegExp(r'[. ]+$'), '');
+  return '${cleaned.isEmpty ? 'lines' : cleaned}.$tripGpxExtension';
 }
 
 /// An ARGB color as the `#RRGGBB` both OsmAnd and Organic Maps read. The
