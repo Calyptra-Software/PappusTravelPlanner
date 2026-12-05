@@ -525,9 +525,10 @@ entry is drawn as: the GPX track when it has one, the straight segment when it h
 *Color on the map…* in a group's menu gives all its entries one color at once; each can
 still be given its own afterwards.
 
-Nothing else changes — the timeline, the totals and the exports do not read it. It is a
-choice about the entry, so it travels with a copy and in a shared `.tpt` bundle exactly as
-the plan does, and a connection looked up again keeps the color the run it replaces wore.
+Nothing else changes: the timeline, the totals, the PDF and the calendar export do not read
+it, and a GPX export writes each line in it. It is a choice about the entry, so it travels
+with a copy and in a shared `.tpt` bundle exactly as the plan does, and a connection looked
+up again keeps the color the run it replaces wore.
 The entry that is **under way** is still drawn red, whatever color it carries. On the
 all-trips map every line stays in its trip's accent: there, the color is what says *which
 trip* a line belongs to.
