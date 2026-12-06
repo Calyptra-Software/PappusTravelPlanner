@@ -165,6 +165,49 @@ void main() {
       expect(mapped.shapes, hasLength(4));
     });
 
+    test('a stay ends the place and puts off what comes after it', () {
+      final mapped = tourToItems(
+        [
+          _leg(_bike, [47, 47.1], duration: const Duration(minutes: 60)),
+          const TourPlace(
+            TourWaypoint(LatLng(47.1, 11), isPlace: true, stayMinutes: 45),
+          ),
+          _leg(_bike, [47.1, 47], duration: const Duration(minutes: 20)),
+        ],
+        tripId: 7,
+        date: _day,
+        resolveMode: _resolve,
+        tourId: 't1',
+        startMinutes: 8 * 60,
+      );
+
+      final [_, hut, down] = mapped.items;
+      expect((hut.startMinutes.value, hut.endMinutes.value), (540, 585));
+      expect(hut.endDayOffset.value, 0);
+      expect((down.startMinutes.value, down.endMinutes.value), (585, 605));
+    });
+
+    test('a stay past midnight ends the next day, and the times with it', () {
+      final mapped = tourToItems(
+        [
+          const TourPlace(
+            TourWaypoint(LatLng(47, 11), isPlace: true, stayMinutes: 120),
+          ),
+          _leg(_bike, [47, 47.1], duration: const Duration(minutes: 20)),
+        ],
+        tripId: 7,
+        date: _day,
+        resolveMode: _resolve,
+        tourId: 't1',
+        startMinutes: 23 * 60,
+      );
+
+      final [hut, down] = mapped.items;
+      expect((hut.startMinutes.value, hut.endMinutes.value), (1380, 60));
+      expect(hut.endDayOffset.value, 1);
+      expect(down.startMinutes.value, isNull);
+    });
+
     test('nothing is timed behind a leg of unknown duration', () {
       final mapped = tourToItems(
         [

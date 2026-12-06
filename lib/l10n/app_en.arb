@@ -1803,6 +1803,16 @@
   "routeWaypointTitle": "Waypoint",
   "routeWaypointName": "Name",
   "routeWaypointAsPlace": "Add to the plan as a place",
+  "routeWaypointStay": "Stay",
+  "routeWaypointStayHours": "Hours",
+  "routeWaypointStayMinutes": "Minutes",
+  "routePointStay": "{duration} stay",
+  "@routePointStay": {
+    "placeholders": {
+      "duration": { "type": "String" }
+    },
+    "description": "In the planner's list of points, after how a point is reached: how long the route stays there, e.g. \"45 min stay\"."
+  },
   "routeWaypointRemove": "Remove point",
   "routeWaypointMove": "Move point",
   "routePlanMoveHint": "Tap the map where the point should go.",

@@ -255,6 +255,13 @@ answered (*Ski runs*).
 - **A waypoint marked as a place becomes an entry of its own** between the leg that
   reaches it and the one that leaves it (`tourEntries`). A name alone does not: a car park
   names the ends of two legs without being a stop in the plan.
+- **Only a place has a stay** (`TourWaypoint.stayMinutes`), since the place's entry is what
+  the time is spent in: it ends when the stay is over and the next leg starts then. The
+  total leaves stays out (`tourTotals`): it stands beside the length and the climb and is
+  the time under way. The stay is kept in the place's plan (`RoutePlan.stayMinutes`),
+  because a tour without a start time has no times to read it from; where the entry has
+  both planned times, they win on opening, so an end changed in the entry's form is not put
+  back. An older app ignores the field, so the `.tpt` version is not bumped.
 - **A pace changes how long a way takes, never which way it is** (`domain/pace.dart`). One
   per way of travel and tour, by `paceKeyOf` (a profile's name, or `ski`), for the reason
   the piste grade is one: it is one person's. A factor on the standard speeds: five
@@ -296,8 +303,8 @@ answered (*Ski runs*).
   router's precision, so the lines arrive as `TrackSource.routed` tracks and are drawn
   dashed. The day's entries are bundled into one group by that call.
 - **Times run on from a start time and stop where nothing is known**: behind a leg
-  without a duration, and at midnight. A leg reaching past midnight keeps its arrival in
-  `endDayOffset`; entries after it stay untimed and on the tour's day.
+  without a duration, and at midnight. A leg or a stay reaching past midnight keeps its end
+  in `endDayOffset`; entries after it stay untimed and on the tour's day.
 - **A tour's legs stay out of the unattended connection lookup.** A leg saved with a
   `routePlan` keeps its group out of `plannedJourneys` (`laidOutByPlanner`, see
   `transport-search.md`), or a routine's hike would be swapped for the router's walk.

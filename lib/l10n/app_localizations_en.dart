@@ -3229,6 +3229,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routeWaypointAsPlace => 'Add to the plan as a place';
 
   @override
+  String get routeWaypointStay => 'Stay';
+
+  @override
+  String get routeWaypointStayHours => 'Hours';
+
+  @override
+  String get routeWaypointStayMinutes => 'Minutes';
+
+  @override
+  String routePointStay(String duration) {
+    return '$duration stay';
+  }
+
+  @override
   String get routeWaypointRemove => 'Remove point';
 
   @override

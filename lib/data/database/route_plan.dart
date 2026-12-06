@@ -36,7 +36,7 @@ class RoutePlanPoint {
 /// are found again as a tour: the legs, and the places between them. A leg
 /// also keeps the [waypoints] it was led through, ends included, and how it
 /// was traveled, which is what the router was asked with; a place keeps only
-/// [tour], its position being the entry's own.
+/// [tour] and [stayMinutes], its position being the entry's own.
 ///
 /// The way of travel is kept as plain names ([profile], [straightMode]), read
 /// back by the planner, so this file knows nothing about the planner's types
@@ -55,6 +55,7 @@ class RoutePlan {
     this.pace,
     this.turns = const [],
     this.turnsAsked = false,
+    this.stayMinutes,
   });
 
   /// Shared by the entries one tour was saved as.
@@ -102,6 +103,11 @@ class RoutePlan {
   /// the planner asks for again when the tour is opened.
   final bool turnsAsked;
 
+  /// On a place, how long the tour stays there, where it does. Kept beside the
+  /// entry's times because a tour without a start time has none. An older app
+  /// ignores it.
+  final int? stayMinutes;
+
   bool get isLeg => waypoints.length >= 2;
 
   /// The plan of the same leg traveled the other way. Without its [turns],
@@ -118,6 +124,7 @@ class RoutePlan {
     ski: ski,
     part: part,
     pace: pace,
+    stayMinutes: stayMinutes,
   );
 }
 
@@ -142,6 +149,7 @@ String encodeRoutePlan(RoutePlan plan) => jsonEncode({
   'ski': ?plan.ski,
   'part': ?plan.part,
   'pace': ?plan.pace,
+  'stay': ?plan.stayMinutes,
   if (plan.turnsAsked || plan.turns.isNotEmpty)
     'turns': [
       for (final turn in plan.turns)
@@ -193,6 +201,7 @@ RoutePlan? decodeRoutePlan(String? encoded) {
   final part = json['part'];
   final pace = json['pace'];
   final turns = json['turns'];
+  final stay = json['stay'];
   return RoutePlan(
     tour: tour,
     profile: profile is String ? profile : null,
@@ -216,6 +225,7 @@ RoutePlan? decodeRoutePlan(String? encoded) {
               ),
     ],
     turnsAsked: turns is List,
+    stayMinutes: stay is int && stay > 0 ? stay : null,
   );
 }
 

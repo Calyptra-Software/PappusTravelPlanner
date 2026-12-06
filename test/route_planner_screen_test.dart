@@ -862,6 +862,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('waypoint-1')));
     await tester.pumpAndSettle();
     expect(find.text('Punkt entfernen'), findsOneWidget);
+    await tester.tap(find.text('Als Ort in den Plan aufnehmen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aufenthalt'), findsOneWidget);
     await tester.tap(find.text('Punkt verschieben'));
     await tester.pumpAndSettle();
     expect(find.text('Abbrechen'), findsOneWidget);
@@ -1343,6 +1346,94 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(inSheet(find.text('Summit')), findsOneWidget);
+  });
+
+  testWidgets('a place is given a stay, which the list and the plan show', (
+    tester,
+  ) async {
+    final tripId = await tester.runAsync(
+      () => db.tripDao.createTrip(TripsCompanion.insert(title: 'Hike')),
+    );
+    await open(tester, tripId: tripId!, latestTime: 8 * 60);
+    await tapMap(tester, const Offset(-150, -100));
+    await tapMap(tester, const Offset(0, 0));
+    await tapMap(tester, const Offset(150, 100));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start time'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('waypoint-1')));
+    await tester.pumpAndSettle();
+    // Only a place has a stay.
+    expect(find.text('Stay'), findsNothing);
+    await tester.tap(find.text('Add to the plan as a place'));
+    await tester.pumpAndSettle();
+    // More than an hour may be typed in minutes.
+    await tester.enterText(find.byKey(const ValueKey('stay-minutes')), '90');
+    await tester.tap(inSheet(find.text('Save')));
+    await tester.pumpAndSettle();
+
+    final asked = engine.asked.length;
+    await tester.tap(find.byTooltip('Points'));
+    await tester.pumpAndSettle();
+    expect(inSheet(find.text('On foot · 1 h 30 min stay')), findsOneWidget);
+    await tester.tapAt(const Offset(180, 20));
+    await tester.pumpAndSettle();
+
+    // It opens as hours and minutes, and moving the point keeps it.
+    await tester.tap(find.byKey(const ValueKey('waypoint-1')));
+    await tester.pumpAndSettle();
+    String typed(String key) =>
+        tester.widget<TextField>(find.byKey(ValueKey(key))).controller!.text;
+    expect((typed('stay-hours'), typed('stay-minutes')), ('1', '30'));
+    expect(engine.asked, hasLength(asked), reason: 'a stay asks nobody');
+    await tester.tap(find.text('Move point'));
+    await tester.pumpAndSettle();
+    await tapMap(tester, const Offset(0, 60));
+    await tester.pumpAndSettle();
+
+    await tester.runAsync(() async {
+      await tester.tap(find.widgetWithText(TextButton, 'Add to day'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    final [up, place, down] =
+        await tester.runAsync(
+              () => (db.select(
+                db.itineraryItems,
+              )..orderBy([(i) => OrderingTerm(expression: i.sortOrder)])).get(),
+            )
+            as List<ItineraryItem>;
+    expect(place.startMinutes, up.endMinutes);
+    expect(place.endMinutes, place.startMinutes! + 90);
+    expect(down.startMinutes, place.endMinutes);
+  });
+
+  testWidgets('the waypoint sheet scrolls above the keyboard', (tester) async {
+    // An overflow fails a test by itself.
+    await open(tester, size: const Size(360, 640));
+    await tapMap(tester, const Offset(-60, -60));
+    await tapMap(tester, const Offset(60, 60));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('waypoint-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to the plan as a place'));
+    await tester.pumpAndSettle();
+
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 300 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(inSheet(find.text('Save')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(inSheet(find.text('Save'))).bottom,
+      lessThanOrEqualTo(340),
+    );
   });
 
   testWidgets('the map keeps its size whatever the panel says', (tester) async {

@@ -143,6 +143,25 @@ void main() {
     expect(back.seconds, 6204);
   });
 
+  test('a place keeps its stay, also turned round', () {
+    final encoded = encodeRoutePlan(
+      const RoutePlan(tour: 't1', stayMinutes: 45),
+    );
+
+    expect(decodeRoutePlan(encoded)!.stayMinutes, 45);
+    expect(decodeRoutePlan(reversedRoutePlan(encoded))!.stayMinutes, 45);
+  });
+
+  test('a stay that is no number of minutes is none', () {
+    for (final stay in ['-5', '0', '1e999', '"45"']) {
+      expect(
+        decodeRoutePlan('{"tour":"t","stay":$stay}')!.stayMinutes,
+        isNull,
+        reason: stay,
+      );
+    }
+  });
+
   test('reversing leaves what it cannot read as it is', () {
     expect(reversedRoutePlan(null), isNull);
     expect(reversedRoutePlan('nope'), 'nope');

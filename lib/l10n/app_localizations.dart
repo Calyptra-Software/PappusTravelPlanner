@@ -5347,6 +5347,30 @@ abstract class AppLocalizations {
   /// **'Add to the plan as a place'**
   String get routeWaypointAsPlace;
 
+  /// No description provided for @routeWaypointStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get routeWaypointStay;
+
+  /// No description provided for @routeWaypointStayHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours'**
+  String get routeWaypointStayHours;
+
+  /// No description provided for @routeWaypointStayMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes'**
+  String get routeWaypointStayMinutes;
+
+  /// In the planner's list of points, after how a point is reached: how long the route stays there, e.g. "45 min stay".
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} stay'**
+  String routePointStay(String duration);
+
   /// No description provided for @routeWaypointRemove.
   ///
   /// In en, this message translates to:

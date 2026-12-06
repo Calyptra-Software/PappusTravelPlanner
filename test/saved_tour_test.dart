@@ -111,9 +111,19 @@ void main() {
   Future<List<int>> saveTour({
     String tourId = 't1',
     int? startMinutes,
+    int summitStay = 0,
     Map<String, Pace> paces = const {},
   }) async {
-    final entries = tourEntries(_tour, {
+    final tour = _tour.withWaypoint(
+      3,
+      TourWaypoint(
+        _summit,
+        name: 'Summit',
+        isPlace: true,
+        stayMinutes: summitStay,
+      ),
+    );
+    final entries = tourEntries(tour, {
       0: _answer(const [_home, _carPark], minutes: 45),
       1: _answer(const [_carPark, _bend, _summit], minutes: 120),
     })!;
@@ -300,6 +310,40 @@ void main() {
         );
       }
     });
+
+    test('gives a place its stay, with or without times', () async {
+      for (final startMinutes in [null, 8 * 60]) {
+        await db.delete(db.itineraryItems).go();
+        await saveTour(startMinutes: startMinutes, summitStay: 45);
+
+        final saved = (await open((await items()).first))!;
+
+        expect(saved.tour.waypoints.map((w) => w.stayMinutes), [
+          0,
+          0,
+          0,
+          45,
+          0,
+        ], reason: 'started at $startMinutes');
+      }
+    });
+
+    test(
+      'a stay changed in the entry since is the one it opens with',
+      () async {
+        await saveTour(startMinutes: 8 * 60, summitStay: 45);
+        final summit = (await items())[2];
+        await db
+            .update(db.itineraryItems)
+            .replace(
+              summit.copyWith(endMinutes: Value(summit.startMinutes! + 90)),
+            );
+
+        final saved = (await open((await items()).first))!;
+
+        expect(saved.tour.waypoints[3].stayMinutes, 90);
+      },
+    );
 
     test('keeps the router\'s answers, so opening asks nothing', () async {
       await saveTour();
@@ -610,6 +654,25 @@ void main() {
         expect((drive.startMinutes, drive.endMinutes), (360, 405));
       },
     );
+
+    test('a stay taken away ends the place no longer', () async {
+      await saveTour(startMinutes: 8 * 60, summitStay: 45);
+      final summit = (await items())[2];
+      expect(summit.endMinutes, summit.startMinutes! + 45);
+      final saved = await openInPlanner();
+      final planner = container.read(tourPlannerProvider(saved).notifier);
+
+      planner.updateWaypoint(
+        3,
+        const TourWaypoint(_summit, name: 'Summit', isPlace: true, key: 3),
+      );
+      await planner.save(tripId: tripId, date: _day, startMinutes: 8 * 60);
+
+      final again = (await items())[2];
+      expect(again.id, summit.id);
+      expect(again.startMinutes, summit.startMinutes);
+      expect(again.endMinutes, isNull);
+    });
 
     test(
       'a cost on an entry the tour no longer has moves to its group',

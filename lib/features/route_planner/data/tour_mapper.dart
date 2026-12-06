@@ -44,10 +44,12 @@ class MappedTour {
 ///
 /// With [startMinutes] the entries are timed one after the other, each leg at
 /// the pace set for its way of travel among [paces] ([TourLeg.durationAt]);
-/// the plan keeps the router's duration and the pace beside it. The chain stops at the first leg without one (a line
+/// the plan keeps the router's duration and the pace beside it. A place with a
+/// stay ([TourWaypoint.stayMinutes]) ends when it is over, and the next entry
+/// starts then. The chain stops at the first leg without a duration (a line
 /// drawn by hand) and at midnight: what comes after is left untimed, since a
-/// time behind an unknown stretch would be invented. A leg reaching past
-/// midnight keeps its arrival through `endDayOffset`.
+/// time behind an unknown stretch would be invented. A leg or a stay reaching
+/// past midnight keeps its end through `endDayOffset`.
 ///
 /// With [pisteColor] a descent's notes name the colors of its pistes
 /// ([pisteNote]). Where there is nothing to say the notes are absent, not
@@ -73,6 +75,8 @@ MappedTour tourToItems(
   for (final entry in entries) {
     switch (entry) {
       case TourPlace(:final waypoint):
+        final stay = waypoint.stayMinutes;
+        final end = clock == null || stay == 0 ? null : clock + stay;
         items.add(
           ItineraryItemsCompanion.insert(
             tripId: tripId,
@@ -82,12 +86,21 @@ MappedTour tourToItems(
             lat: Value(waypoint.position.latitude),
             lon: Value(waypoint.position.longitude),
             startMinutes: Value(clock),
-            routePlan: Value(encodeRoutePlan(RoutePlan(tour: tourId))),
+            // Null rather than absent: a place kept whose stay was taken away
+            // ends no longer.
+            endMinutes: Value(end == null ? null : end % _minutesPerDay),
+            endDayOffset: Value(end == null ? 0 : end ~/ _minutesPerDay),
+            routePlan: Value(
+              encodeRoutePlan(
+                RoutePlan(tour: tourId, stayMinutes: stay == 0 ? null : stay),
+              ),
+            ),
           ),
         );
         shapes.add(null);
         elevations.add(null);
         sources.add(TrackSource.routed);
+        if (end != null) clock = end < _minutesPerDay ? end : null;
       case TourLeg(
         :final from,
         :final to,
