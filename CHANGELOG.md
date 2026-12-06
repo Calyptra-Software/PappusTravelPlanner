@@ -5,6 +5,8 @@ exact commits.
 
 ## Unreleased
 
+- **Stays on a planned route.** A point added to the plan as a place can now be given a
+  stay, and the next section starts when it is over.
 - **Statistics for some days of a trip.** A trip's statistics can now be narrowed to any of
   its days. Expenses for the whole trip are left out then.
 - **Distance and climb in the statistics.** The transport statistics now show how far each

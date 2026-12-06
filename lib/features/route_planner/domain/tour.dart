@@ -11,6 +11,7 @@ class TourWaypoint {
     this.position, {
     this.name,
     this.isPlace = false,
+    this.stayMinutes = 0,
     this.key,
     this.byRouter = false,
   });
@@ -35,6 +36,10 @@ class TourWaypoint {
   /// Whether the point becomes an entry of its own in the plan (a summit, a
   /// hut), beside ending the leg that reaches it.
   final bool isPlace;
+
+  /// How long the tour stops at the point before it goes on; 0 for not at all.
+  /// Only a place has one: it is the place's entry that the time is spent in.
+  final int stayMinutes;
 
   bool get isNamed => name != null && name!.trim().isNotEmpty;
 

@@ -5,6 +5,7 @@ import '../../../data/database/app_database.dart';
 import '../../../data/database/route_plan.dart';
 import '../../../data/database/tables.dart';
 import '../../../data/database/track_points.dart';
+import '../../itinerary/entry_times.dart';
 import '../../map/elevation.dart';
 import '../../map/map_features.dart';
 import '../domain/pace.dart';
@@ -369,9 +370,11 @@ SavedTour? savedTourOf(
       if (waypoint.isPlace) index,
   ];
   final placeItems = <int, int>{};
+  final stays = <int, int>{};
   if (placeEntries.length == placeWaypoints.length) {
     for (final (k, item) in placeEntries.indexed) {
       placeItems[placeWaypoints[k]] = item.id;
+      stays[placeWaypoints[k]] = _stayAt(item);
       if (_nonEmpty(item.title) case final title?) {
         names[placeWaypoints[k]] = title;
       }
@@ -383,6 +386,7 @@ SavedTour? savedTourOf(
         waypoint.position,
         name: names[index] ?? waypoint.name,
         isPlace: waypoint.isPlace,
+        stayMinutes: stays[index] ?? 0,
         key: index,
       ),
   ];
@@ -449,6 +453,17 @@ SavedTour? savedTourOf(
     runParts: runParts,
     paces: paces,
   );
+}
+
+/// How long the tour stays at the place [item]: between its planned times where
+/// it has both, so that an end changed in the entry's form since is what the
+/// planner shows and saves back, else what its plan kept.
+int _stayAt(ItineraryItem item) {
+  final EntryTimes(:plannedStart, :plannedEnd) = item.times;
+  if (plannedStart != null && plannedEnd != null && plannedEnd > plannedStart) {
+    return plannedEnd - plannedStart;
+  }
+  return decodeRoutePlan(item.routePlan)?.stayMinutes ?? 0;
 }
 
 String? _nonEmpty(String? text) {

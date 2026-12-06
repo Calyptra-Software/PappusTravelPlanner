@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart'
+    show FilteringTextInputFormatter, LengthLimitingTextInputFormatter;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -1254,7 +1256,8 @@ class _ChangeWaypoint extends _WaypointEdit {
   final TourWaypoint waypoint;
 }
 
-/// One waypoint's name, whether it is a place of its own, and its removal.
+/// One waypoint's name, whether it is a place of its own and how long the tour
+/// stays there, and its removal.
 class _WaypointSheet extends StatefulWidget {
   const _WaypointSheet({required this.waypoint});
 
@@ -1269,10 +1272,28 @@ class _WaypointSheetState extends State<_WaypointSheet> {
     text: widget.waypoint.name,
   );
   late bool _isPlace = widget.waypoint.isPlace;
+  late final TextEditingController _hours = _figure(
+    widget.waypoint.stayMinutes ~/ 60,
+  );
+  late final TextEditingController _minutes = _figure(
+    widget.waypoint.stayMinutes % 60,
+  );
+
+  /// A field holding [value], empty for 0.
+  static TextEditingController _figure(int value) =>
+      TextEditingController(text: value == 0 ? null : '$value');
+
+  /// The stay as typed. More than 59 minutes are taken as they are: "90" in
+  /// the minutes is an hour and a half.
+  int get _stayMinutes =>
+      (int.tryParse(_hours.text) ?? 0) * 60 +
+      (int.tryParse(_minutes.text) ?? 0);
 
   @override
   void dispose() {
     _name.dispose();
+    _hours.dispose();
+    _minutes.dispose();
     super.dispose();
   }
 
@@ -1283,7 +1304,7 @@ class _WaypointSheetState extends State<_WaypointSheet> {
   Widget _content(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         16,
         0,
@@ -1307,6 +1328,7 @@ class _WaypointSheetState extends State<_WaypointSheet> {
             value: _isPlace,
             onChanged: (value) => setState(() => _isPlace = value),
           ),
+          if (_isPlace) _stayRow(l10n, theme),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
@@ -1340,6 +1362,7 @@ class _WaypointSheetState extends State<_WaypointSheet> {
                         widget.waypoint.position,
                         name: name.isEmpty ? null : name,
                         isPlace: _isPlace,
+                        stayMinutes: _isPlace ? _stayMinutes : 0,
                         key: widget.waypoint.key,
                       ),
                     ),
@@ -1349,6 +1372,41 @@ class _WaypointSheetState extends State<_WaypointSheet> {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+
+  /// How long the tour stays at the place, in hours and minutes.
+  Widget _stayRow(AppLocalizations l10n, ThemeData theme) {
+    Widget field(String key, TextEditingController controller, String label) =>
+        SizedBox(
+          width: 88,
+          child: TextField(
+            key: ValueKey(key),
+            controller: controller,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(3),
+            ],
+            decoration: InputDecoration(labelText: label),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.routeWaypointStay,
+              style: theme.textTheme.bodyLarge,
+            ),
+          ),
+          const SizedBox(width: 8),
+          field('stay-hours', _hours, l10n.routeWaypointStayHours),
+          const SizedBox(width: 8),
+          field('stay-minutes', _minutes, l10n.routeWaypointStayMinutes),
         ],
       ),
     );
@@ -1493,11 +1551,18 @@ class _PointsSheet extends ConsumerWidget {
                         ? waypoint.name!.trim()
                         : formatCoordinates(waypoint.position),
                   ),
-                  // What a point keeps when it is moved: how it is reached.
+                  // What a point keeps when it is moved: how it is reached, and
+                  // how long the tour stays there.
                   subtitle: Text(
-                    index == 0
-                        ? l10n.routePointStart
-                        : plannerModeLabel(tour.modes[index - 1], l10n),
+                    [
+                      index == 0
+                          ? l10n.routePointStart
+                          : plannerModeLabel(tour.modes[index - 1], l10n),
+                      if (waypoint.stayMinutes > 0)
+                        l10n.routePointStay(
+                          formatStayDuration(l10n, waypoint.stayMinutes),
+                        ),
+                    ].join(' · '),
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,

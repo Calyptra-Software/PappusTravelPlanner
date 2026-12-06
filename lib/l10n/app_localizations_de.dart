@@ -3247,6 +3247,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get routeWaypointAsPlace => 'Als Ort in den Plan aufnehmen';
 
   @override
+  String get routeWaypointStay => 'Aufenthalt';
+
+  @override
+  String get routeWaypointStayHours => 'Stunden';
+
+  @override
+  String get routeWaypointStayMinutes => 'Minuten';
+
+  @override
+  String routePointStay(String duration) {
+    return '$duration Aufenthalt';
+  }
+
+  @override
   String get routeWaypointRemove => 'Punkt entfernen';
 
   @override

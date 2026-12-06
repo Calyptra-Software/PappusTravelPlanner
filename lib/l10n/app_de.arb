@@ -1082,6 +1082,15 @@
   "routeWaypointTitle": "Wegpunkt",
   "routeWaypointName": "Name",
   "routeWaypointAsPlace": "Als Ort in den Plan aufnehmen",
+  "routeWaypointStay": "Aufenthalt",
+  "routeWaypointStayHours": "Stunden",
+  "routeWaypointStayMinutes": "Minuten",
+  "routePointStay": "{duration} Aufenthalt",
+  "@routePointStay": {
+    "placeholders": {
+      "duration": { "type": "String" }
+    }
+  },
   "routeWaypointRemove": "Punkt entfernen",
   "routeWaypointMove": "Punkt verschieben",
   "routePlanMoveHint": "Tippe auf die Karte, wohin der Punkt soll.",

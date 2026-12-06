@@ -418,7 +418,9 @@ and plans the route into that option. In a choice inside a group, the route star
 the option or the entry before the choice ends, and runs to where the entry after it begins.
 
 Tap a point to name it, to add it to the plan as a place of its own, to move it (the next
-tap on the map says where to) or to remove it. Tap a line to travel that section another
+tap on the map says where to) or to remove it. A place can be given a *Stay*, and the route
+goes on when it is over; the duration under the map is the time under way, without stays.
+Tap a line to travel that section another
 way, or to add a point there. The points are numbered in the order of the route; the list
 button under the map shows them in that order, where dragging one changes it and the bin
 on a point removes it. A point moved this way is still reached the way it was. *Start time* gives the entries times,

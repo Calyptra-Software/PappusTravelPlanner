@@ -286,8 +286,8 @@ class TourPlannerController extends Notifier<TourPlannerState> {
 
   void removeWaypoint(int index) => _setTour(state.tour.without(index));
 
-  /// Puts the waypoint at [index] somewhere else, keeping its name and whether
-  /// it is a place.
+  /// Puts the waypoint at [index] somewhere else, keeping its name, whether it
+  /// is a place and how long the tour stays there.
   void moveWaypoint(int index, LatLng position) {
     final waypoint = state.tour.waypoints[index];
     updateWaypoint(
@@ -296,6 +296,7 @@ class TourPlannerController extends Notifier<TourPlannerState> {
         position,
         name: waypoint.name,
         isPlace: waypoint.isPlace,
+        stayMinutes: waypoint.stayMinutes,
         key: waypoint.key,
       ),
     );
