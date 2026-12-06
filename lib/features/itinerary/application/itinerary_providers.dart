@@ -6,7 +6,9 @@ import '../../../data/database/track_points.dart';
 import '../../map/map_features.dart';
 import '../../map/track_summary.dart';
 import '../../../data/database/app_database.dart';
+import '../../trips/application/stats_days_provider.dart';
 import '../../trips/application/stats_trips_provider.dart';
+import '../../trips/stats_days.dart';
 import '../live_items.dart';
 import '../transport_stats.dart';
 
@@ -156,6 +158,32 @@ final transportStatsProvider = Provider.autoDispose.family<TransportStats, int>(
     return computeTransportStats(liveItems(items, chosen), tracks: tracks);
   },
 );
+
+/// The days a trip's statistics can be narrowed to: those its chosen plan has
+/// an entry on ([statDays]).
+final statDaysProvider = Provider.autoDispose.family<List<DateTime>, int>((
+  ref,
+  tripId,
+) {
+  final items = ref.watch(itineraryProvider(tripId)).value ?? const [];
+  return statDays(liveItems(items, ref.watch(chosenBranchIdsProvider(tripId))));
+});
+
+/// [transportStatsProvider] as the trip's statistics screen shows it: narrowed
+/// to the days picked there ([statsDaysProvider]), if any.
+final shownTransportStatsProvider = Provider.autoDispose
+    .family<TransportStats, int>((ref, tripId) {
+      final days = ref.watch(statsDaysProvider(tripId));
+      if (days == null) return ref.watch(transportStatsProvider(tripId));
+      final items = ref.watch(itineraryProvider(tripId)).value;
+      if (items == null) return const TransportStats([]);
+      final chosen = ref.watch(chosenBranchIdsProvider(tripId));
+      final tracks = ref.watch(tripTracksProvider(tripId)).value ?? const {};
+      return computeTransportStats(
+        itemsOnDays(liveItems(items, chosen), days),
+        tracks: tracks,
+      );
+    });
 
 /// Transport statistics pooled across the trips the statistics count — the
 /// overall overview. Each trip is aggregated (and time-balanced) on its own and

@@ -1441,6 +1441,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statsNoData => '还没有可分析的费用';
 
   @override
+  String get statsDaysTitle => 'Days';
+
+  @override
+  String get statsAllDays => 'All days';
+
+  @override
+  String statsDaysMatching(int shown, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$shown of $total days',
+      one: '$shown of 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsTripCostsLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Not counted: $count expenses for the whole trip',
+      one: 'Not counted: 1 expense for the whole trip',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get statsNoTransport => '还没有可分析的交通路段';
 
   @override

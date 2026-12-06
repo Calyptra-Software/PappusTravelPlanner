@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/tables.dart';
+import '../../itinerary/application/itinerary_providers.dart';
+import '../../trips/application/stats_days_provider.dart';
 import '../../trips/application/stats_trips_provider.dart';
+import '../../trips/stats_days.dart';
 import '../../trips/application/trip_providers.dart';
 import '../trip_stats.dart';
 import 'currency_providers.dart';
@@ -124,19 +127,44 @@ final tripStatsProvider = Provider.autoDispose.family<TripStats, int>((
   tripId,
 ) {
   final costs = ref.watch(countedCostsProvider(tripId)).value;
+  if (costs == null) return const TripStats([]);
+  return _statsOf(ref, tripId, costs);
+});
+
+/// [tripStatsProvider] as the trip's statistics screen shows it: narrowed to
+/// the days picked there ([statsDaysProvider]), if any, with the number of
+/// expenses that had to be left out for belonging to no day ([costsOnDays]).
+final shownTripStatsProvider = Provider.autoDispose
+    .family<({TripStats stats, int leftOut}), int>((ref, tripId) {
+      final days = ref.watch(statsDaysProvider(tripId));
+      if (days == null) {
+        return (stats: ref.watch(tripStatsProvider(tripId)), leftOut: 0);
+      }
+      final costs = ref.watch(countedCostsProvider(tripId)).value;
+      final items = ref.watch(itineraryProvider(tripId)).value;
+      if (costs == null || items == null) {
+        return (stats: const TripStats([]), leftOut: 0);
+      }
+      final onDays = costsOnDays(costs, items, days);
+      return (
+        stats: _statsOf(ref, tripId, onDays.costs),
+        leftOut: onDays.leftOut,
+      );
+    });
+
+/// [computeTripStats] over [costs] of trip [tripId], with the trip's rosters.
+TripStats _statsOf(Ref ref, int tripId, List<Cost> costs) {
   final beneficiaries = ref.watch(tripBeneficiariesProvider(tripId)).value;
   final invited = ref.watch(tripInvitedProvider(tripId)).value;
   final participants = ref.watch(tripParticipantsProvider(tripId)).value;
-  final book = ref.watch(currencyBookProvider);
-  if (costs == null) return const TripStats([]);
   return computeTripStats(
     costs,
     beneficiaries ?? const {},
     [for (final p in participants ?? const <Person>[]) p.name],
-    book,
+    ref.watch(currencyBookProvider),
     invitedByCost: invited ?? const {},
   );
-});
+}
 
 /// Expense statistics pooled across the trips the statistics count — the
 /// overall overview. Each trip is computed on its own (so costs still fall back

@@ -1467,6 +1467,34 @@ class AppLocalizationsDe extends AppLocalizations {
   String get statsNoData => 'Noch keine Ausgaben zum Auswerten';
 
   @override
+  String get statsDaysTitle => 'Tage';
+
+  @override
+  String get statsAllDays => 'Alle Tage';
+
+  @override
+  String statsDaysMatching(int shown, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$shown von $total Tagen',
+      one: '$shown von 1 Tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsTripCostsLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nicht gezählt: $count Ausgaben für die ganze Reise',
+      one: 'Nicht gezählt: 1 Ausgabe für die ganze Reise',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get statsNoTransport => 'Noch keine Strecken zum Auswerten';
 
   @override

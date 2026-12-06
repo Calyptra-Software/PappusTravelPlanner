@@ -5,6 +5,8 @@ exact commits.
 
 ## Unreleased
 
+- **Statistics for some days of a trip.** A trip's statistics can now be narrowed to any of
+  its days. Expenses for the whole trip are left out then.
 - **Distance and climb in the statistics.** The transport statistics now show how far each
   mode took you and, where the routes carry heights, how much it climbed and descended.
   Legs without a route count as the straight line between their ends, and the screen says

@@ -898,6 +898,16 @@
   },
   "statsTabTransport": "Transport",
   "statsNoData": "No expenses to analyze yet",
+  "statsDaysTitle": "Days",
+  "statsAllDays": "All days",
+  "statsDaysMatching": "{total, plural, =1{{shown} of 1 day} other{{shown} of {total} days}}",
+  "@statsDaysMatching": {
+    "placeholders": { "shown": { "type": "int" }, "total": { "type": "int" } }
+  },
+  "statsTripCostsLeftOut": "{count, plural, =1{Not counted: 1 expense for the whole trip} other{Not counted: {count} expenses for the whole trip}}",
+  "@statsTripCostsLeftOut": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "statsNoTransport": "No transport legs to analyze yet",
   "statsByCategory": "By category",
   "statsByMode": "By mode",

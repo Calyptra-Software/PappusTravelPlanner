@@ -269,6 +269,12 @@ over each time the screen is opened. A trip counts whole or not at all, so one s
 Year counts toward either year with all of its costs. Countries marked by hand count only
 while nothing is filtered.
 
+A trip's own statistics can be narrowed to some of its days with the calendar button in
+their app bar, and a line above the tabs says how many days are counted. An entry counts on
+the day it starts, and an expense on the day of its entry or group; expenses for the whole
+trip have no day, so they are left out and the expenses tab says how many. The balances are
+hidden meanwhile, since debts are settled for the whole trip.
+
 Both of the app's time axes are kept side by side — what was planned, and what was
 actually recorded — so a trip's timetable can be held against the day it turned into. And
 as with the money, only live entries count: an option you considered and dropped never
