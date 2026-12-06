@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/date_format.dart';
+import '../../../core/format/distance_total_format.dart';
 import '../../../core/format/money_format.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../data/database/app_database.dart';
@@ -755,10 +756,12 @@ class _BalancesSection extends StatelessWidget {
 /// happened.
 enum _TransportView { planned, actual }
 
-/// Per-mode transport breakdown: a summary of total legs and time, then each
-/// [TransportMode] with its leg count and total time stacked as two bars. A
-/// planned/actual toggle swaps both figures between the plan and what was
-/// recorded — the transport mirror of the expense tab. See [computeTransportStats].
+/// Per-mode transport breakdown: a summary of total legs, time and distance,
+/// then each [TransportMode] with its leg count, total time and distance stacked
+/// as bars, and its climb where its lines carry heights. A planned/actual toggle
+/// swaps the legs and time between the plan and what was recorded — the
+/// transport mirror of the expense tab. Distance has one answer per leg and does
+/// not move with the toggle. See [computeTransportStats].
 class _TransportTab extends StatefulWidget {
   const _TransportTab({required this.stats, required this.accent});
 
@@ -798,6 +801,15 @@ class _TransportTabState extends State<_TransportTab> {
     final totalTime = actual
         ? stats.totalActualMinutes
         : stats.totalPlannedMinutes;
+    final localeName = Localizations.localeOf(context).languageCode;
+    final totalMeters = stats.totalMeters;
+    final maxMeters = stats.byMode.fold<double>(
+      0,
+      (m, s) => s.meters > m ? s.meters : m,
+    );
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -815,12 +827,39 @@ class _TransportTabState extends State<_TransportTab> {
             const SizedBox(width: 12),
             Text(
               l10n.statsTotalTime(formatDurationHm(totalTime)),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: muted,
             ),
           ],
         ),
+        if (totalMeters > 0) ...[
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: [
+              Text(
+                formatDistanceTotal(totalMeters, localeName),
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (stats.totalChordMeters > 0)
+                Text(
+                  l10n.statsChordShare(
+                    formatDistanceTotal(stats.totalChordMeters, localeName),
+                  ),
+                  style: muted,
+                ),
+            ],
+          ),
+        ],
+        if (stats.totalUnmeasuredLegs > 0) ...[
+          const SizedBox(height: 4),
+          Text(
+            l10n.statsUnmeasuredLegs(stats.totalUnmeasuredLegs),
+            style: muted,
+          ),
+        ],
         const SizedBox(height: 16),
         Align(
           alignment: Alignment.centerLeft,
@@ -849,6 +888,9 @@ class _TransportTabState extends State<_TransportTab> {
             minutes: timeOf(mode),
             legsFraction: maxCount == 0 ? 0 : countOf(mode) / maxCount,
             timeFraction: maxTime == 0 ? 0 : timeOf(mode) / maxTime,
+            distance: totalMeters > 0 ? mode : null,
+            distanceFraction: maxMeters == 0 ? 0 : mode.meters / maxMeters,
+            localeName: localeName,
             accent: widget.accent,
           ),
       ],
@@ -857,7 +899,8 @@ class _TransportTabState extends State<_TransportTab> {
 }
 
 /// One mode's row in the transport breakdown: its icon and name, with the leg
-/// count and total time stacked underneath as two labelled bars.
+/// count, total time and distance stacked underneath as labelled bars, and a
+/// line saying how much of the distance is straight-line and what it climbed.
 class _TransportModeRow extends ConsumerWidget {
   const _TransportModeRow({
     required this.mode,
@@ -865,6 +908,9 @@ class _TransportModeRow extends ConsumerWidget {
     required this.minutes,
     required this.legsFraction,
     required this.timeFraction,
+    required this.distance,
+    required this.distanceFraction,
+    required this.localeName,
     required this.accent,
   });
 
@@ -874,13 +920,41 @@ class _TransportModeRow extends ConsumerWidget {
   final int minutes;
   final double legsFraction;
   final double timeFraction;
+
+  /// The mode's figures, read for its distance and climb; null while no leg of
+  /// any mode has a distance, so a trip without positions shows no empty bar.
+  final TransportModeStat? distance;
+  final double distanceFraction;
+  final String localeName;
   final Color accent;
+
+  /// What qualifies the distance bar: how much of it is straight-line, and the
+  /// climb with how much of the distance it covers when that is not all of it.
+  String? _details(AppLocalizations l10n) {
+    final stat = distance;
+    if (stat == null) return null;
+    String km(double meters) => formatDistanceTotal(meters, localeName);
+    final parts = [
+      if (stat.chordMeters > 0) l10n.statsChordShare(km(stat.chordMeters)),
+      if (stat.ascent > 0 || stat.descent > 0)
+        l10n.statsClimb(
+          formatHeightTotal(stat.ascent, localeName),
+          formatHeightTotal(stat.descent, localeName),
+        ),
+      // Compared as printed: a difference too small to show is not a gap.
+      if (stat.climbedMeters > 0 && km(stat.climbedMeters) != km(stat.meters))
+        l10n.statsClimbCoverage(km(stat.climbedMeters), km(stat.meters)),
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final modeRow = ref.watch(transportModesByIdProvider)[mode];
+    final stat = distance;
+    final details = _details(l10n);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -916,6 +990,28 @@ class _TransportModeRow extends ConsumerWidget {
                   fraction: timeFraction,
                   color: accent,
                 ),
+                if (stat != null) ...[
+                  const SizedBox(height: 6),
+                  _MetricBar(
+                    caption: l10n.statsScopeDistance,
+                    // A mode none of whose legs could be measured has no
+                    // distance, which is not the same as none at all.
+                    value: stat.unmeasuredLegs == stat.legs
+                        ? '–'
+                        : formatDistanceTotal(stat.meters, localeName),
+                    fraction: distanceFraction,
+                    color: accent,
+                  ),
+                ],
+                if (details != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    details,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -926,7 +1022,7 @@ class _TransportModeRow extends ConsumerWidget {
 }
 
 /// A captioned proportional bar with a trailing value — one line of a
-/// [_TransportModeRow] (its legs or its time).
+/// [_TransportModeRow] (its legs, time or distance).
 class _MetricBar extends StatelessWidget {
   const _MetricBar({
     required this.caption,

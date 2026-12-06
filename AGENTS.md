@@ -79,7 +79,7 @@ the obvious change was once made and turned out wrong.
 | [`sharing.md`](docs/design/sharing.md) | `TripBundle` / `.tpt` versions, PDF, `.ics`, `.gpx` |
 | [`route-planner.md`](docs/design/route-planner.md) | the tour planner: `RouteEngine` and BRouter, `Tour`, runs and legs, `tourToItems` |
 | [`map.md`](docs/design/map.md) | both maps, pins and clusters, the point picker, device location, `PositionFeed`, track recording, basemaps |
-| [`tracks.md`](docs/design/tracks.md) | `Tracks`, the polyline codec, GPX import and splitting, routed shapes, `TrackDisplay`, chords, entry colors |
+| [`tracks.md`](docs/design/tracks.md) | `Tracks`, the polyline codec, GPX import and splitting, routed shapes, `TrackDisplay`, chords, entry colors, distance and climb in the statistics |
 | [`countries.md`](docs/design/countries.md) | the countries tab, `assets/geo/countries.json` and its builder, hand marks |
 | [`attachments.md`](docs/design/attachments.md) | attachments, EXIF and `ACCESS_MEDIA_LOCATION`, photos on the map, the gallery, cover photos, documents |
 | [`database.md`](docs/design/database.md) | the database file: auto-vacuum, the storage tile, switching/importing/exporting, migrations |

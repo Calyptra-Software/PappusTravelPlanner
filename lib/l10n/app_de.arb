@@ -371,6 +371,11 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "statsTotalTime": "{duration} gesamt",
+  "statsScopeDistance": "Distanz",
+  "statsChordShare": "davon {distance} Luftlinie",
+  "statsClimb": "↑ {ascent}  ↓ {descent}",
+  "statsClimbCoverage": "Höhen für {covered} von {total}",
+  "statsUnmeasuredLegs": "{count, plural, =1{1 Strecke ohne messbare Länge} other{{count} Strecken ohne messbare Länge}}",
   "@statsTotalTime": {
     "placeholders": { "duration": { "type": "String" } }
   },

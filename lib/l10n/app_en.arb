@@ -911,6 +911,23 @@
   "@statsTotalTime": {
     "placeholders": { "duration": { "type": "String" } }
   },
+  "statsScopeDistance": "Distance",
+  "statsChordShare": "{distance} of it as the crow flies",
+  "@statsChordShare": {
+    "placeholders": { "distance": { "type": "String" } }
+  },
+  "statsClimb": "↑ {ascent}  ↓ {descent}",
+  "@statsClimb": {
+    "placeholders": { "ascent": { "type": "String" }, "descent": { "type": "String" } }
+  },
+  "statsClimbCoverage": "heights for {covered} of {total}",
+  "@statsClimbCoverage": {
+    "placeholders": { "covered": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "statsUnmeasuredLegs": "{count, plural, =1{1 leg with no measurable length} other{{count} legs with no measurable length}}",
+  "@statsUnmeasuredLegs": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "statsByPerson": "By person",
   "statsScopePaid": "Paid",
   "statsScopeShare": "Share",

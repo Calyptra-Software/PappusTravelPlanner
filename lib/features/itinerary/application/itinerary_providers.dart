@@ -141,16 +141,19 @@ final chosenBranchIdsProvider = Provider.autoDispose.family<Set<int>, int>((
   return branches == null ? const {} : chosenBranchIds(branches);
 });
 
-/// Per-mode transport statistics for a trip: how many legs and how much time
-/// each [TransportMode] accounts for. Derives from the trip's *live* legs (the
-/// plan as it stands — unchosen alternatives are excluded, just as they are
-/// from the money) via [computeTransportStats].
+/// Per-mode transport statistics for a trip: how many legs, how much time and
+/// how far each [TransportMode] accounts for. Derives from the trip's *live*
+/// legs (the plan as it stands — unchosen alternatives are excluded, just as
+/// they are from the money) and the lines they carry, via
+/// [computeTransportStats]. Until the lines have loaded, every leg is measured
+/// by its straight line, as one carrying none would be.
 final transportStatsProvider = Provider.autoDispose.family<TransportStats, int>(
   (ref, tripId) {
     final items = ref.watch(itineraryProvider(tripId)).value;
     if (items == null) return const TransportStats([]);
     final chosen = ref.watch(chosenBranchIdsProvider(tripId));
-    return computeTransportStats(liveItems(items, chosen));
+    final tracks = ref.watch(tripTracksProvider(tripId)).value ?? const {};
+    return computeTransportStats(liveItems(items, chosen), tracks: tracks);
   },
 );
 

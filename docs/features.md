@@ -254,10 +254,13 @@ duplicating it would invent money inside the settle-up.
 
 The bar-chart button in a trip's app bar opens its **Statistics**, which has three tabs:
 **Expenses**, **Transport**, and the **Countries** one described with the map. The
-transport one counts the traveling — for each mode, how
-many legs used it and how much time they came to, most-used first — and a **Legs** / **Time**
-switch decides which of the two the bars are sized by. The overview's overflow menu holds
-the same thing across every trip at once, as **Overall statistics**.
+transport one counts the traveling — for each mode, how many legs used it, how much time
+they came to and how far they went, most-used first — and a **Planned** / **Actual** switch
+decides which times the legs and time are read from. A leg's distance is measured along
+its recorded or imported line, else along its planned route, else as the straight line
+between its ends, and the screen says how much of a total is straight-line. Where the
+lines carry heights, a mode also shows its climb and descent. The overview's overflow
+menu holds the same thing across every trip at once, as **Overall statistics**.
 
 The overall statistics can be narrowed to some of the trips — by status, dates, tag,
 routine, or participant — with the filter button in their app bar, and a line above the

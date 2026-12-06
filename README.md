@@ -32,7 +32,7 @@ website is [calyptra-software.org/pappus](https://calyptra-software.org/pappus/)
 | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-journey-search.png" alt="Connection search results from a live timetable" width="250"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05-attachments.png" alt="Photos and documents attached to a train journey" width="250"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06-map.png" alt="The trip drawn on a map, with routes, photos and hut markers" width="250"> |
 | **Real departures** from an open timetable, ready to drop straight into the day | **Tickets where the journey is** — photos and files on a leg, a whole run, or the trip | **The route on the map** — underlying GPX data and color of your choice |
 | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07-stats-expenses.png" alt="Expenses by category and person, with settle-up" width="250"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08-stats-transport.png" alt="Legs and time per transport mode" width="250"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/09-stats-countries.png" alt="Visited countries filled in on a world map, counted by region" width="250"> |
-| **Where the money went** — by category, by person, and the shortest way to settle up | **How you actually traveled** — legs and time per mode, planned against recorded | **Where you've been** — countries your trips touched, plus the ones you tick yourself |
+| **Where the money went** — by category, by person, and the shortest way to settle up | **How you actually traveled** — legs, time, distance and climb per mode | **Where you've been** — countries your trips touched, plus the ones you tick yourself |
 
 ## Get the app
 
@@ -102,7 +102,7 @@ For macOS and iOS, which have no release builds, or to build any of the four you
 - **Countries you have been to** — the world drawn from bundled outlines, counted from
   your trips or entered manually.
 - **Statistics** — spending by category and by person, and how you actually traveled:
-  legs and time per transport mode, planned against what really happened.
+  legs, time, distance and climb per transport mode, planned against what really happened.
 - **Settle-up** — paid versus fair share, a minimal set of payments to square up, and
   settlements you can book back once they are paid.
 - **Checklists** per trip, movable and copyable to the next one.
