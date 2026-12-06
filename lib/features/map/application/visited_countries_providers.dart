@@ -5,7 +5,9 @@ import '../../../core/providers.dart';
 import '../../../data/database/app_database.dart';
 import '../../itinerary/application/itinerary_providers.dart';
 import '../../itinerary/live_items.dart';
+import '../../trips/application/stats_days_provider.dart';
 import '../../trips/application/stats_trips_provider.dart';
+import '../../trips/stats_days.dart';
 import '../visited_countries.dart';
 
 /// The world's country outlines, read from the bundle once.
@@ -60,8 +62,12 @@ final visitedCountriesProvider = Provider.autoDispose.family<Set<String>, int?>(
       // does: an option nobody chose is a road not taken, and it did not take
       // anybody to a country either. The cross-trip query applies the same rule
       // in SQL, so it needs no filtering here.
+      // Narrowed to the days picked on the trip's statistics screen, the only
+      // place a single trip's countries are read.
       final all = ref.watch(itineraryProvider(tripId)).value ?? const [];
-      items = liveItems(all, ref.watch(chosenBranchIdsProvider(tripId)));
+      final live = liveItems(all, ref.watch(chosenBranchIdsProvider(tripId)));
+      final days = ref.watch(statsDaysProvider(tripId));
+      items = days == null ? live : itemsOnDays(live, days);
     }
     return visitedAreaCodes(outlines, visitedPoints(items));
   },

@@ -12,6 +12,7 @@ import '../../itinerary/application/transport_mode_providers.dart';
 import '../../itinerary/transport_stats.dart';
 import '../../itinerary/widgets/transport_mode.dart';
 import '../../map/widgets/visited_countries_map.dart';
+import '../../trips/application/stats_days_provider.dart';
 import '../../trips/application/stats_trips_provider.dart';
 import '../../trips/application/trip_providers.dart';
 import '../../trips/trip_filter.dart';
@@ -22,6 +23,7 @@ import '../application/currency_providers.dart';
 import '../cost_reason_icons.dart';
 import '../trip_stats.dart';
 import 'cost_form_sheet.dart';
+import 'stats_days_sheet.dart';
 
 /// Which per-person figure the balances section shows.
 enum _PersonView { paid, share, balances }
@@ -52,12 +54,18 @@ class _TripStatsScreenState extends ConsumerState<TripStatsScreen> {
     final tripId = widget.tripId;
     final allTrips = tripId == null;
     final trip = allTrips ? null : ref.watch(tripProvider(tripId)).value;
-    final stats = allTrips
+    // A single trip may be narrowed to some of its days; see statsDaysProvider.
+    final days = allTrips ? null : ref.watch(statsDaysProvider(tripId));
+    final statDays = allTrips
+        ? const <DateTime>[]
+        : ref.watch(statDaysProvider(tripId));
+    final shown = allTrips ? null : ref.watch(shownTripStatsProvider(tripId));
+    final TripStats stats = shown == null
         ? ref.watch(allTripsStatsProvider)
-        : ref.watch(tripStatsProvider(tripId));
+        : shown.stats;
     final transportStats = allTrips
         ? ref.watch(allTripsTransportStatsProvider)
-        : ref.watch(transportStatsProvider(tripId));
+        : ref.watch(shownTransportStatsProvider(tripId));
     final meName = ref.watch(mePersonProvider).value?.name;
     final book = ref.watch(currencyBookProvider);
     final accent = trip != null
@@ -98,6 +106,15 @@ class _TripStatsScreenState extends ConsumerState<TripStatsScreen> {
                 ),
                 onPressed: () => _openFilters(query),
               ),
+            if (tripId != null && statDays.length > 1)
+              IconButton(
+                tooltip: l10n.statsDaysTitle,
+                icon: Badge(
+                  isLabelVisible: days != null,
+                  child: const Icon(Icons.date_range),
+                ),
+                onPressed: () => _openDays(tripId, statDays, days),
+              ),
           ],
           bottom: TabBar(
             tabs: [
@@ -109,6 +126,17 @@ class _TripStatsScreenState extends ConsumerState<TripStatsScreen> {
         ),
         body: _withCountLine(
           query,
+          tripId == null || days == null
+              ? null
+              : QueryResultLine(
+                  label: l10n.statsDaysMatching(
+                    statDays.where(days.contains).length,
+                    statDays.length,
+                  ),
+                  onClear: () => ref
+                      .read(statsDaysProvider(tripId).notifier)
+                      .setDays(null),
+                ),
           TabBarView(
             children: [
               _expensesTab(
@@ -121,6 +149,8 @@ class _TripStatsScreenState extends ConsumerState<TripStatsScreen> {
                 selected: selected,
                 current: current,
                 currency: book.byCode(selected),
+                narrowed: days != null,
+                leftOut: shown?.leftOut ?? 0,
               ),
               _TransportTab(stats: transportStats, accent: accent),
               // Where the trips *were*, as an aggregate among aggregates: the
@@ -137,7 +167,18 @@ class _TripStatsScreenState extends ConsumerState<TripStatsScreen> {
   /// Puts the count line above the tabs on the all-trips reading, where it
   /// says for all three of them which trips they are about — "40 of 40 trips"
   /// included, so opening the screen says plainly that nothing is left out.
-  Widget _withCountLine(TripQuery? query, Widget tabs) {
+  ///
+  /// A single trip has [daysLine] there instead, while it is narrowed to some
+  /// of its days; unnarrowed it is plainly the whole trip and says nothing.
+  Widget _withCountLine(TripQuery? query, Widget? daysLine, Widget tabs) {
+    if (daysLine != null) {
+      return Column(
+        children: [
+          daysLine,
+          Expanded(child: tabs),
+        ],
+      );
+    }
     if (query == null) return tabs;
     final l10n = AppLocalizations.of(context);
     final counted = ref.watch(statsTripsProvider).length;
@@ -155,6 +196,21 @@ class _TripStatsScreenState extends ConsumerState<TripStatsScreen> {
         Expanded(child: tabs),
       ],
     );
+  }
+
+  /// Picks the days the trip's statistics are narrowed to.
+  Future<void> _openDays(
+    int tripId,
+    List<DateTime> statDays,
+    Set<DateTime>? days,
+  ) async {
+    final result = await showAppSheet<StatsDaysResult>(
+      context,
+      builder: (_) => StatsDaysSheet(days: statDays, selected: days),
+    );
+    if (result != null && mounted) {
+      ref.read(statsDaysProvider(tripId).notifier).setDays(result.days);
+    }
   }
 
   /// The overview's filter sheet, less its sort: a sum has no order.
@@ -197,11 +253,36 @@ class _TripStatsScreenState extends ConsumerState<TripStatsScreen> {
     required String? selected,
     required CurrencyStats? current,
     required CurrencyInfo? currency,
+    required bool narrowed,
+    required int leftOut,
   }) {
-    if (current == null) return _EmptyState(message: l10n.statsNoData);
+    // Said wherever the expenses are, the empty tab included: on days whose
+    // spending was all booked to the trip, "no expenses" alone would be wrong.
+    final leftOutNote = leftOut == 0
+        ? null
+        : l10n.statsTripCostsLeftOut(leftOut);
+    if (current == null) {
+      return _EmptyState(message: l10n.statsNoData, detail: leftOutNote);
+    }
+    // The balances are debts, and debts are settled for the trip, never for a
+    // day: on some of its days they would be no debts at all, and a payment
+    // recorded from them would be wrong. Who paid what, and whose share, stay.
+    final personView = narrowed && _personView == _PersonView.balances
+        ? _PersonView.paid
+        : _personView;
+    final theme = Theme.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
+        if (leftOutNote != null) ...[
+          Text(
+            leftOutNote,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (currencies.length > 1) ...[
           _CurrencySelector(
             currencies: currencies,
@@ -252,17 +333,18 @@ class _TripStatsScreenState extends ConsumerState<TripStatsScreen> {
                 value: _PersonView.share,
                 label: Text(l10n.statsScopeShare),
               ),
-              ButtonSegment(
-                value: _PersonView.balances,
-                label: Text(l10n.statsScopeBalances),
-              ),
+              if (!narrowed)
+                ButtonSegment(
+                  value: _PersonView.balances,
+                  label: Text(l10n.statsScopeBalances),
+                ),
             ],
-            selected: {_personView},
+            selected: {personView},
             onSelectionChanged: (s) => setState(() => _personView = s.first),
           ),
         ),
         const SizedBox(height: 12),
-        switch (_personView) {
+        switch (personView) {
           _PersonView.paid => _PersonAmountList(
             stats: current,
             currency: currency,
@@ -1156,8 +1238,11 @@ class _BarRow extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.message});
+  const _EmptyState({required this.message, this.detail});
   final String message;
+
+  /// A second, quieter line qualifying [message], if any.
+  final String? detail;
 
   @override
   Widget build(BuildContext context) {
@@ -1181,6 +1266,16 @@ class _EmptyState extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            if (detail != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                detail!,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ],
         ),
       ),

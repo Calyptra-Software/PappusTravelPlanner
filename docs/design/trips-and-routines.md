@@ -64,6 +64,24 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   a mark is not about one — and cannot be made there, or a tick would vanish as it was made.
   The tag and participant maps are watched only while a facet needs them, so the unfiltered
   screen opens no stream it has no use for.
+- **A single trip's statistics can be narrowed to some of its days**, any set of them and
+  not a range, since the days worth counting apart (the ski days, a weekend) are rarely
+  adjacent. `statsDaysProvider` holds the pick, `autoDispose` and unremembered for the
+  reason above, and only the `shown…` providers read it (`shownTripStatsProvider`,
+  `shownTransportStatsProvider`, and the single-trip branch of `visitedCountriesProvider`,
+  which only the statistics read). `tripStatsProvider` and `transportStatsProvider` stay
+  whole, because the all-trips figures are merged from them and a pick made on one trip
+  must not move a total about all of them. What a day owns is decided once, in the pure
+  `trips/stats_days.dart`: an entry belongs to the day it **starts** on, where it is
+  planned and counted, and a cost to the day of its entry or its group, a group being
+  one run inside one day. A cost on the trip itself has no day. Spreading it over the days
+  would be the invention the rule above refuses for a New Year trip, so it is left out
+  and the number of such **expenses** is printed on the expenses tab (transfers are
+  trip-level too, and left out without being counted, being no spending). The
+  **balances** are hidden while days are picked: settlements are always trip-level, so
+  balances over some days' spending would be debts nobody has, and the tab's *Record*
+  button would book one. Paid and share stay, being statements about those days.
+  Only days with a live entry are offered, and the button appears from two of them on.
 - **The routine list is read the same way, by a query of its own.** `RoutineQuery` /
   `applyRoutineQuery` (`features/trips/routine_filter.dart`, pure) and the persisted
   `routineQueryProvider` are the overview's pattern applied to the other half of the same

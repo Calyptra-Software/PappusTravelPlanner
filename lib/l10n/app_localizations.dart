@@ -2497,6 +2497,30 @@ abstract class AppLocalizations {
   /// **'No expenses to analyze yet'**
   String get statsNoData;
 
+  /// No description provided for @statsDaysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get statsDaysTitle;
+
+  /// No description provided for @statsAllDays.
+  ///
+  /// In en, this message translates to:
+  /// **'All days'**
+  String get statsAllDays;
+
+  /// No description provided for @statsDaysMatching.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{{shown} of 1 day} other{{shown} of {total} days}}'**
+  String statsDaysMatching(int shown, int total);
+
+  /// No description provided for @statsTripCostsLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Not counted: 1 expense for the whole trip} other{Not counted: {count} expenses for the whole trip}}'**
+  String statsTripCostsLeftOut(int count);
+
   /// No description provided for @statsNoTransport.
   ///
   /// In en, this message translates to:

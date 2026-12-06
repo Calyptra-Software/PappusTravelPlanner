@@ -41,9 +41,11 @@ void main() {
     String? paidBy,
     bool isTransfer = false,
     bool isReimbursement = false,
+    int? itemId,
   }) => Cost(
     id: id,
-    tripId: 1,
+    itemId: itemId,
+    tripId: itemId == null ? 1 : null,
     amountMinor: minor,
     currency: eurId,
     reason: reason,
@@ -270,4 +272,57 @@ void main() {
       expect(find.text('–'), findsOneWidget);
     },
   );
+
+  testWidgets('narrowed to some days, it counts their expenses and says what '
+      'it left out', (tester) async {
+    ItineraryItem place(int id, DateTime date) => ItineraryItem(
+      id: id,
+      tripId: 1,
+      date: date,
+      sortOrder: id,
+      kind: ItemKind.place,
+      endDayOffset: 0,
+      chordDisplay: TrackDisplay.auto,
+      title: 'Stop $id',
+    );
+    final ann = person(1, 'Ann');
+    await pumpStats(
+      tester,
+      costs: [
+        cost(1, 1000, paidBy: 'Ann', itemId: 1),
+        cost(2, 2000, paidBy: 'Ann', itemId: 2),
+        cost(3, 4000, paidBy: 'Ann', reason: 'Hotel'),
+      ],
+      beneficiaries: {
+        1: [ann],
+        2: [ann],
+        3: [ann],
+      },
+      items: [place(1, DateTime(2026, 7, 6)), place(2, DateTime(2026, 7, 7))],
+    );
+    expect(find.text('3 expenses'), findsOneWidget);
+    expect(find.text('Balances'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Days'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'Tue, Jul 7'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    // Monday's dinner alone: Tuesday's is on another day, and the hotel was
+    // booked for the whole trip.
+    expect(find.text('1 of 2 days'), findsOneWidget);
+    expect(find.text('1 expense'), findsOneWidget);
+    expect(
+      find.text('Not counted: 1 expense for the whole trip'),
+      findsOneWidget,
+    );
+    // Debts are the trip's, so a day has none to show.
+    expect(find.text('Balances'), findsNothing);
+
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 expenses'), findsOneWidget);
+    expect(find.text('Balances'), findsOneWidget);
+  });
 }
