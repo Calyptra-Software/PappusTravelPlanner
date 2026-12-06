@@ -1498,6 +1498,35 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get statsScopeDistance => 'Distanz';
+
+  @override
+  String statsChordShare(String distance) {
+    return 'davon $distance Luftlinie';
+  }
+
+  @override
+  String statsClimb(String ascent, String descent) {
+    return '↑ $ascent  ↓ $descent';
+  }
+
+  @override
+  String statsClimbCoverage(String covered, String total) {
+    return 'Höhen für $covered von $total';
+  }
+
+  @override
+  String statsUnmeasuredLegs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Strecken ohne messbare Länge',
+      one: '1 Strecke ohne messbare Länge',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get statsByPerson => 'Nach Person';
 
   @override

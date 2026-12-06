@@ -9,7 +9,12 @@ import 'package:travelplanner/data/database/app_database.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/features/costs/application/cost_providers.dart';
 import 'package:travelplanner/features/costs/presentation/trip_stats_screen.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:travelplanner/core/format/distance_total_format.dart';
+import 'package:travelplanner/data/database/track_points.dart';
 import 'package:travelplanner/features/itinerary/application/itinerary_providers.dart';
+import 'package:travelplanner/features/itinerary/application/transport_mode_providers.dart';
+import 'package:travelplanner/features/map/map_features.dart';
 import 'package:travelplanner/features/trips/application/trip_providers.dart';
 import 'package:travelplanner/l10n/app_localizations.dart';
 
@@ -59,6 +64,8 @@ void main() {
     required List<Cost> costs,
     required Map<int, List<Person>> beneficiaries,
     Map<int, Set<String>> invited = const {},
+    List<ItineraryItem> items = const [],
+    Map<int, List<TrackLine>> tracks = const {},
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -73,7 +80,12 @@ void main() {
           tripParticipantsProvider(
             1,
           ).overrideWith((ref) => Stream.value(const [])),
-          itineraryProvider(1).overrideWith((ref) => Stream.value(const [])),
+          itineraryProvider(1).overrideWith((ref) => Stream.value(items)),
+          tripTracksProvider(1).overrideWith((ref) => Stream.value(tracks)),
+          alternativeBranchesProvider(
+            1,
+          ).overrideWith((ref) => Stream.value(const {})),
+          transportModesProvider.overrideWith((ref) => Stream.value(const [])),
           reasonRowsProvider.overrideWith((ref) => Stream.value(const [])),
           mePersonProvider.overrideWith((ref) => Stream.value(null)),
         ],
@@ -193,4 +205,69 @@ void main() {
     expect(find.widgetWithText(TextFormField, 'Bo'), findsOneWidget);
     expect(find.widgetWithText(TextFormField, 'Ann'), findsOneWidget);
   });
+
+  testWidgets(
+    'the transport tab adds up distance and climb, and qualifies it',
+    (tester) async {
+      ItineraryItem leg(
+        int id,
+        TransportMode mode, {
+        LatLng? from,
+        LatLng? to,
+      }) => ItineraryItem(
+        id: id,
+        tripId: 1,
+        date: DateTime(2026, 7, 5),
+        sortOrder: id,
+        kind: ItemKind.transport,
+        endDayOffset: 0,
+        chordDisplay: TrackDisplay.auto,
+        mode: mode.index + 1,
+        fromLat: from?.latitude,
+        fromLon: from?.longitude,
+        toLat: to?.latitude,
+        toLon: to?.longitude,
+      );
+      const walked = [LatLng(47, 11), LatLng(47.02, 11.05), LatLng(47, 11.1)];
+      const flown = [LatLng(47, 11), LatLng(48, 11)];
+      String km(double meters) => formatDistanceTotal(meters, 'en');
+
+      await pumpStats(
+        tester,
+        costs: const [],
+        beneficiaries: const {},
+        items: [
+          leg(1, TransportMode.walk),
+          leg(2, TransportMode.flight, from: flown.first, to: flown.last),
+          leg(3, TransportMode.bus),
+        ],
+        tracks: {
+          1: [
+            TrackLine(
+              id: 1,
+              points: walked,
+              source: TrackSource.recorded,
+              encodedElevations: encodeTrackElevations(const [500, 700, 600]),
+            ),
+          ],
+        },
+      );
+      await tester.tap(find.text('Transport'));
+      await tester.pumpAndSettle();
+
+      final walkedMeters = lineLength(walked);
+      final flownMeters = lineLength(flown);
+      expect(find.text(km(walkedMeters + flownMeters)), findsOneWidget);
+      // The flight carries no line, so its distance is only straight-line, and
+      // the header and its row say so.
+      expect(
+        find.text('${km(flownMeters)} of it as the crow flies'),
+        findsNWidgets(2),
+      );
+      expect(find.text('↑ 200 m  ↓ 100 m'), findsOneWidget);
+      expect(find.text('1 leg with no measurable length'), findsOneWidget);
+      // The bus has neither a line nor its ends: no distance, not a zero one.
+      expect(find.text('–'), findsOneWidget);
+    },
+  );
 }

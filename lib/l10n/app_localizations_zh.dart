@@ -1472,6 +1472,35 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get statsScopeDistance => 'Distance';
+
+  @override
+  String statsChordShare(String distance) {
+    return '$distance of it as the crow flies';
+  }
+
+  @override
+  String statsClimb(String ascent, String descent) {
+    return '↑ $ascent  ↓ $descent';
+  }
+
+  @override
+  String statsClimbCoverage(String covered, String total) {
+    return 'heights for $covered of $total';
+  }
+
+  @override
+  String statsUnmeasuredLegs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count legs with no measurable length',
+      one: '1 leg with no measurable length',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get statsByPerson => '按成员';
 
   @override

@@ -5,6 +5,10 @@ exact commits.
 
 ## Unreleased
 
+- **Distance and climb in the statistics.** The transport statistics now show how far each
+  mode took you and, where the routes carry heights, how much it climbed and descended.
+  Legs without a route count as the straight line between their ends, and the screen says
+  how much of a total that is.
 - **Your own tile server.** *Settings → Map → Own tile server* takes the address of another
   map tile server, such as your own, which then appears as one more map style.
 - **Live times on copied connections.** A duplicated option, or an entry or group copied

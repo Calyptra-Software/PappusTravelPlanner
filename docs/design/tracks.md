@@ -357,3 +357,22 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   **not** gzipped, unlike the earlier plan: the packed encoding already answers the size
   question that plan raised, and compressing the container would break every older app's
   reading of *every* bundle for a further third.
+- **A statistic measures one kind of line per leg, never two** (`legDistance`,
+  `transport_stats.dart`, pure). The followed lines (`!isProposal`) if there are any, else
+  the proposed ones, else the chord when both ends are placed; a leg with none of these is
+  counted as *unmeasured* and said so, not as zero. Not `drawnTrackIds`: that decides a
+  picture, and a recording broken by a tunnel `shown` beside the route bridging it is one
+  picture but would be the same ground counted twice. Counting one kind costs the gap
+  instead: an error that leaves something out, where the other would add ground. A `hidden`
+  line is left out, being one the user has said is the wrong drawing of the leg (a trace
+  that jumped a block is also the wrong length); `chordDisplay` is not read, since putting
+  the segment away does not make the leg shorter. Distance is **not** on the planned/actual
+  axis of the transport tab: a leg has one best answer, and the share that is only
+  straight-line is printed beside the total rather than mixed into it unannounced, since a
+  chord is right for a flight and short for everything on the ground. Climb is `climbOf`
+  **per line** and summed, never across lines whose ends need not meet. It is shown per mode
+  only, since a recorded flight's GPS heights would otherwise land in a hiking total, and
+  with how much of the distance carries heights whenever that is not all of it. Nothing is
+  stored: the figures are read off the decoded lines (`tripTracksProvider`) each time,
+  since a length column would be one more derived value every writer of a line has to
+  keep in step.

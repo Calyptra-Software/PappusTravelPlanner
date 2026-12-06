@@ -2539,6 +2539,36 @@ abstract class AppLocalizations {
   /// **'{duration} total'**
   String statsTotalTime(String duration);
 
+  /// No description provided for @statsScopeDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get statsScopeDistance;
+
+  /// No description provided for @statsChordShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} of it as the crow flies'**
+  String statsChordShare(String distance);
+
+  /// No description provided for @statsClimb.
+  ///
+  /// In en, this message translates to:
+  /// **'↑ {ascent}  ↓ {descent}'**
+  String statsClimb(String ascent, String descent);
+
+  /// No description provided for @statsClimbCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'heights for {covered} of {total}'**
+  String statsClimbCoverage(String covered, String total);
+
+  /// No description provided for @statsUnmeasuredLegs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 leg with no measurable length} other{{count} legs with no measurable length}}'**
+  String statsUnmeasuredLegs(int count);
+
   /// No description provided for @statsByPerson.
   ///
   /// In en, this message translates to:

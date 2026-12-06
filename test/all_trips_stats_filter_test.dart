@@ -87,6 +87,9 @@ void main() {
               id,
             ).overrideWith((ref) => Stream.value(const [])),
             itineraryProvider(id).overrideWith((ref) => Stream.value(const [])),
+            tripTracksProvider(
+              id,
+            ).overrideWith((ref) => Stream.value(const {})),
             alternativeBranchesProvider(
               id,
             ).overrideWith((ref) => Stream.value(const {})),
