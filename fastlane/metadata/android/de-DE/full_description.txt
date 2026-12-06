@@ -14,7 +14,7 @@ Du kannst alle Arten von Reisen planen: Ein Nachmittag unterwegs, der tägliche 
 • Fotos und Dateien am Plan — ein Foto oder ein Dokument an einen Eintrag, eine Gruppe oder die Reise selbst hängen. Sie liegen in der Datenbank, eine Kopie dieser einen Datei ist also eine Kopie von allem. Fotos mit Position erscheinen auf der Karte, und eines kann das Titelbild der Reise in der Übersicht sein.
 • Kosten in beliebig vielen Währungen — an einem Ort, einem Abschnitt, einem ganzen gemeinsamen Ticket oder der Reise, mit eigenen Kategorien und eigenen Wechselkursen.
 • Länder, in denen du warst — die Welt aus mitgelieferten Umrissen gezeichnet, aus deinen Reisen ermittelt oder von Hand eingetragen.
-• Auswertungen — Ausgaben nach Kategorie und Person, und wie du tatsächlich unterwegs warst: Abschnitte und Zeit je Verkehrsmittel, Plan gegen Wirklichkeit.
+• Auswertungen — Ausgaben nach Kategorie und Person, und wie du tatsächlich unterwegs warst: Abschnitte, Zeit, Strecke und Höhenmeter je Verkehrsmittel, Plan gegen Wirklichkeit.
 • Ausgleich — gezahlt gegen fairen Anteil, möglichst wenige Zahlungen zum Ausgleichen, und Rückzahlungen, die sich verbuchen lassen.
 • Checklisten je Reise, verschiebbar und in die nächste kopierbar.
 • Teilen und exportieren — ein verlustfreies .tpt-Bündel für eine andere Kopie der App (Anhänge inbegriffen), ein druckbares PDF mit den Abschnitten, die du ankreuzt, oder eine .ics-Datei für deinen Kalender.
