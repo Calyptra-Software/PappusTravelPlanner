@@ -91,6 +91,19 @@ void main() {
       expect(line('x\n# head|ing', NoteLineMark.heading), 'x\nhead|ing');
     });
 
+    test('marks an empty line, so an entry can begin with its mark', () {
+      expect(line('a\n|', NoteLineMark.bullet), 'a\n- |');
+      expect(line('|', NoteLineMark.heading), '# |');
+      expect(line('|', NoteLineMark.numbered), '1. |');
+    });
+
+    test('a numbered list goes on from the line above', () {
+      expect(line('1. a\n2. b\n|', NoteLineMark.numbered), '1. a\n2. b\n3. |');
+      expect(line('7) a\n[b\nc]', NoteLineMark.numbered), '7) a\n[8) b\n9) c]');
+      // Not from a number at another depth.
+      expect(line('1. a\n  |', NoteLineMark.numbered), '1. a\n  1. |');
+    });
+
     test('a selection ending at the start of a line leaves that line', () {
       expect(line('[a\n]b', NoteLineMark.bullet), '[- a]\nb');
     });
@@ -135,6 +148,53 @@ void main() {
       );
       expect(result.text, 'a [](https://)');
       expect(result.selection, const TextSelection.collapsed(offset: 3));
+    });
+  });
+
+  group('Enter in a list', () {
+    final formatter = NoteListContinuation();
+
+    /// Presses Enter at the cursor of [marked].
+    String enter(String marked) {
+      final before = value(marked);
+      final cursor = before.selection.start;
+      final typed = TextEditingValue(
+        text: before.text.replaceRange(cursor, cursor, '\n'),
+        selection: TextSelection.collapsed(offset: cursor + 1),
+      );
+      return show(formatter.formatEditUpdate(before, typed));
+    }
+
+    test('goes on with the same mark, or the next number', () {
+      expect(enter('- a|'), '- a\n- |');
+      expect(enter('* a|'), '* a\n* |');
+      expect(enter('9. a|\nb'), '9. a\n10. |\nb');
+      expect(enter('  1) a|'), '  1) a\n  2) |');
+    });
+
+    test('takes the rest of the line along', () {
+      expect(enter('- a|b'), '- a\n- |b');
+    });
+
+    test('ends the list on an entry that has only its mark', () {
+      expect(enter('- a\n- |'), '- a\n|');
+      expect(enter('1. a\n2. |\nb'), '1. a\n|\nb');
+    });
+
+    test('is a plain line break elsewhere', () {
+      expect(enter('a|'), 'a\n|');
+      expect(enter('# a|'), '# a\n|');
+      expect(enter('|- a'), '\n|- a');
+      expect(enter('-| a'), '-\n| a');
+    });
+
+    test('leaves pasted text as it is', () {
+      final before = value('- a|');
+      final pasted = TextEditingValue(
+        text: '- a\nb',
+        selection: const TextSelection.collapsed(offset: 5),
+      );
+      expect(formatter.formatEditUpdate(before, pasted), pasted);
     });
   });
 }

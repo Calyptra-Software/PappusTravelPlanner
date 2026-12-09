@@ -143,7 +143,7 @@
   "noteFormatLink": "Link",
   "noteFormatAddress": "Web- oder E-Mail-Adresse",
   "noteFormatHelp": "Notizen formatieren",
-  "noteFormatIntro": "Notizen werden mit Markdown formatiert. Die Knöpfe über dem Feld setzen die Zeichen für dich, und die Formatierung erscheint, sobald die Notiz gespeichert ist.",
+  "noteFormatIntro": "Notizen werden mit Markdown formatiert. Die Knöpfe unter dem Feld setzen die Zeichen für dich, und die Formatierung erscheint, sobald die Notiz gespeichert ist.",
   "save": "Speichern",
   "add": "Hinzufügen",
   "search": "Suchen",

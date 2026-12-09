@@ -471,7 +471,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noteFormatIntro =>
-      'Notes are formatted with Markdown. The buttons above the field set the signs for you, and the formatting shows once the note is saved.';
+      'Notes are formatted with Markdown. The buttons below the field set the signs for you, and the formatting shows once the note is saved.';
 
   @override
   String get save => 'Save';

@@ -6,7 +6,7 @@ exact commits.
 ## Unreleased
 
 - **Formatted notes.** The notes of a trip or an entry can now be formatted with Markdown:
-  bold, italic and struck out text, headings, lists and links, set with the buttons above
+  bold, italic and struck out text, headings, lists and links, set with the buttons below
   the field or typed. Web and e-mail addresses in a note open on a tap.
 - **Stays on a planned route.** A point added to the plan as a place can now be given a
   stay, and the next section starts when it is over.

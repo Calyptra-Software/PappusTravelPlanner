@@ -31,6 +31,8 @@ enum NoteLineMark { heading, bullet, numbered }
 
 final _whitespace = RegExp(r'\s');
 final _lineMark = RegExp(r'^( *)(#{1,6} +|[-*] +|\d{1,9}[.)] +)?');
+final _numbered = RegExp(r'^( *)(\d{1,9})([.)]) ');
+final _listEntry = RegExp(r'^( *)([-*]|(\d{1,9})([.)]))( +)');
 
 /// The selection, or the end of the text when the field has none.
 TextSelection _selection(TextEditingValue value) => value.selection.isValid
@@ -111,7 +113,9 @@ TextEditingValue toggleInlineMark(TextEditingValue value, NoteInlineMark mark) {
 
 /// Sets [mark] at the start of every line the selection touches, or takes it
 /// away when all of them have it. A line with another mark gets this one in
-/// its place, and blank lines are left alone. A numbered list counts from 1.
+/// its place. Blank lines are left alone unless no other line is selected,
+/// since an entry is often begun with its mark. A numbered list goes on from
+/// a number on the line above, and counts from 1 otherwise.
 TextEditingValue toggleLineMark(TextEditingValue value, NoteLineMark mark) {
   final text = value.text;
   final selection = _selection(value);
@@ -137,12 +141,25 @@ TextEditingValue toggleLineMark(TextEditingValue value, NoteLineMark mark) {
     };
   }
 
-  final marked = lines.where((line) => line.trim().isNotEmpty);
-  final remove = marked.isNotEmpty && marked.every(has);
+  final withText = lines.where((line) => line.trim().isNotEmpty);
+  final skipBlank = withText.isNotEmpty;
+  final remove = withText.isNotEmpty && withText.every(has);
   var number = 0;
+  var delimiter = '.';
+  if (first > 0) {
+    final above = text.substring(
+      text.lastIndexOf('\n', first - 2) + 1,
+      first - 1,
+    );
+    final indent = _lineMark.firstMatch(lines.first)![1]!;
+    if (_numbered.firstMatch(above) case final match? when match[1] == indent) {
+      number = int.parse(match[2]!);
+      delimiter = match[3]!;
+    }
+  }
   final changed = [
     for (final line in lines)
-      if (line.trim().isEmpty)
+      if (skipBlank && line.trim().isEmpty)
         line
       else
         line.replaceFirstMapped(_lineMark, (match) {
@@ -152,7 +169,7 @@ TextEditingValue toggleLineMark(TextEditingValue value, NoteLineMark mark) {
               switch (mark) {
                 NoteLineMark.heading => '# ',
                 NoteLineMark.bullet => '- ',
-                NoteLineMark.numbered => '${++number}. ',
+                NoteLineMark.numbered => '${++number}$delimiter ',
               };
         }),
   ].join('\n');
@@ -205,4 +222,53 @@ TextEditingValue insertLink(TextEditingValue value) {
       extentOffset: start + address.length,
     ),
   );
+}
+
+/// Goes on with a list when Enter is pressed in one of its entries: the new line
+/// starts with the same mark, or the next number, and the same indentation.
+/// Enter on an entry that has nothing but its mark ends the list instead, and
+/// takes the mark away.
+///
+/// Only a single line break typed at the cursor counts, so text pasted into the
+/// field arrives as it is.
+class NoteListContinuation extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final old = oldValue.text;
+    final selection = oldValue.selection;
+    if (!selection.isValid || !selection.isCollapsed) return newValue;
+    final cursor = selection.start;
+    if (newValue.text !=
+            '${old.substring(0, cursor)}\n${old.substring(cursor)}' ||
+        newValue.selection != TextSelection.collapsed(offset: cursor + 1)) {
+      return newValue;
+    }
+    final start = cursor == 0 ? 0 : old.lastIndexOf('\n', cursor - 1) + 1;
+    var end = old.indexOf('\n', cursor);
+    if (end < 0) end = old.length;
+    final line = old.substring(start, end);
+    final match = _listEntry.firstMatch(line);
+    // Enter before the end of the mark is a line break like any other.
+    if (match == null || cursor - start < match.end) return newValue;
+
+    if (line.substring(match.end).trim().isEmpty) {
+      return TextEditingValue(
+        text: old.replaceRange(start, end, ''),
+        selection: TextSelection.collapsed(offset: start),
+      );
+    }
+    final indent = match[1]!;
+    final mark = switch (match[3]) {
+      final number? => '${int.parse(number) + 1}${match[4]}',
+      null => match[2]!,
+    };
+    final insert = '\n$indent$mark ';
+    return TextEditingValue(
+      text: old.replaceRange(cursor, cursor, insert),
+      selection: TextSelection.collapsed(offset: cursor + insert.length),
+    );
+  }
 }

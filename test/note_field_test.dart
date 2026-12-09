@@ -73,6 +73,33 @@ void main() {
     expect(controller.text, '- pack the **keys**');
   });
 
+  // Android's menu for a selection opens above it.
+  testWidgets('the buttons are below the field', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byType(TextFormField));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.byTooltip(l10n.noteFormatBold)).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.byType(TextFormField)).dy),
+    );
+  });
+
+  testWidgets('Enter goes on with a list', (tester) async {
+    final controller = await pump(tester);
+    await tester.tap(find.byType(TextFormField));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '1. a');
+    // What a keyboard sends for Enter: the text with one more line break.
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: '1. a\n',
+        selection: TextSelection.collapsed(offset: 5),
+      ),
+    );
+    await tester.pump();
+    expect(controller.text, '1. a\n2. ');
+  });
+
   testWidgets('the help shows every example both typed and formatted', (
     tester,
   ) async {

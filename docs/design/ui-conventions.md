@@ -52,11 +52,17 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   - **A bare address is taken from its text, not from the parser's `href`**, which
     percent-encodes it a second time ("Z%C3%BCrich" became "Z%25C3%25BCrich").
 - **The signs are set by buttons, but the field still shows them.** `NoteField` puts a
-  row of buttons above the field while it has the focus (`note_editing.dart` holds what
+  row of buttons below the field while it has the focus (`note_editing.dart` holds what
   each does, and each undoes itself). A field that shows the formatting as it is typed
   would need an editor such as `flutter_quill` or `super_editor`, with a document format
   of its own beside the stored text. The buttons offer only what `parseNote` reads: no
   quote, code or checkbox, whose signs would stay on the screen as typed. The row is a
   `TextFieldTapRegion`, so a tap on a button keeps the keyboard up and the selection.
+  Below and not above the field, as first built, because Android's menu for a selection
+  opens above it and covered the buttons whenever the first line was selected.
+- **Enter goes on with a list** (`NoteListContinuation`), with the next number, and ends it
+  on an entry that has only its mark. A numbered entry keeps the number it was given, so
+  inserting one in the middle of a list does not count the rest on: CommonMark's counting
+  would turn "12. July", "14. July" into 12, 13 (above).
 - **`openExternalLink` reports a failure in a dialog when called from inside a sheet**, and
   in a snackbar otherwise, since a snackbar would be drawn behind the sheet (`map.md`).

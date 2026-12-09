@@ -5,8 +5,12 @@ import '../format/note_editing.dart';
 import 'app_sheet.dart';
 import 'note_text.dart';
 
-/// The field a note is written in, with buttons for its Markdown above it while
+/// The field a note is written in, with buttons for its Markdown below it while
 /// it is being edited, and a sheet that shows all of it.
+///
+/// Below rather than above: the system's menu for a selection (cut, copy, ...)
+/// opens above the selection, where it covered the buttons whenever the first
+/// line was selected.
 class NoteField extends StatefulWidget {
   const NoteField({
     super.key,
@@ -106,6 +110,18 @@ class _NoteFieldState extends State<NoteField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        TextFormField(
+          controller: widget.controller,
+          focusNode: _focus,
+          minLines: widget.minLines,
+          maxLines: null,
+          textCapitalization: TextCapitalization.sentences,
+          inputFormatters: [NoteListContinuation()],
+          // Scrolls the buttons into view with the line being typed, rather
+          // than leaving them under the keyboard.
+          scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 20 + 48),
+          decoration: widget.decoration,
+        ),
         // A tap on a button is a tap inside the field, which keeps the
         // keyboard up and the selection the button acts on.
         TextFieldTapRegion(
@@ -116,14 +132,6 @@ class _NoteFieldState extends State<NoteField> {
                 ? toolbar
                 : const SizedBox(width: double.infinity),
           ),
-        ),
-        TextFormField(
-          controller: widget.controller,
-          focusNode: _focus,
-          minLines: widget.minLines,
-          maxLines: null,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: widget.decoration,
         ),
       ],
     );

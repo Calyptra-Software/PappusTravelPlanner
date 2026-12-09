@@ -868,7 +868,7 @@ abstract class AppLocalizations {
   /// No description provided for @noteFormatIntro.
   ///
   /// In en, this message translates to:
-  /// **'Notes are formatted with Markdown. The buttons above the field set the signs for you, and the formatting shows once the note is saved.'**
+  /// **'Notes are formatted with Markdown. The buttons below the field set the signs for you, and the formatting shows once the note is saved.'**
   String get noteFormatIntro;
 
   /// No description provided for @save.

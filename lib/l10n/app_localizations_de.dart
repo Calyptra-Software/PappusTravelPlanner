@@ -475,7 +475,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noteFormatIntro =>
-      'Notizen werden mit Markdown formatiert. Die Knöpfe über dem Feld setzen die Zeichen für dich, und die Formatierung erscheint, sobald die Notiz gespeichert ist.';
+      'Notizen werden mit Markdown formatiert. Die Knöpfe unter dem Feld setzen die Zeichen für dich, und die Formatierung erscheint, sobald die Notiz gespeichert ist.';
 
   @override
   String get save => 'Speichern';

@@ -189,7 +189,7 @@
   "noteFormatLink": "Link",
   "noteFormatAddress": "Web or e-mail address",
   "noteFormatHelp": "Formatting notes",
-  "noteFormatIntro": "Notes are formatted with Markdown. The buttons above the field set the signs for you, and the formatting shows once the note is saved.",
+  "noteFormatIntro": "Notes are formatted with Markdown. The buttons below the field set the signs for you, and the formatting shows once the note is saved.",
   "save": "Save",
   "add": "Add",
   "search": "Search",
