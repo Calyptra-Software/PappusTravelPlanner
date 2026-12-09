@@ -1,4 +1,5 @@
 import '../../core/format/date_format.dart';
+import '../../core/format/note_markup.dart';
 import '../../data/database/app_database.dart';
 import '../../data/database/tables.dart';
 import '../../l10n/app_localizations.dart';
@@ -257,7 +258,7 @@ WidgetPayload buildWidgetPayload(
           id: i.id,
           time: widgetTime(i),
           text: _itemText(i, l10n, modeLabels),
-          note: i.notes?.trim() ?? '',
+          note: notePlainText(i.notes ?? ''),
         ),
     ];
   }

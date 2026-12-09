@@ -13,6 +13,7 @@ import '../../../core/clock.dart';
 import '../../../core/format/date_format.dart';
 import '../../../core/format/money_format.dart';
 import '../../../core/providers.dart';
+import '../../../core/widgets/note_text.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/tables.dart';
 import '../../../data/repositories/trip_repository.dart';
@@ -1025,7 +1026,7 @@ class _TripHeader extends ConsumerWidget {
               ),
               if (trip.notes != null && trip.notes!.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text(trip.notes!, style: theme.textTheme.bodyMedium),
+                NoteText(trip.notes!, style: theme.textTheme.bodyMedium),
               ],
               if (participants.isNotEmpty) ...[
                 const SizedBox(height: 12),

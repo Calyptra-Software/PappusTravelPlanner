@@ -369,6 +369,28 @@ void main() {
   });
 
   group('escaping and folding', () {
+    test('a note goes out without its Markdown', () {
+      final lines = logicalLines(
+        export(
+          bundleWith(
+            items: [
+              place(
+                1,
+                date: DateTime(2026, 8, 1),
+                title: 'Museum',
+                notes: '**Book** ahead\n- [Tickets](https://x.de)',
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(
+        lines,
+        contains(r'DESCRIPTION:Book ahead\n• Tickets (https://x.de)'),
+      );
+    });
+
     test('escapes the TEXT specials', () {
       final lines = logicalLines(
         export(

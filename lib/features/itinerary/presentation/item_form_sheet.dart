@@ -1103,7 +1103,8 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _notesController,
-                  maxLines: 2,
+                  minLines: 2,
+                  maxLines: null,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
                     labelText: l10n.notesOptional,

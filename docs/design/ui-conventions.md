@@ -1,6 +1,6 @@
 # UI conventions
 
-Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when the work needs them rather than every session. They were written as one document: an "above" or "below" may point into another file in this directory. Read this for opening a modal sheet, and for where Material comes from.
+Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when the work needs them rather than every session. They were written as one document: an "above" or "below" may point into another file in this directory. Read this for opening a modal sheet, for where Material comes from, and for showing a note.
 
 - **Every modal sheet is opened by `showAppSheet`** (`core/widgets/app_sheet.dart`),
   which is where four settings that belong together now live. A sheet is `useSafeArea`
@@ -32,3 +32,24 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   from analysis because `gen-l10n` still lists the deprecated delegates in
   `AppLocalizations.localizationsDelegates`, so that list is not to be used: name
   `material_ui`'s `GlobalMaterialLocalizations.delegates` instead.
+- **A note is shown by `NoteText`, or by `notePlainText` where nothing can be formatted**
+  (the PDF, the `.ics`, the home-screen widget), never by a bare `Text`. Both read it with
+  `parseNote` (`core/format/note_markup.dart`). The stored text stays what was typed, so
+  neither the schema nor a `.tpt` knows about Markdown. What was decided there:
+  - **The lines are read here and only the inline markup by `package:markdown`.**
+    CommonMark's block rules are wrong for notes typed as plain text: they join lines, turn
+    an indented line into code, pull the line after a list into its last entry, and count
+    "12. July", "14. July" as 12, 13. `+` is no bullet, since it heads the good half of a
+    list of pros and cons, and one tilde strikes nothing out, since "10~12" is a range.
+  - **The widgets are the app's own.** `flutter_markdown` is discontinued, its successor
+    does not depend on `material_ui`, and `gpt_markdown` brings LaTeX, SVG and `http`.
+  - **A note can come from a foreign `.tpt`.** So a link opens only `http(s)`, `mailto` and
+    `tel`, and only on a tap; any other address is written out behind its text. Images are
+    not supported, because loading one would contact a server of the sender's choosing
+    (`SECURITY.md` says neither happens). A block over 2000 characters is shown as typed,
+    and `_WordSyntax` and `_BareLinkSyntax` keep the package's parser from trying every
+    letter of a word: it took eleven seconds for one of 20,000 letters.
+  - **A bare address is taken from its text, not from the parser's `href`**, which
+    percent-encodes it a second time ("Z%C3%BCrich" became "Z%25C3%25BCrich").
+- **`openExternalLink` reports a failure in a dialog when called from inside a sheet**, and
+  in a snackbar otherwise, since a snackbar would be drawn behind the sheet (`map.md`).

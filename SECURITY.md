@@ -33,7 +33,10 @@ not empty:
 **It reads files it did not write.** Through a file picker or the share sheet:
 
 * A `.tpt` trip bundle, parsed by `TripBundle.fromJson`
-  (`lib/features/sharing/trip_bundle.dart`).
+  (`lib/features/sharing/trip_bundle.dart`). Its notes are shown as Markdown, read by
+  `parseNote` (`lib/core/format/note_markup.dart`) with the `markdown` package. A link in
+  a note is opened only when tapped, and only if it is a web, e-mail or phone address;
+  images in a note are never loaded.
 * A `.gpx` track, parsed by `parseGpx` (`lib/features/map/gpx.dart`) using the
   `xml` package, and stored as packed coordinates — the file's markup is never
   kept and never re-read. A bundle may also carry an already-packed line, which

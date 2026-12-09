@@ -275,7 +275,8 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _notesController,
-              maxLines: 3,
+              minLines: 3,
+              maxLines: null,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: l10n.fieldNotes,

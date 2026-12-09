@@ -28,6 +28,12 @@ rather than demanded: a **destination**, a **start** and **end date**, **notes**
 **Participants** coming along, and **Tags** to file it under. Any of it can be filled
 in later — the same form reopens from the trip's own screen — or left out for good.
 
+Notes, here and on every entry of the itinerary, can be formatted with **Markdown**:
+`**bold**`, `*italic*`, `~~struck out~~`, `# headings`, lists with `-` or `1.`, nested by
+indenting them, and `[links](https://example.org)`. Web and e-mail addresses are links by
+themselves. The PDF, the calendar file and the home-screen widget show the text without the
+formatting.
+
 Dates are optional on purpose. A plan whose timing you have not settled is a trip with no
 range, rather than a trip pushed into pretending it has one — put them in when you know
 them, and everything dated adjusts around them.
