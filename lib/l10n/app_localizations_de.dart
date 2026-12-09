@@ -447,6 +447,37 @@ class AppLocalizationsDe extends AppLocalizations {
   String get notesOptional => 'Notizen (optional)';
 
   @override
+  String get noteFormatBold => 'Fett';
+
+  @override
+  String get noteFormatItalic => 'Kursiv';
+
+  @override
+  String get noteFormatStruck => 'Durchgestrichen';
+
+  @override
+  String get noteFormatHeading => 'Überschrift';
+
+  @override
+  String get noteFormatBullets => 'Liste';
+
+  @override
+  String get noteFormatNumbers => 'Nummerierte Liste';
+
+  @override
+  String get noteFormatLink => 'Link';
+
+  @override
+  String get noteFormatAddress => 'Web- oder E-Mail-Adresse';
+
+  @override
+  String get noteFormatHelp => 'Notizen formatieren';
+
+  @override
+  String get noteFormatIntro =>
+      'Notizen werden mit Markdown formatiert. Die Knöpfe über dem Feld setzen die Zeichen für dich, und die Formatierung erscheint, sobald die Notiz gespeichert ist.';
+
+  @override
   String get save => 'Speichern';
 
   @override

@@ -51,5 +51,12 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
     letter of a word: it took eleven seconds for one of 20,000 letters.
   - **A bare address is taken from its text, not from the parser's `href`**, which
     percent-encodes it a second time ("Z%C3%BCrich" became "Z%25C3%25BCrich").
+- **The signs are set by buttons, but the field still shows them.** `NoteField` puts a
+  row of buttons above the field while it has the focus (`note_editing.dart` holds what
+  each does, and each undoes itself). A field that shows the formatting as it is typed
+  would need an editor such as `flutter_quill` or `super_editor`, with a document format
+  of its own beside the stored text. The buttons offer only what `parseNote` reads: no
+  quote, code or checkbox, whose signs would stay on the screen as typed. The row is a
+  `TextFieldTapRegion`, so a tap on a button keeps the keyboard up and the selection.
 - **`openExternalLink` reports a failure in a dialog when called from inside a sheet**, and
   in a snackbar otherwise, since a snackbar would be drawn behind the sheet (`map.md`).

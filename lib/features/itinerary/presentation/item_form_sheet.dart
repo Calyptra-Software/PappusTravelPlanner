@@ -7,6 +7,7 @@ import '../../../core/format/date_format.dart';
 import '../../../core/format/money_format.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/note_field.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/tables.dart';
 import '../../../data/repositories/trip_repository.dart';
@@ -1101,11 +1102,8 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
                 const SizedBox(height: 8),
                 _timeRow(l10n, _TimeSlot.actualStart, _TimeSlot.actualEnd),
                 const SizedBox(height: 16),
-                TextFormField(
+                NoteField(
                   controller: _notesController,
-                  minLines: 2,
-                  maxLines: null,
-                  textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
                     labelText: l10n.notesOptional,
                     prefixIcon: const Icon(Icons.notes),
