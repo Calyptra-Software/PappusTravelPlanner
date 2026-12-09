@@ -462,7 +462,8 @@ answered (*Ski runs*).
   moved there, and centers the map. The blue mark is drawn under the tour's own marks.
 - **An option of a decision has its own *Plan route***, and a new route planned from it
   is saved into that option (`insertJourney`'s `alternativeId`); its start time is
-  picked from the option's own last time. A route opened again keeps the place it has.
+  picked from the option's own last time, else from what comes before the decision. A
+  route opened again keeps the place it has.
 - **In an option of a decision inside a run, a route fills a gap** (`newTourBetween`): it
   opens with its start where the option, or else the run's entry before the decision, leaves
   off, and its end where the entry after begins, routed the way either was planned. That

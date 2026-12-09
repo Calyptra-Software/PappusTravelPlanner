@@ -116,8 +116,11 @@ class ItineraryTimeline extends StatefulWidget {
   final ValueChanged<ItineraryItem> onTapItem;
 
   /// Opens the add-place form for [day], or for one option of a decision on that
-  /// day when [alternativeId] is given.
-  final void Function(DateTime day, {int? alternativeId}) onAddPlace;
+  /// day when [alternativeId] is given. [latestTime] is where the day (or the
+  /// option) leaves off, as for [onPlanRoute]: the form's planned times are
+  /// picked from there.
+  final void Function(DateTime day, int? latestTime, {int? alternativeId})
+  onAddPlace;
 
   /// Creates a place for [day] — or inside one option of a decision on it —
   /// pre-named with the given location, with no form step. Used by the "you just
@@ -128,7 +131,13 @@ class ItineraryTimeline extends StatefulWidget {
   /// Opens the add-transport form for [day] (or for one option of a decision on
   /// it). [fromDefault] is the current location — where the previous entry
   /// leaves you — pre-filled into the "from" field, or null if there is none.
-  final void Function(DateTime day, String? fromDefault, {int? alternativeId})
+  /// [latestTime] is as for [onAddPlace].
+  final void Function(
+    DateTime day,
+    String? fromDefault,
+    int? latestTime, {
+    int? alternativeId,
+  })
   onAddTransport;
 
   /// Opens the tour planner for [day], with the latest time the day already
@@ -423,10 +432,16 @@ class _DaySection extends ConsumerWidget {
   /// Called when the header is tapped, with the new collapsed state.
   final void Function(DateTime day, bool collapsed) onToggleCollapsed;
   final ValueChanged<ItineraryItem> onTapItem;
-  final void Function(DateTime day, {int? alternativeId}) onAddPlace;
+  final void Function(DateTime day, int? latestTime, {int? alternativeId})
+  onAddPlace;
   final void Function(DateTime day, String location, {int? alternativeId})
   onQuickAddPlace;
-  final void Function(DateTime day, String? fromDefault, {int? alternativeId})
+  final void Function(
+    DateTime day,
+    String? fromDefault,
+    int? latestTime, {
+    int? alternativeId,
+  })
   onAddTransport;
   final void Function(
     DateTime day,
@@ -624,6 +639,12 @@ class _DaySection extends ConsumerWidget {
     final arrival = hasCurrentLocation && lastItem!.kind == ItemKind.transport
         ? currentLocation
         : null;
+    // Where the day leaves off in time, as it does in place: what a new entry's
+    // planned times and a new route's start are picked from.
+    final continuing = [
+      for (final c in continuations) (item: c.item, daysAfter: c.daysAfter),
+    ];
+    final latestTime = lastTimeOfDay(live, continuations: continuing);
     // A decision draws the same on the day and inside a run; inside one,
     // [run] is the run.
     Widget decisionCard(
@@ -632,56 +653,80 @@ class _DaySection extends ConsumerWidget {
       required Widget dragHandle,
       required bool isNow,
       int? nowLineMinutes,
-    }) => AlternativeCard(
-      key: ValueKey('set-${block.set.id}'),
-      block: block,
-      isNow: isNow,
-      nowLineMinutes: nowLineMinutes,
-      nowMinutes: isToday ? nowMinutes : null,
-      accent: accent,
-      groups: groups,
-      costsByItem: costsByItem,
-      costsByGroup: costsByGroup,
-      localeName: localeName,
-      onTapItem: onTapItem,
-      onTapCost: onTapCost,
-      onAddPlace: (branchId) => onAddPlace(day, alternativeId: branchId),
-      onAddTransport: (branchId) => onAddTransport(
-        day,
-        _branchLastLocation(block, branchId),
-        alternativeId: branchId,
-      ),
-      onQuickAddPlace: (branchId, location) =>
-          onQuickAddPlace(day, location, alternativeId: branchId),
-      onPlanRoute: switch (onPlanRoute) {
-        final plan? when run == null => (branchId, latestTime) => plan(
+    }) {
+      // Where an option leaves off; one with no time of its own goes on from
+      // what comes before the decision: inside a run the run's entries before
+      // it, then the day's blocks before the one it stands in.
+      int? branchLatestTime(int? latestTime) {
+        if (latestTime != null) return latestTime;
+        if (run != null) {
+          final inRun = lastTimeOfDay(aroundInRun(run, block).before);
+          if (inRun != null) return inRun;
+        }
+        final at = blocks.indexWhere((b) => identical(b, run ?? block));
+        return lastTimeOfDay(
+          itemsInDayOrder(blocks.sublist(0, at < 0 ? 0 : at)),
+          continuations: continuing,
+        );
+      }
+
+      return AlternativeCard(
+        key: ValueKey('set-${block.set.id}'),
+        block: block,
+        isNow: isNow,
+        nowLineMinutes: nowLineMinutes,
+        nowMinutes: isToday ? nowMinutes : null,
+        accent: accent,
+        groups: groups,
+        costsByItem: costsByItem,
+        costsByGroup: costsByGroup,
+        localeName: localeName,
+        onTapItem: onTapItem,
+        onTapCost: onTapCost,
+        onAddPlace: (branchId, latestTime) => onAddPlace(
           day,
-          latestTime,
+          branchLatestTime(latestTime),
           alternativeId: branchId,
         ),
-        // Inside a run a route fills a gap: from where the option leaves off,
-        // or else the run's entry before the decision, to the entry after it.
-        final plan? => (branchId, latestTime) {
-          final around = aroundInRun(run!, block);
-          final own = block.itemsByBranch[branchId] ?? const [];
-          plan(
+        onAddTransport: (branchId, latestTime) => onAddTransport(
+          day,
+          _branchLastLocation(block, branchId),
+          branchLatestTime(latestTime),
+          alternativeId: branchId,
+        ),
+        onQuickAddPlace: (branchId, location) =>
+            onQuickAddPlace(day, location, alternativeId: branchId),
+        onPlanRoute: switch (onPlanRoute) {
+          final plan? when run == null => (branchId, latestTime) => plan(
             day,
-            latestTime ?? lastTimeOfDay(around.before),
+            branchLatestTime(latestTime),
             alternativeId: branchId,
-            between: (
-              before: own.lastOrNull ?? around.before.lastOrNull,
-              after: around.after.firstOrNull,
-            ),
-          );
+          ),
+          // Inside a run a route fills a gap: from where the option leaves off,
+          // or else the run's entry before the decision, to the entry after it.
+          final plan? => (branchId, latestTime) {
+            final around = aroundInRun(run!, block);
+            final own = block.itemsByBranch[branchId] ?? const [];
+            plan(
+              day,
+              branchLatestTime(latestTime),
+              alternativeId: branchId,
+              between: (
+                before: own.lastOrNull ?? around.before.lastOrNull,
+                after: around.after.firstOrNull,
+              ),
+            );
+          },
+          null => null,
         },
-        null => null,
-      },
-      onReorderBranch: onReorderBranch,
-      onReorderRun: onReorderRun,
-      dragHandle: dragHandle,
-      held: _heldFor(block),
-      onPutDown: (branchId) => onPutDown(day, alternativeId: branchId),
-    );
+        onReorderBranch: onReorderBranch,
+        onReorderRun: onReorderRun,
+        dragHandle: dragHandle,
+        held: _heldFor(block),
+        onPutDown: (branchId) => onPutDown(day, alternativeId: branchId),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -818,7 +863,7 @@ class _DaySection extends ConsumerWidget {
             spacing: 8,
             children: [
               TextButton.icon(
-                onPressed: () => onAddPlace(day),
+                onPressed: () => onAddPlace(day, latestTime),
                 icon: const Icon(Icons.add_location_alt_outlined, size: 18),
                 label: Text(l10n.addPlace),
               ),
@@ -833,22 +878,14 @@ class _DaySection extends ConsumerWidget {
                 onPressed: () => onAddTransport(
                   day,
                   hasCurrentLocation ? currentLocation : null,
+                  latestTime,
                 ),
                 icon: const Icon(Icons.alt_route, size: 18),
                 label: Text(l10n.addTransport),
               ),
               if (onPlanRoute case final onPlanRoute?)
                 TextButton.icon(
-                  onPressed: () => onPlanRoute(
-                    day,
-                    lastTimeOfDay(
-                      live,
-                      continuations: [
-                        for (final c in continuations)
-                          (item: c.item, daysAfter: c.daysAfter),
-                      ],
-                    ),
-                  ),
+                  onPressed: () => onPlanRoute(day, latestTime),
                   icon: const Icon(Icons.polyline_outlined, size: 18),
                   label: Text(l10n.routePlanTitle),
                 ),

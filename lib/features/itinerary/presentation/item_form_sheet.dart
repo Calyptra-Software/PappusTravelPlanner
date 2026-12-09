@@ -44,6 +44,7 @@ Future<void> showItemFormSheet(
   DateTime? day,
   ItineraryItem? existing,
   String? defaultFromLocation,
+  int? latestTime,
   int? alternativeId,
   bool intoRoutine = false,
 }) {
@@ -55,6 +56,7 @@ Future<void> showItemFormSheet(
       day: day,
       existing: existing,
       defaultFromLocation: defaultFromLocation,
+      latestTime: latestTime,
       alternativeId: alternativeId,
       intoRoutine: intoRoutine,
     ),
@@ -69,6 +71,7 @@ class ItemFormSheet extends ConsumerStatefulWidget {
     this.day,
     this.existing,
     this.defaultFromLocation,
+    this.latestTime,
     this.alternativeId,
     this.intoRoutine = false,
   });
@@ -91,6 +94,11 @@ class ItemFormSheet extends ConsumerStatefulWidget {
   /// Pre-fills the "from" field when adding a new transport leg, so the day's
   /// current location isn't typed again. Ignored when editing.
   final String? defaultFromLocation;
+
+  /// Where the day (or the option) leaves off, in minutes ([lastTimeOfDay]):
+  /// an empty planned time is picked from there, and a connection searched
+  /// before one is set departs from there. Ignored when editing.
+  final int? latestTime;
 
   @override
   ConsumerState<ItemFormSheet> createState() => _ItemFormSheetState();
@@ -215,12 +223,22 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
     if (picked != null) setState(() => _date = normalizeDay(picked));
   }
 
+  /// Where the day leaves off, for a form opened on a new entry only (one
+  /// saved by `_addAndStay` keeps it).
+  int? get _latestTime => widget.existing == null ? widget.latestTime : null;
+
   Future<void> _pickTime(_TimeSlot slot) async {
     // An empty time starts from its counterpart on the other axis: an actual
     // time from the plan it is being corrected against, a planned one from what
     // was recorded (a plan filled in after an imported recording) — either way
     // usually only minutes away, where the current time is any distance off.
-    final current = _times[slot] ?? _times[slot.counterpart];
+    // A planned time with neither goes on from where the day leaves off, as
+    // the route planner's start does; an actual one is most often entered as
+    // it happens, so it opens on the current time.
+    final current =
+        _times[slot] ??
+        _times[slot.counterpart] ??
+        (slot.isPlanned ? _latestTime : null);
     final initial = current != null
         ? TimeOfDay(hour: current ~/ 60, minute: current % 60)
         : TimeOfDay.now();
@@ -371,7 +389,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
       toPlaceId: _toPlaceId,
       toLat: _toPosition?.lat,
       toLon: _toPosition?.lon,
-      departMinutes: _times[_TimeSlot.plannedStart],
+      departMinutes: _times[_TimeSlot.plannedStart] ?? _latestTime,
     );
     final done = await showConnectionSearchSheet(
       context,
@@ -1520,6 +1538,9 @@ enum _TimeSlot {
     _TimeSlot.actualStart => _TimeSlot.plannedStart,
     _TimeSlot.actualEnd => _TimeSlot.plannedEnd,
   };
+
+  /// Whether this is a time of the plan rather than a recorded one.
+  bool get isPlanned => this == plannedStart || this == plannedEnd;
 }
 
 class _TimeField extends StatelessWidget {

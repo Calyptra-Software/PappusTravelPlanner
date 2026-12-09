@@ -8,6 +8,9 @@ exact commits.
 - **Formatted notes.** The notes of a trip or an entry can now be formatted with Markdown:
   bold, italic and struck out text, headings, lists and links, set with the buttons below
   the field or typed. Web and e-mail addresses in a note open on a tap.
+- **Times pick up where the day leaves off.** A new entry's planned times, and a connection
+  searched from its form, now start from the day's last time instead of the current time,
+  as the route planner already did.
 - **Stays on a planned route.** A point added to the plan as a place can now be given a
   stay, and the next section starts when it is over.
 - **Statistics for some days of a trip.** A trip's statistics can now be narrowed to any of
