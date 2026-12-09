@@ -688,6 +688,105 @@ void main() {
       expect(seedOf(tester).fromHint, 'Bargteheide');
       expect(seedOf(tester).toHint, 'Hamburg Hbf');
     });
+
+    testWidgets('a new leg with no time departs where the day leaves off', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          ItemFormSheet(
+            tripId: 1,
+            kind: ItemKind.transport,
+            day: day,
+            latestTime: 14 * 60 + 30,
+          ),
+        ),
+      );
+      await tester.pump();
+      await type(tester, 'From', 'Rahlstedt');
+      await searchOnline(tester);
+
+      expect(seedOf(tester).departMinutes, 14 * 60 + 30);
+    });
+  });
+
+  group('where a new entry\'s times are picked from', () {
+    const latest = TimeOfDay(hour: 14, minute: 30);
+
+    setUp(() {
+      final view =
+          TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
+      view.physicalSize = const Size(1000, 2400);
+      view.devicePixelRatio = 1;
+      addTearDown(view.reset);
+    });
+
+    Future<void> open(WidgetTester tester, {ItineraryItem? existing}) async {
+      await tester.pumpWidget(
+        wrap(
+          ItemFormSheet(
+            tripId: 1,
+            kind: ItemKind.transport,
+            day: day,
+            existing: existing,
+            latestTime: latest.hour * 60 + latest.minute,
+          ),
+          items: [?existing],
+        ),
+      );
+      await tester.pump();
+    }
+
+    /// Opens the picker of the [index]th empty time field (planned start,
+    /// planned end, actual start, actual end) and reads what it opens on.
+    Future<TimeOfDay> pickerOpensOn(WidgetTester tester, int index) async {
+      final field = find.text('Set time').at(index);
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      final initial = tester
+          .widget<TimePickerDialog>(find.byType(TimePickerDialog))
+          .initialTime;
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      return initial;
+    }
+
+    testWidgets('a planned time goes on from the day\'s last time', (
+      tester,
+    ) async {
+      await open(tester);
+
+      expect(await pickerOpensOn(tester, 0), latest);
+      expect(await pickerOpensOn(tester, 1), latest);
+    });
+
+    testWidgets('an actual time with no plan opens on the current time', (
+      tester,
+    ) async {
+      await open(tester);
+
+      final before = TimeOfDay.now();
+      final initial = await pickerOpensOn(tester, 2);
+      expect(initial, anyOf(before, TimeOfDay.now()));
+    });
+
+    testWidgets('an edited entry does not take the day\'s last time', (
+      tester,
+    ) async {
+      final id = await db.itineraryDao.addItem(
+        ItineraryItemsCompanion.insert(
+          tripId: 1,
+          date: day,
+          kind: ItemKind.transport,
+        ),
+      );
+      await open(tester, existing: await reread(id));
+
+      final before = TimeOfDay.now();
+      final initial = await pickerOpensOn(tester, 0);
+      expect(initial, anyOf(before, TimeOfDay.now()));
+    });
   });
 
   group('the day an entry ends on', () {

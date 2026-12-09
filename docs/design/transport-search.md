@@ -216,10 +216,11 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   ordinary way in, and a new leg used to hand over nothing at all. An end with a position, or
   with an id that still describes it (`_fromPlaceId`, the save's own rule), is filled in; one
   with only a name becomes the hint the hand-entered run already gets, so the geocoder's
-  answers are a tap away and the station is still the user's pick. The seed is a separate
-  argument from the `JourneyDestination` and not a field of it: one says what the question
-  starts as, the other what becomes of the answer, and a `ReplaceRun` opened from the journey
-  sheet still seeds itself from its stored run (`SearchSeed.ofJourney`).
+  answers are a tap away and the station is still the user's pick. A new leg with no planned
+  start departs where the day leaves off (`latestTime`, `itinerary.md`). The seed is a
+  separate argument from the `JourneyDestination` and not a field of it: one says what the
+  question starts as, the other what becomes of the answer, and a `ReplaceRun` opened from
+  the journey sheet still seeds itself from its stored run (`SearchSeed.ofJourney`).
 
 ## The router, journey views and destinations
 

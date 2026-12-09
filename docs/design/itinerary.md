@@ -224,6 +224,16 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   `routineDaysOf` / `RoutineDao.routineDays`, and what `widenToCover` is handed on an import
   — or the morning an overnight leg arrives in would be missing from a one-day trip, and a
   routine's day numbers would disagree between the timeline and the form's day field.
+- **A new entry's times go on from where its list leaves off** (`lastTimeOfDay`, handed to
+  the form as `latestTime` by the day's and an option's add buttons, as to *Plan route*). An
+  empty planned time opens its picker on its actual counterpart, else there, else on the
+  current time; an empty actual time on its planned counterpart, else on the current time,
+  since it is usually entered as it happens. A connection searched from the form before it
+  has a planned start departs from there too. The time and the "from" field used to come
+  from different rules: the "from" was where the day leaves off, the time the clock's.
+  An option with no time of its own goes on from what comes before its decision: inside a
+  run the run's entries before it, then the day's blocks before the decision (or its run).
+  Its *Plan route* starts from the same time.
 - **A new entry's form adds the entry when something has to hang off it.** Expenses, files,
   a track and a decision all need the entry's row, which a form being filled in does not
   have. Their buttons are offered on a new entry all the same (`_newEntrySections`), and
