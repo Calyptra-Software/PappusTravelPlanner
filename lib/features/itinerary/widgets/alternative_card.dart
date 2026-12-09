@@ -86,9 +86,11 @@ class AlternativeCard extends ConsumerStatefulWidget {
   final ValueChanged<ItineraryItem> onTapItem;
   final ValueChanged<Cost> onTapCost;
 
-  /// Adds an entry to the branch with the given id (the one on screen).
-  final void Function(int alternativeId) onAddPlace;
-  final void Function(int alternativeId) onAddTransport;
+  /// Adds an entry to the branch with the given id (the one on screen), with
+  /// the latest time the option already has, which the form's planned times
+  /// are picked from.
+  final void Function(int alternativeId, int? latestTime) onAddPlace;
+  final void Function(int alternativeId, int? latestTime) onAddTransport;
 
   /// Opens the route planner for one option, with the latest time the option
   /// already has. Null leaves the offer out.
@@ -680,7 +682,8 @@ class _AlternativeCardState extends ConsumerState<AlternativeCard> {
             spacing: 8,
             children: [
               TextButton.icon(
-                onPressed: () => widget.onAddPlace(branch.id),
+                onPressed: () =>
+                    widget.onAddPlace(branch.id, lastTimeOfDay(items)),
                 icon: const Icon(Icons.add_location_alt_outlined, size: 18),
                 label: Text(l10n.addPlace),
               ),
@@ -692,7 +695,8 @@ class _AlternativeCardState extends ConsumerState<AlternativeCard> {
                   onPressed: () => widget.onQuickAddPlace(branch.id, arrival),
                 ),
               TextButton.icon(
-                onPressed: () => widget.onAddTransport(branch.id),
+                onPressed: () =>
+                    widget.onAddTransport(branch.id, lastTimeOfDay(items)),
                 icon: const Icon(Icons.alt_route, size: 18),
                 label: Text(l10n.addTransport),
               ),

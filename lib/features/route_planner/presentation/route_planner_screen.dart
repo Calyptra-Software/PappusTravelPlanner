@@ -333,8 +333,8 @@ class _RoutePlannerScreenState extends ConsumerState<RoutePlannerScreen> {
   }
 
   /// Picks the start time, opening on the one already set, else on where the
-  /// day's entries leave off, else on the current time, as the entry form's
-  /// pickers do.
+  /// day's entries leave off, else on the current time, as a new entry's
+  /// planned times do.
   Future<void> _pickStartTime() async {
     final current = _startMinutes ?? widget.latestTime;
     final picked = await showTimePicker(

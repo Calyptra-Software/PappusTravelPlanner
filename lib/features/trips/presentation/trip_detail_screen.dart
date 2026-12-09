@@ -840,14 +840,16 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                       existing: item,
                       intoRoutine: trip.kind == TripKind.routine,
                     ),
-                    onAddPlace: (day, {alternativeId}) => showItemFormSheet(
-                      context,
-                      tripId: tripId,
-                      kind: ItemKind.place,
-                      day: day,
-                      alternativeId: alternativeId,
-                      intoRoutine: trip.kind == TripKind.routine,
-                    ),
+                    onAddPlace: (day, latestTime, {alternativeId}) =>
+                        showItemFormSheet(
+                          context,
+                          tripId: tripId,
+                          kind: ItemKind.place,
+                          day: day,
+                          latestTime: latestTime,
+                          alternativeId: alternativeId,
+                          intoRoutine: trip.kind == TripKind.routine,
+                        ),
                     onQuickAddPlace: (day, location, {alternativeId}) =>
                         _quickAddPlace(
                           ref,
@@ -855,13 +857,19 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                           location,
                           alternativeId: alternativeId,
                         ),
-                    onAddTransport: (day, fromDefault, {alternativeId}) =>
-                        showItemFormSheet(
+                    onAddTransport:
+                        (
+                          day,
+                          fromDefault,
+                          latestTime, {
+                          alternativeId,
+                        }) => showItemFormSheet(
                           context,
                           tripId: tripId,
                           kind: ItemKind.transport,
                           day: day,
                           defaultFromLocation: fromDefault,
+                          latestTime: latestTime,
                           alternativeId: alternativeId,
                           // A routine's day is not a date any timetable runs
                           // on, so the connection search behind this form has

@@ -166,8 +166,9 @@ extension ItemEntryTimes on ItineraryItem {
 /// midnight) is not one of this day's and is passed over. Null when the day
 /// has no time at all.
 ///
-/// What a new stretch appended to the day can start from: the route planner
-/// opens its start-time picker there.
+/// What a new stretch appended to the day can start from: the route planner's
+/// start-time picker opens there, as do a new entry's planned times and a
+/// connection searched from its form before it has one.
 int? lastTimeOfDay(
   List<ItineraryItem> entries, {
   List<({ItineraryItem item, int daysAfter})> continuations = const [],

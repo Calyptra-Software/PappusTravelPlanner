@@ -25,7 +25,8 @@ import 'support/attachment_overrides.dart';
 
 /// Covers *Plan route* in an option of a decision inside a run: the route
 /// fills the gap the decision stands in, so the planner is handed the entries
-/// around it, where on the day it is handed none.
+/// around it, where on the day it is handed none. A new entry added there
+/// picks its times from the same latest time the planner starts from.
 void main() {
   final day = DateTime(2026, 2, 10);
 
@@ -36,6 +37,8 @@ void main() {
     int? groupId,
     int? alternativeId,
     String? routePlan,
+    int? startMinutes,
+    int? endMinutes,
   }) => ItineraryItem(
     id: id,
     tripId: 1,
@@ -48,6 +51,8 @@ void main() {
     groupId: groupId,
     alternativeId: alternativeId,
     routePlan: routePlan,
+    startMinutes: startMinutes,
+    endMinutes: endMinutes,
   );
 
   // A ski day: Lift, the choice of descent (Red, or nothing yet), Lift 2.
@@ -66,9 +71,14 @@ void main() {
     ],
   };
 
+  // The latest time each add-transport and plan-route offer was handed, in
+  // the order they were tapped.
+  final handed = <int?>[];
+
   Future<List<({int? option, String? before, String? after})>> pump(
     WidgetTester tester, {
     List<ItineraryItem>? withItems,
+    Map<int, AlternativeSet>? withSets,
   }) async {
     tester.view
       ..devicePixelRatio = 1.0
@@ -79,6 +89,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final asked = <({int? option, String? before, String? after})>[];
+    handed.clear();
 
     await tester.pumpWidget(
       ProviderScope(
@@ -106,21 +117,25 @@ void main() {
                 tripStart: day,
                 tripEnd: day,
                 onTapItem: (_) {},
-                onAddPlace: (_, {alternativeId}) {},
+                onAddPlace: (_, _, {alternativeId}) {},
                 onQuickAddPlace: (_, _, {alternativeId}) {},
-                onAddTransport: (_, _, {alternativeId}) {},
-                onPlanRoute: (_, _, {alternativeId, between}) => asked.add((
-                  option: alternativeId,
-                  before: between?.before?.title,
-                  after: between?.after?.title,
-                )),
+                onAddTransport: (_, _, latestTime, {alternativeId}) =>
+                    handed.add(latestTime),
+                onPlanRoute: (_, latestTime, {alternativeId, between}) {
+                  handed.add(latestTime);
+                  asked.add((
+                    option: alternativeId,
+                    before: between?.before?.title,
+                    after: between?.after?.title,
+                  ));
+                },
                 onReorder: (_, _, _) {},
                 onReorderBranch: (_, _, _) {},
                 onReorderRun: (_, _, _) {},
                 costsByItem: const {},
                 groups: const {},
                 costsByGroup: const {},
-                sets: sets,
+                sets: withSets ?? sets,
                 branches: branches,
                 localeName: 'en',
                 onTapCost: (_) {},
@@ -180,6 +195,98 @@ void main() {
         );
     await tester.tap(find.byWidget(dayOffer.single.widget));
     expect(asked.single, (option: null, before: null, after: null));
+  });
+
+  testWidgets('a new leg in an empty option goes on from the run\'s entry '
+      'before it, as its route does', (tester) async {
+    await pump(
+      tester,
+      withItems: [
+        entry(
+          1,
+          'Lift',
+          sortOrder: 0,
+          groupId: 7,
+          startMinutes: 540,
+          endMinutes: 552,
+        ),
+        items[1],
+        items[2],
+      ],
+    );
+
+    await tester.tap(find.text('Option B'));
+    await tester.pumpAndSettle();
+    await tester.tap(cardPlanRoute());
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlternativeCard),
+        matching: find.text('Add transport'),
+      ),
+    );
+    expect(handed, [552, 552]);
+  });
+
+  testWidgets('an empty option on the day goes on from the day before it', (
+    tester,
+  ) async {
+    // The same day with the decision standing loose between the two lifts.
+    await pump(
+      tester,
+      withItems: [
+        entry(1, 'Lift', sortOrder: 0, startMinutes: 540, endMinutes: 552),
+        entry(2, 'Lift 2', sortOrder: 2, startMinutes: 600, endMinutes: 605),
+        items[2],
+      ],
+      withSets: {5: AlternativeSet(id: 5, tripId: 1, date: day, sortOrder: 1)},
+    );
+
+    await tester.tap(find.text('Option B'));
+    await tester.pumpAndSettle();
+    await tester.tap(cardPlanRoute());
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlternativeCard),
+        matching: find.text('Add transport'),
+      ),
+    );
+    // Lift 2 comes after the decision, so it is not where the option starts.
+    expect(handed, [552, 552]);
+  });
+
+  testWidgets('the day\'s own new leg goes on from the day\'s last time', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      withItems: [
+        items[0],
+        entry(
+          2,
+          'Lift 2',
+          sortOrder: 2,
+          groupId: 7,
+          startMinutes: 600,
+          endMinutes: 605,
+        ),
+        items[2],
+      ],
+    );
+
+    final dayOffer = find
+        .text('Add transport')
+        .evaluate()
+        .where(
+          (e) => find
+              .descendant(
+                of: find.byType(AlternativeCard),
+                matching: find.byWidget(e.widget),
+              )
+              .evaluate()
+              .isEmpty,
+        );
+    await tester.tap(find.byWidget(dayOffer.single.widget));
+    expect(handed, [605]);
   });
 
   testWidgets('a route through an option is edited from the option\'s label', (
