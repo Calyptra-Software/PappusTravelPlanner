@@ -1,5 +1,7 @@
-1.18.0:
-• „Reise anzeigen“ zeigt auf einer geplanten Route, wo du laut Plan sein solltest
-• Mit Standort siehst du, ob du vor oder hinter dem Plan liegst und wann du ankommst
-• „Reise anzeigen“ gibt es jetzt auch für Routen mit nur einem Abschnitt
-• Unter „Über die App“ findest du Website, Impressum und Datenschutzerklärung
+1.19.0:
+• Geplante Routen navigieren, mit der nächsten Abbiegung und dem Weg zurück, wenn du abkommst
+• Notizen lassen sich mit Markdown formatieren
+• Alternativen für einen Teil einer Gruppe, etwa eine einzelne Abfahrt am Skitag
+• Die Statistik zeigt Distanz und Höhenmeter je Verkehrsmittel und lässt sich auf einzelne Tage eingrenzen
+• Ausgaben, Dateien und Tracks schon beim Anlegen eines Eintrags hinzufügen
+• Eigener Kachelserver als zusätzlicher Kartenstil

@@ -3,7 +3,7 @@
 Notable changes per release. Dates are release dates; the git tags carry the
 exact commits.
 
-## Unreleased
+## 1.19.0 — 2026-12-11
 
 - **Formatted notes.** The notes of a trip or an entry can now be formatted with Markdown:
   bold, italic and struck out text, headings, lists and links, set with the buttons below
