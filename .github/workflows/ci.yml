@@ -265,6 +265,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The windows-2025-vs2026 image of 2026-12-07 dropped `unzip` from the
+      # PATH (actions/runner-images#15504), and flutter-action unpacks the SDK
+      # with it whenever its cache misses. Remove once the image has it again.
+      - name: Install unzip
+        shell: bash
+        run: command -v unzip || choco install unzip --no-progress -y
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
