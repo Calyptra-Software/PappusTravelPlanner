@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers.dart';
+import '../../../core/widgets/note_text.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/tables.dart';
 import '../../../l10n/app_localizations.dart';
@@ -162,7 +163,7 @@ class MapItemSheet extends ConsumerWidget {
               ItemTimes(item: item),
               if (item.notes != null && item.notes!.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text(item.notes!, style: theme.textTheme.bodyMedium),
+                NoteText(item.notes!, style: theme.textTheme.bodyMedium),
               ],
               const SizedBox(height: 12),
               // The numbers behind the mark. A coordinate cannot be checked

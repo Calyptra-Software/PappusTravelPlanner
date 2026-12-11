@@ -8,6 +8,7 @@ import '../../../core/format/money_format.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/accent_picker.dart';
+import '../../../core/widgets/note_field.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/tables.dart';
 import '../../../l10n/app_localizations.dart';
@@ -273,10 +274,9 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
               _whenField(l10n, localeName),
             ],
             const SizedBox(height: 16),
-            TextFormField(
+            NoteField(
               controller: _notesController,
-              maxLines: 3,
-              textCapitalization: TextCapitalization.sentences,
+              minLines: 3,
               decoration: InputDecoration(
                 labelText: l10n.fieldNotes,
                 alignLabelWithHint: true,

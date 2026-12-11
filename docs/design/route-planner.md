@@ -175,8 +175,8 @@ answered (*Ski runs*).
   color after its pistes' names; stretches without a grade are left out. The colors are
   the Alps' (`pisteColorName`: advanced and expert both black, freeride yellow), not North
   America's, where `easy` is green. Plain text, not a styled line: notes are the user's,
-  editable, and go into the PDF, the calendar and the widget as they are. An entry kept on
-  saving again keeps its notes; only a new descent is written one. The plan keeps no grades,
+  editable, and go into the PDF, the calendar and the widget without any styling. An entry
+  kept on saving again keeps its notes; only a new descent is written one. The plan keeps no grades,
   so a run rebuilt from its legs has none until it is routed again.
 - **A descent's title names two pistes at most.** Real descents run down many (the
   Hörnligrat in Arosa took seven names), which buried the times on the itinerary.

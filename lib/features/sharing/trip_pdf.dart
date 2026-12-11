@@ -8,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/format/date_format.dart';
 import '../../core/format/money_format.dart';
+import '../../core/format/note_markup.dart';
 import '../../core/icons/transport_glyphs.dart';
 import '../../data/database/tables.dart';
 import '../../l10n/app_localizations.dart';
@@ -225,7 +226,12 @@ class _TripPdfBuilder {
     );
     if (trip.notes != null && trip.notes!.trim().isNotEmpty) {
       lines.add(pw.SizedBox(height: 8));
-      lines.add(pw.Text(trip.notes!, style: const pw.TextStyle(fontSize: 10)));
+      lines.add(
+        pw.Text(
+          notePlainText(trip.notes!),
+          style: const pw.TextStyle(fontSize: 10),
+        ),
+      );
     }
     if (bundle.participants.isNotEmpty) {
       lines.add(pw.SizedBox(height: 8));
@@ -510,7 +516,7 @@ class _TripPdfBuilder {
       subtitleParts.add(item.location!.trim());
     }
     if (item.notes != null && item.notes!.trim().isNotEmpty) {
-      subtitleParts.add(item.notes!.trim());
+      subtitleParts.add(notePlainText(item.notes!));
     }
 
     final costs = _costLabelsForItem(item.localId);

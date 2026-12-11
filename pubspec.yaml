@@ -94,6 +94,9 @@ dependencies:
   # Its Android half comes from third_party/, not from pub.dev — see the
   # dependency_overrides below.
   geolocator: ^14.1.2
+  # Reading the bold, italic and links of a note. Only its inline parser is used:
+  # the lines are read and the widgets built here, see core/format/note_markup.dart.
+  markdown: ^7.3.1
 
 dev_dependencies:
   flutter_test:

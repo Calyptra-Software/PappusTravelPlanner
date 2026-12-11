@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../core/format/civil_date.dart';
 import '../../core/format/money_format.dart';
+import '../../core/format/note_markup.dart';
 import '../../data/database/tables.dart';
 import '../../l10n/app_localizations.dart';
 import '../itinerary/entry_times.dart' show kMinutesPerDay;
@@ -129,7 +130,7 @@ class _TripIcsBuilder {
     if (bundle.trip.destination.trim().isNotEmpty) {
       _line('LOCATION', bundle.trip.destination.trim());
     }
-    final notes = bundle.trip.notes?.trim() ?? '';
+    final notes = notePlainText(bundle.trip.notes ?? '');
     if (notes.isNotEmpty) _line('DESCRIPTION', notes);
     // A trip spans days without occupying them: it must not mark the traveller
     // busy on top of the entries inside it.
@@ -224,7 +225,7 @@ class _TripIcsBuilder {
   /// up, so these are a reminder of what was budgeted, not a total.
   String _description(BundleItem item) {
     final parts = <String>[];
-    final notes = item.notes?.trim() ?? '';
+    final notes = notePlainText(item.notes ?? '');
     if (notes.isNotEmpty) parts.add(notes);
     for (final c in bundle.costs) {
       if (c.itemLocalId != item.localId) continue;

@@ -443,6 +443,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notesOptional => 'Notes (optional)';
 
   @override
+  String get noteFormatBold => 'Bold';
+
+  @override
+  String get noteFormatItalic => 'Italic';
+
+  @override
+  String get noteFormatStruck => 'Strikethrough';
+
+  @override
+  String get noteFormatHeading => 'Heading';
+
+  @override
+  String get noteFormatBullets => 'List';
+
+  @override
+  String get noteFormatNumbers => 'Numbered list';
+
+  @override
+  String get noteFormatLink => 'Link';
+
+  @override
+  String get noteFormatAddress => 'Web or e-mail address';
+
+  @override
+  String get noteFormatHelp => 'Formatting notes';
+
+  @override
+  String get noteFormatIntro =>
+      'Notes are formatted with Markdown. The buttons below the field set the signs for you, and the formatting shows once the note is saved.';
+
+  @override
   String get save => 'Save';
 
   @override

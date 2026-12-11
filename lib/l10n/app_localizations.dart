@@ -811,6 +811,66 @@ abstract class AppLocalizations {
   /// **'Notes (optional)'**
   String get notesOptional;
 
+  /// No description provided for @noteFormatBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get noteFormatBold;
+
+  /// No description provided for @noteFormatItalic.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic'**
+  String get noteFormatItalic;
+
+  /// No description provided for @noteFormatStruck.
+  ///
+  /// In en, this message translates to:
+  /// **'Strikethrough'**
+  String get noteFormatStruck;
+
+  /// No description provided for @noteFormatHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading'**
+  String get noteFormatHeading;
+
+  /// No description provided for @noteFormatBullets.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get noteFormatBullets;
+
+  /// No description provided for @noteFormatNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbered list'**
+  String get noteFormatNumbers;
+
+  /// No description provided for @noteFormatLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get noteFormatLink;
+
+  /// No description provided for @noteFormatAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Web or e-mail address'**
+  String get noteFormatAddress;
+
+  /// No description provided for @noteFormatHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Formatting notes'**
+  String get noteFormatHelp;
+
+  /// No description provided for @noteFormatIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes are formatted with Markdown. The buttons below the field set the signs for you, and the formatting shows once the note is saved.'**
+  String get noteFormatIntro;
+
   /// No description provided for @save.
   ///
   /// In en, this message translates to:

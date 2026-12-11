@@ -216,6 +216,24 @@ void main() {
       expect(p.rows.last.text, 'Dinner');
     });
 
+    test('a row carries a note without its Markdown', () {
+      final p = buildWidgetPayload(
+        [
+          trip(
+            id: 1,
+            title: 'Italy',
+            start: DateTime(2026, 7, 4),
+            end: DateTime(2026, 7, 9),
+          ),
+        ],
+        [placeItem(1, notes: '**Bring**\n- water')],
+        now,
+        l10n,
+        'en',
+      );
+      expect(p.rows.single.note, 'Bring\n• water');
+    });
+
     test('surfaces item notes (trimmed) on the row', () {
       final t = trip(
         id: 1,

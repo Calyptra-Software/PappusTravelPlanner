@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/format/date_format.dart';
 import '../../../core/format/money_format.dart';
 import '../../../core/providers.dart';
+import '../../../core/widgets/note_text.dart';
 import '../../../core/widgets/text_prompt_dialog.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/tables.dart';
@@ -1200,7 +1201,7 @@ class _PlaceRow extends StatelessWidget {
                               if (item.notes != null && item.notes!.isNotEmpty)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 6),
-                                  child: Text(
+                                  child: NoteText(
                                     item.notes!,
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: theme.colorScheme.onSurfaceVariant,
@@ -1345,7 +1346,7 @@ class _TransportRow extends ConsumerWidget {
                             if (item.notes != null && item.notes!.isNotEmpty)
                               Padding(
                                 padding: const EdgeInsets.only(top: 2),
-                                child: Text(
+                                child: NoteText(
                                   item.notes!,
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,

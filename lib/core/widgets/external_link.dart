@@ -1,5 +1,6 @@
 /// Opening a link that leaves the app — the data-source attribution under the
-/// connection search, and the repository and issue tracker in *About*.
+/// connection search, the repository and issue tracker in *About*, and the links
+/// in a note.
 ///
 /// One helper rather than one per caller, because the part that matters is the
 /// failure: a link that silently refuses is worse than none, whether it was an
@@ -26,5 +27,21 @@ Future<void> openExternalLink(BuildContext context, String url) async {
     opened = false;
   }
   if (opened) return;
+  // A snackbar is drawn behind a sheet, so from inside one it is a dialog.
+  if (context.mounted && ModalRoute.of(context) is PopupRoute) {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(l10n.linkOpenFailed(url)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(MaterialLocalizations.of(context).okButtonLabel),
+          ),
+        ],
+      ),
+    );
+    return;
+  }
   messenger?.showSnackBar(SnackBar(content: Text(l10n.linkOpenFailed(url))));
 }

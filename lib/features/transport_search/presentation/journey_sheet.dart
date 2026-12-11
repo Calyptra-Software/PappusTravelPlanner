@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/civil_date.dart';
+import '../../../core/widgets/note_text.dart';
 import '../../../data/database/app_database.dart'
     show ItineraryItem, TransportModeRow;
 import '../../../l10n/app_localizations.dart';
@@ -635,7 +636,7 @@ class _LegCardState extends State<_LegCard> {
               TimelineRow(
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
+                  child: NoteText(
                     notes,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
