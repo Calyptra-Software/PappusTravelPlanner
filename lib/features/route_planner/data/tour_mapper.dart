@@ -82,7 +82,7 @@ MappedTour tourToItems(
             tripId: tripId,
             date: date,
             kind: ItemKind.place,
-            title: Value(_name(waypoint)),
+            location: Value(_name(waypoint)),
             lat: Value(waypoint.position.latitude),
             lon: Value(waypoint.position.longitude),
             startMinutes: Value(clock),
