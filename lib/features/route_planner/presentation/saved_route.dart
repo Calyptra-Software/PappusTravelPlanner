@@ -27,17 +27,25 @@ bool isPlannedLeg(ItineraryItem item) =>
 /// Opens the planner on the saved route [item] belongs to. Saving there
 /// replaces the route's entries.
 ///
+/// With [alone] it opens on [item]'s own section only: the button on a leg
+/// that stands loose, as the legs of an ungrouped route do, is about that leg.
+///
 /// When the route cannot be read back (a way of travel this version does not
 /// know), the snack bar says so rather than the button doing nothing.
 Future<void> editSavedRoute(
   BuildContext context,
   WidgetRef ref,
-  ItineraryItem item,
-) async {
+  ItineraryItem item, {
+  bool alone = false,
+}) async {
   final navigator = Navigator.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
-  final saved = await loadSavedRoute(ref.read(repositoryProvider), item);
+  final saved = await loadSavedRoute(
+    ref.read(repositoryProvider),
+    item,
+    alone: alone,
+  );
   if (!navigator.mounted) return;
   if (saved == null) {
     messenger.showSnackBar(SnackBar(content: Text(l10n.routeEditUnavailable)));
@@ -149,20 +157,27 @@ class _RouteStretchPicker extends StatelessWidget {
 }
 
 /// Reads the tour [item] belongs to out of the trip as it stands now, with the
-/// color its trip draws in. Null when there is none the planner can open.
+/// color its trip draws in; with [alone], [item]'s own section of it. Null when
+/// there is none the planner can open.
 ///
 /// Read once and not watched: it is asked on a press, and what it answers is
 /// handed to a screen that keeps its own copy to edit.
 Future<({SavedTour tour, Color color})?> loadSavedRoute(
   TripRepository repository,
-  ItineraryItem item,
-) async {
+  ItineraryItem item, {
+  bool alone = false,
+}) async {
   final items = await repository.itemsFor(item.tripId);
   // The row as it is now; the one handed in may be a snapshot.
   final current = items.where((entry) => entry.id == item.id).firstOrNull;
   if (current == null) return null;
-  final sets = await repository.alternativeSetsFor(item.tripId);
-  final members = tourItemsAround(items, current, sets: sets.values.toList());
+  final List<ItineraryItem> members;
+  if (alone) {
+    members = [current];
+  } else {
+    final sets = await repository.alternativeSetsFor(item.tripId);
+    members = tourItemsAround(items, current, sets: sets.values.toList());
+  }
   if (members.isEmpty) return null;
   final tracks = await repository.tracksOfItems([
     for (final member in members) member.id,

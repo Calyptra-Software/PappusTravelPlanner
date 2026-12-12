@@ -289,6 +289,49 @@ void main() {
     expect(handed, [605]);
   });
 
+  testWidgets('a group in an option that holds two routes asks which', (
+    tester,
+  ) async {
+    String leg(String tour, double from, double to) => encodeRoutePlan(
+      RoutePlan(
+        tour: tour,
+        profile: 'foot',
+        waypoints: [
+          RoutePlanPoint(lat: from, lon: 11),
+          RoutePlanPoint(lat: to, lon: 11),
+        ],
+      ),
+    );
+    await pump(
+      tester,
+      withItems: [
+        entry(
+          3,
+          'Morning walk',
+          sortOrder: 0,
+          alternativeId: 10,
+          groupId: 8,
+          routePlan: leg('a', 47, 46.9),
+        ),
+        entry(
+          4,
+          'Evening walk',
+          sortOrder: 1,
+          alternativeId: 10,
+          groupId: 8,
+          routePlan: leg('b', 46.9, 46.8),
+        ),
+      ],
+      withSets: {5: AlternativeSet(id: 5, tripId: 1, date: day, sortOrder: 1)},
+    );
+
+    await tester.tap(find.byTooltip('Edit route'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('route-stretch-3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('route-stretch-4')), findsOneWidget);
+  });
+
   testWidgets('a route through an option is edited from the option\'s label', (
     tester,
   ) async {

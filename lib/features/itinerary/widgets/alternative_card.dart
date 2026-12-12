@@ -614,7 +614,7 @@ class _AlternativeCardState extends ConsumerState<AlternativeCard> {
                       : null,
                   onEditRoute:
                       !inRun && item.groupId == null && isPlannedLeg(item)
-                      ? () => editSavedRoute(context, ref, item)
+                      ? () => editSavedRoute(context, ref, item, alone: true)
                       : null,
                   item: item,
                   accent: widget.accent,
@@ -654,9 +654,14 @@ class _AlternativeCardState extends ConsumerState<AlternativeCard> {
                           groupId: groupId,
                         )
                       : null,
-                  onEditRoute: switch (items.where(isPlannedLeg).firstOrNull) {
-                    final leg? => () => editSavedRoute(context, ref, leg),
-                    null => null,
+                  // Two routes in the group, and the button asks which.
+                  onEditRoute: switch (routeStretches(items)) {
+                    [] => null,
+                    final stretches => () => editRunRoute(
+                      context,
+                      ref,
+                      stretches,
+                    ),
                   },
                   dragHandle: dragHandle,
                   isNow: i == nowIndex,

@@ -28,7 +28,7 @@ import 'package:travelplanner/features/route_planner/domain/terrain.dart'
 import 'package:travelplanner/features/route_planner/domain/tour.dart';
 import 'package:travelplanner/features/route_planner/tour_entries.dart';
 import 'package:travelplanner/features/route_planner/presentation/saved_route.dart'
-    show plannerModeForEntry;
+    show loadSavedRoute, plannerModeForEntry;
 import 'support/terrain_overrides.dart';
 
 const _car = RoutedMode(RouteProfile.car);
@@ -1201,6 +1201,139 @@ void main() {
         expect(rows.first.groupId, isNotNull);
       },
     );
+  });
+
+  group('a leg of an ungrouped tour', () {
+    Future<List<int>> saveUngrouped() async {
+      final ids = await saveTour();
+      await repo.dissolveGroup((await items()).first.groupId!);
+      return ids;
+    }
+
+    Future<SavedTour> openAlone(int id) async {
+      final leg = (await items()).firstWhere((i) => i.id == id);
+      return (await loadSavedRoute(repo, leg, alone: true))!.tour;
+    }
+
+    Future<List<int>?> saveAgain(SavedTour saved) async {
+      final container = ProviderContainer(
+        overrides: [
+          routeEngineProvider.overrideWithValue(_CountingEngine()),
+          noTerrainHeights,
+          noRememberedPaces,
+          databaseProvider.overrideWithValue(db),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(tourPlannerProvider(saved), (_, _) {});
+      await Future<void>.delayed(Duration.zero);
+      return container
+          .read(tourPlannerProvider(saved).notifier)
+          .save(tripId: tripId, date: _day);
+    }
+
+    test('opens and saves as that leg only', () async {
+      final ids = await saveUngrouped();
+
+      // The walk ends on the summit, which is an entry of its own, and the
+      // descent starts there: neither may write the summit a second time.
+      for (final id in [ids[0], ids[1], ids[3]]) {
+        final saved = await openAlone(id);
+        expect(saved.itemIds, [id]);
+        expect(saved.tour.waypoints.any((w) => w.isPlace), isFalse);
+        expect(await saveAgain(saved), [id]);
+      }
+
+      final after = await items();
+      expect(after.map((i) => i.id), ids);
+      expect(after.map((i) => i.groupId).toSet(), {null});
+    });
+
+    test('grouped again after it was saved alone, keeps its place', () async {
+      final ids = await saveUngrouped();
+      await saveAgain(await openAlone(ids[1]));
+
+      final saved = (await open((await items()).first))!;
+
+      expect(saved.itemIds, ids);
+      expect(saved.placeItems, {3: ids[2]});
+      expect(await saveAgain(saved), ids);
+    });
+
+    test('a place taken out of the group is not added again', () async {
+      final ids = await saveTour();
+      await repo.removeFromGroup(ids[2]);
+
+      final saved = (await open((await items()).first))!;
+      expect(saved.itemIds, [ids[0], ids[1], ids[3]]);
+      expect(saved.placeItems, isEmpty);
+      expect(await saveAgain(saved), [ids[0], ids[1], ids[3]]);
+
+      final after = await items();
+      expect(after.map((i) => i.id).toSet(), ids.toSet());
+      expect(after.firstWhere((i) => i.id == ids[2]).groupId, isNull);
+    });
+
+    test('a deleted place does not come back', () async {
+      final ids = await saveTour();
+      await repo.deleteItem(ids[2]);
+
+      final saved = (await open((await items()).first))!;
+      expect(await saveAgain(saved), [ids[0], ids[1], ids[3]]);
+      expect(await items(), hasLength(3));
+    });
+
+    test('legs that would become one without their place part there', () async {
+      // Two walks that meet at a place without a name.
+      const there = TourWaypoint(_carPark, isPlace: true);
+      final mapped = tourToItems(
+        tourEntries(
+          Tour(
+            waypoints: const [
+              TourWaypoint(_home),
+              there,
+              TourWaypoint(_summit),
+            ],
+            modes: const [_foot, _foot],
+          ),
+          {
+            0: _answer(const [_home, _carPark], minutes: 20),
+            1: _answer(const [_carPark, _summit], minutes: 60),
+          },
+        )!,
+        tripId: tripId,
+        date: _day,
+        resolveMode: (_) => null,
+        tourId: 'walks',
+      );
+      final ids = await repo.insertJourney(
+        tripId,
+        mapped.items,
+        shapes: mapped.shapes,
+        elevations: mapped.elevations,
+      );
+      expect(routeStretches(await items()), hasLength(1));
+
+      await repo.removeFromGroup(ids[1]);
+      final run = [
+        for (final item in await items())
+          if (item.groupId != null) item,
+      ];
+      expect(routeStretches(run).map((s) => s.map((i) => i.id)), [
+        [ids[0]],
+        [ids[2]],
+      ]);
+
+      // With a name the point ends a leg by itself.
+      await (db.update(db.itineraryItems)..where((i) => i.id.equals(ids[0])))
+          .write(const ItineraryItemsCompanion(toLocation: Value('Hut')));
+      final named = [
+        for (final item in await items())
+          if (item.groupId != null) item,
+      ];
+      expect(routeStretches(named), hasLength(1));
+      expect(await saveAgain((await open(named.first))!), [ids[0], ids[2]]);
+    });
   });
 
   group('a decision inside the tour\'s run', () {
