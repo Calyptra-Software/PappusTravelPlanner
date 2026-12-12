@@ -1,3 +1,50 @@
+## 5.3.0
+
+- Raises the minimum SDK to Dart 3.12 and Flutter 3.44.
+- Fixes a crash caused by `PermissionManager` calling `result.success()` or `result.error()` after the `MethodChannel.Result` has already been replied to, which throws an `IllegalStateException` on Android.
+
+## 5.2.1
+
+- Fixes the position updates `EventChannel` being unregistered when the plugin is detached from
+  its Activity while a position stream without a foreground notification is active. On an engine
+  that outlives the Activity, every later `listen` and `cancel` failed with a
+  `MissingPluginException` until the process was restarted.
+- Fixes an ANR caused by `NmeaClient` registering the NMEA listener and the
+  GNSS status callback (synchronous Binder calls) on the main thread for every
+  position request. The listener is now only registered when `useMSLAltitude`
+  is requested, and `stop()` skips the Binder calls when nothing was
+  registered ([#1795](https://github.com/Baseflow/flutter-geolocator/issues/1795)).
+
+## 5.2.0
+
+- Adds `maxUpdateAge` to `AndroidSettings`, allowing position streams using the Android Fused Location Provider to accept an initial historical location independently of the update interval.
+
+## 5.1.1+1
+
+- Rollsback the declaration of the `FOREGROUND_SERVICE_LOCATION` in the 
+  plugin's own manifest. Adding the permission by default results in automatic
+  rejections by Google when publishing an application that doesn't need nor 
+  support accessing the location services in the background.
+
+## 5.1.1
+
+- Declares `FOREGROUND_SERVICE_LOCATION` in the plugin's own manifest so it is
+  merged intothe host app automatically, instead of requiring app developers to
+  add it by hand.
+
+## 5.1.0
+
+- Forwards optional `verticalSpeed` (m/s) and `verticalSpeedAccuracy` (m/s) from 
+  location extras when a location provider supplies them. This package does not 
+  calculate vertical speed or guarantee that the extras are present or GNSS 
+  Doppler-derived.
+- Forwards `hasVerticalSpeed`, `hasVerticalSpeedAccuracy`, and presence flags in `AndroidPosition`.
+- Adds unit tests for float/double extras parsing and presence flags preservation.
+
+## 5.0.4
+
+- Updates Android Gradle plugin wrapper to 9.3.1.
+
 ## 5.0.3
 
 - Updates `flutter_lints` to version 6.0.0.

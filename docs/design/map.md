@@ -201,7 +201,7 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   fix carries the time it was taken, so one delivered late still lands where it belongs —
   and none were seen to be dropped: a walk recorded on an Android 15 phone with the screen
   off came out without a gap or a straight cut across a bend. **The notification is meant to be seen**, which upstream's is not: its channel
-  is created with `IMPORTANCE_NONE` (as of 5.2.1), which leaves a recording running with
+  is created with `IMPORTANCE_NONE` (as of 5.3.0), which leaves a recording running with
   nothing in the drawer to say so or to tap back into the app by. The copy creates it
   `IMPORTANCE_LOW` (silent, but listed), and the recorder asks for `POST_NOTIFICATIONS` on
   the record press (`notification_permission.dart`, `NotificationPermission.kt`), after the
