@@ -3,8 +3,7 @@ import 'package:geolocator/geolocator.dart';
 
 /// The vendored Android plugin rebuilds every position it reads. It has to
 /// carry over what the platform said it measured, or every position says it
-/// has no height and a recording keeps none (the fifth edit in
-/// `third_party/geolocator_android/README.md`).
+/// has no height and a recording keeps none, as was the case with 5.0.3.
 void main() {
   Map<String, Object> fix({double? altitude}) => {
     'latitude': 47.0,

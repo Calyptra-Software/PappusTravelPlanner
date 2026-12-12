@@ -14,6 +14,8 @@ exact commits.
   corrected when it is saved again.
 - **Two routes in one group of an option.** *Edit route* on a group inside an option now
   asks which route to open when the group holds more than one.
+- **Location on Android.** Fixes a possible freeze when the map starts following your
+  position, and a possible crash after the location permission is asked for.
 
 ## 1.19.0 — 2026-12-11
 
