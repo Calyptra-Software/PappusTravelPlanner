@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/providers.dart';
+import '../../../data/database/app_database.dart' show ItineraryItemsCompanion;
 import '../../map/map_features.dart' show lineLength;
 import '../data/saved_tour.dart';
 import '../data/tour_mapper.dart';
@@ -517,13 +518,17 @@ class TourPlannerController extends Notifier<TourPlannerState> {
               // about when, so it keeps the times it has too.
               row: switch (kept[index]) {
                 null => row,
-                _ when startMinutes == null => row.copyWith(
+                final id when startMinutes == null => row.copyWith(
+                  title: _keptTitle(saved, id, row),
                   notes: const Value.absent(),
                   startMinutes: const Value.absent(),
                   endMinutes: const Value.absent(),
                   endDayOffset: const Value.absent(),
                 ),
-                _ => row.copyWith(notes: const Value.absent()),
+                final id => row.copyWith(
+                  title: _keptTitle(saved, id, row),
+                  notes: const Value.absent(),
+                ),
               },
             ),
         ],
@@ -543,6 +548,14 @@ class TourPlannerController extends Notifier<TourPlannerState> {
       sources: mapped.sources,
     );
   }
+
+  /// The title the kept entry [id] gets: what [row] says, except that a place
+  /// named by its title gives it up, its name now being its location.
+  static Value<String?> _keptTitle(
+    SavedTour saved,
+    int id,
+    ItineraryItemsCompanion row,
+  ) => saved.namedByTitle.contains(id) ? const Value(null) : row.title;
 
   /// A mark no other tour of the trip carries: the moment it was saved, which
   /// is all it has to be told apart by.
