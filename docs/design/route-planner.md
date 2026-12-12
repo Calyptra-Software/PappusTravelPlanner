@@ -357,8 +357,11 @@ answered (*Ski runs*).
   entry keeps is deleted with the rescue `replaceJourneyLegs` gives (costs and files to
   the group). The slot, the group and the option are kept. A place is paired with the
   waypoint the leg before it ends at, or the first.
+- **A place's name is its `location`**, as in the entry's form, and its title stays the
+  user's. The planner once wrote the name as the title; such a place is still read, and
+  saving the route again moves the name (`SavedTour.namedByTitle`).
 - **The planner shows the names the entries carry now**: a leg's ends and a place's
-  title renamed in the entry's form since are read back from the rows, not from the plan,
+  name changed in the entry's form since are read back from the rows, not from the plan,
   so saving does not put the old names back.
 - **A waypoint opens as a place only when the place's entry is part of what is opened**
   (`savedTourOf`). A leg's plan marks its end as a place, but the entry may be outside (the

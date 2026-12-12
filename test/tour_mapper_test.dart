@@ -158,7 +158,9 @@ void main() {
       expect((drive.startMinutes.value, drive.endMinutes.value), (480, 525));
       expect((up.startMinutes.value, up.endMinutes.value), (525, 556));
       expect(summit.kind.value, ItemKind.place);
-      expect(summit.title.value, 'Summit');
+      expect(summit.location.value, 'Summit');
+      // The title is the note's, and the user's to write.
+      expect(summit.title.present, isFalse);
       expect(summit.lat.value, 47.2);
       expect(summit.startMinutes.value, 556);
       expect((down.startMinutes.value, down.endMinutes.value), (556, 576));
