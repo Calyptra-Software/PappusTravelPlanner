@@ -255,7 +255,11 @@ void main() {
       return repo.itemsFor(tripId);
     }
 
-    Future<void> press(WidgetTester tester, ItineraryItem leg) async {
+    Future<void> press(
+      WidgetTester tester,
+      ItineraryItem leg, {
+      bool alone = false,
+    }) async {
       tester.view.physicalSize = const Size(1000, 2000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -263,7 +267,7 @@ void main() {
         host(
           Consumer(
             builder: (context, ref, _) => TextButton(
-              onPressed: () => editSavedRoute(context, ref, leg),
+              onPressed: () => editSavedRoute(context, ref, leg, alone: alone),
               child: const Text('edit'),
             ),
           ),
@@ -291,6 +295,23 @@ void main() {
       }
       expect(find.textContaining('4 km'), findsOneWidget);
       expect(find.widgetWithText(TextButton, 'Save'), findsOneWidget);
+    });
+
+    testWidgets('opens a leg of an ungrouped route on its section only', (
+      tester,
+    ) async {
+      final legs = (await tester.runAsync(() async {
+        final saved = await saveWalk();
+        await repo.dissolveGroup(saved.first.groupId!);
+        return repo.itemsFor(tripId);
+      }))!;
+
+      await press(tester, legs.last, alone: true);
+
+      expect(find.byType(RoutePlannerScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('waypoint-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('waypoint-2')), findsNothing);
+      expect(find.textContaining('2 km'), findsOneWidget);
     });
 
     testWidgets('says so when the route cannot be read back', (tester) async {

@@ -198,6 +198,10 @@ SectionMode? _plannedModeOf(ItineraryItem? item) {
 /// well the two ends meet: the planner cannot write the decision, and a
 /// stretch around it would be saved back over it (`RoutineDao.rewriteRoute`
 /// numbers the entries it writes one after the other).
+///
+/// Two legs with no place between them also part where the planner would not
+/// end a leg by itself ([_meetAsLegs]): opened together they would be one leg,
+/// and saving would delete the second's entry.
 List<ItineraryItem> tourItemsAround(
   List<ItineraryItem> items,
   ItineraryItem opened, {
@@ -228,6 +232,7 @@ List<ItineraryItem> tourItemsAround(
   final chains = <List<ItineraryItem>>[];
   RoutePlanPoint? end;
   int? previous;
+  ItineraryItem? before;
   for (final item in candidates) {
     final plan = decodeRoutePlan(item.routePlan)!;
     // A tie counts as between: the stretch is only ever cut shorter for it.
@@ -237,7 +242,11 @@ List<ItineraryItem> tourItemsAround(
     previous = item.sortOrder;
     final bool connected;
     if (plan.isLeg) {
-      connected = !decided && end != null && _same(end, plan.waypoints.first);
+      connected =
+          !decided &&
+          end != null &&
+          _same(end, plan.waypoints.first) &&
+          (before?.kind != ItemKind.transport || _meetAsLegs(before!, item));
       end = plan.waypoints.last;
     } else {
       // A place stands at the end of the leg that reaches it; one standing
@@ -252,6 +261,7 @@ List<ItineraryItem> tourItemsAround(
         end = RoutePlanPoint(lat: item.lat!, lon: item.lon!);
       }
     }
+    before = item;
     if (connected) {
       chains.last.add(item);
     } else {
@@ -263,6 +273,22 @@ List<ItineraryItem> tourItemsAround(
   return chains.firstWhere(
     (chain) => chain.any((item) => item.id == opened.id),
   );
+}
+
+/// Whether the legs [before] and [after], which meet with no place between
+/// them, stay two legs when opened as one tour (`tourRuns`): the way of travel
+/// changes, or the point they meet at has a name. The legs of a ski run meet
+/// wherever the router laid them out and are read back as they are.
+bool _meetAsLegs(ItineraryItem before, ItineraryItem after) {
+  final from = decodeRoutePlan(before.routePlan)!;
+  final to = decodeRoutePlan(after.routePlan)!;
+  if (from.ski != null && to.ski != null) return true;
+  final mode = _modeOf(from);
+  return mode == null ||
+      mode != _modeOf(to) ||
+      _nonEmpty(from.waypoints.last.name) != null ||
+      _nonEmpty(before.toLocation) != null ||
+      _nonEmpty(after.fromLocation) != null;
 }
 
 /// The saved routes among [items], the entries of one run, each as the
@@ -293,6 +319,11 @@ List<List<ItineraryItem>> routeStretches(
 /// Null when there is no leg among them, or a leg was planned with a profile
 /// this version does not know: a tour opened with a section it cannot name
 /// would be saved back as another tour.
+///
+/// A waypoint is a place only when the place's entry is among [members],
+/// whatever the legs' plans say of it. A route opened without a place it runs
+/// through (taken out of the group, or turned into a decision) would otherwise
+/// add that place a second time when it is saved.
 SavedTour? savedTourOf(
   List<ItineraryItem> members,
   List<Track> Function(int itemId) tracksOf,
@@ -359,25 +390,20 @@ SavedTour? savedTourOf(
       if (_nonEmpty(item.toLocation) case final name?) names[to] = name;
     }
   }
-  // The places in plan order stand at the waypoints marked as places, in the
-  // same order: both were written from one walk along the tour.
-  final placeEntries = [
-    for (final item in members)
-      if (item.kind == ItemKind.place) item,
-  ];
-  final placeWaypoints = [
-    for (final (index, waypoint) in waypoints.indexed)
-      if (waypoint.isPlace) index,
-  ];
+  // A place stands where the leg before it ended, or at the start of the tour.
   final placeItems = <int, int>{};
   final stays = <int, int>{};
-  if (placeEntries.length == placeWaypoints.length) {
-    for (final (k, item) in placeEntries.indexed) {
-      placeItems[placeWaypoints[k]] = item.id;
-      stays[placeWaypoints[k]] = _stayAt(item);
-      if (_nonEmpty(item.title) case final title?) {
-        names[placeWaypoints[k]] = title;
-      }
+  var at = 0;
+  var leg = 0;
+  for (final item in members) {
+    if (item.kind == ItemKind.place) {
+      if (placeItems.containsKey(at)) continue;
+      placeItems[at] = item.id;
+      stays[at] = _stayAt(item);
+      if (_nonEmpty(item.title) case final title?) names[at] = title;
+    } else if (leg < legs.length && legs[leg].item.id == item.id) {
+      at = spans[leg].last;
+      leg++;
     }
   }
   final keyed = [
@@ -385,7 +411,7 @@ SavedTour? savedTourOf(
       TourWaypoint(
         waypoint.position,
         name: names[index] ?? waypoint.name,
-        isPlace: waypoint.isPlace,
+        isPlace: placeItems.containsKey(index),
         stayMinutes: stays[index] ?? 0,
         key: index,
       ),

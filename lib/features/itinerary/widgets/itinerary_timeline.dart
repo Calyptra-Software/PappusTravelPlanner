@@ -917,7 +917,7 @@ class _DaySection extends ConsumerWidget {
           ? () => openJourney(context, tripId: item.tripId, itemId: item.id)
           : null,
       onEditRoute: item.groupId == null && isPlannedLeg(item)
-          ? () => editSavedRoute(context, ref, item)
+          ? () => editSavedRoute(context, ref, item, alone: true)
           : null,
       item: item,
       accent: accent,

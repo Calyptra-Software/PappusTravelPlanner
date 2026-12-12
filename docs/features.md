@@ -472,7 +472,7 @@ its point is there, however moved or renamed, and a leg for as long as it runs b
 same two points. Without a start time the entries keep their times. An entry the route no
 longer has is removed, and its costs and files move to the route's group. When a choice
 inside the group splits the route, or the group holds two routes, *Edit route* asks which
-part to open.
+part to open. On a leg of an ungrouped route it opens that leg only.
 
 The routes come from the [BRouter](https://brouter.de) server at brouter.de, which
 receives the points you set. **Settings → Route planner** takes the address of another

@@ -355,12 +355,17 @@ answered (*Ski runs*).
   with the plan's columns only; its planned times are rewritten only when the tour has a
   start time, and only its *routed* line is replaced, a recording on it staying. A row no
   entry keeps is deleted with the rescue `replaceJourneyLegs` gives (costs and files to
-  the group). The slot, the group and the option are kept. Places are paired with their
-  waypoints by order (the k-th place entry with the k-th place mark), both having been
-  written from one walk along the tour.
+  the group). The slot, the group and the option are kept. A place is paired with the
+  waypoint the leg before it ends at, or the first.
 - **The planner shows the names the entries carry now**: a leg's ends and a place's
   title renamed in the entry's form since are read back from the rows, not from the plan,
   so saving does not put the old names back.
+- **A waypoint opens as a place only when the place's entry is part of what is opened**
+  (`savedTourOf`). A leg's plan marks its end as a place, but the entry may be outside (the
+  route ungrouped, the place taken out of the group or turned into a decision) or deleted,
+  and saving would add it again. **Legs left without the place between them part there when
+  the point has no name and the way of travel stays** (`_meetAsLegs`): the planner would
+  read them as one leg, and saving would delete the second.
 - **A profile this version does not know cannot be opened** (`savedTourOf` answers null),
   rather than opened with a section it would save back as something else. The button then
   says so in a snack bar (`routeEditUnavailable`) instead of doing nothing.
@@ -370,7 +375,10 @@ answered (*Ski runs*).
   offered on the unit it applies to and not inside one member's form, where it first was:
   saving there replaced the very entry the form was editing. `isPlannedLeg` decides, and a
   place of a tour opens nothing of its own. The plan rides through an ordinary edit of the
-  entry's form untouched. **A run with more than one stretch asks which**
+  entry's form untouched. **A leg standing loose opens its own section only**
+  (`editSavedRoute`, `alone`): ungrouping a route leaves its legs connected on the day, and
+  the button on one of them opened the whole route and grouped it again on saving. **A run
+  with more than one stretch asks which**
   (`routeStretches`, `editRunRoute`): a decision cuts its route in two, and a run can hold
   two routes. Opening the first, as the button once did, left the rest out of reach. Each
   is named by where it runs from and to, with its entries below. **In an option of a

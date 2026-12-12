@@ -3,6 +3,15 @@
 Notable changes per release. Dates are release dates; the git tags carry the
 exact commits.
 
+## Unreleased
+
+- **Editing one section of an ungrouped route.** *Edit route* on a section of an ungrouped
+  route now opens that section only, instead of the whole route.
+- **Places on an edited route.** Saving an edited route no longer adds a place again that
+  was taken out of its group or deleted.
+- **Two routes in one group of an option.** *Edit route* on a group inside an option now
+  asks which route to open when the group holds more than one.
+
 ## 1.19.0 — 2026-12-11
 
 - **Formatted notes.** The notes of a trip or an entry can now be formatted with Markdown:
