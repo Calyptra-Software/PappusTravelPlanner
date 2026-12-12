@@ -981,8 +981,14 @@ void main() {
       'a name changed in the entry form is what the planner shows',
       () async {
         final ids = await saveTour();
-        await (db.update(db.itineraryItems)..where((i) => i.id.equals(ids[2])))
-            .write(const ItineraryItemsCompanion(title: Value('Gipfelkreuz')));
+        await (db.update(
+          db.itineraryItems,
+        )..where((i) => i.id.equals(ids[2]))).write(
+          const ItineraryItemsCompanion(
+            location: Value('Gipfelkreuz'),
+            title: Value('Brotzeit'),
+          ),
+        );
         await (db.update(db.itineraryItems)..where((i) => i.id.equals(ids[0])))
             .write(const ItineraryItemsCompanion(fromLocation: Value('Hotel')));
 
@@ -992,6 +998,44 @@ void main() {
         expect(saved.tour.waypoints[3].name, 'Gipfelkreuz');
       },
     );
+
+    test('a place keeps the title of its note', () async {
+      final ids = await saveTour();
+      await (db.update(db.itineraryItems)..where((i) => i.id.equals(ids[2])))
+          .write(const ItineraryItemsCompanion(title: Value('Brotzeit')));
+
+      final saved = await openInPlanner();
+      await container
+          .read(tourPlannerProvider(saved).notifier)
+          .save(tripId: tripId, date: _day);
+
+      final summit = (await items()).firstWhere((i) => i.id == ids[2]);
+      expect((summit.location, summit.title), ('Summit', 'Brotzeit'));
+    });
+
+    for (final startMinutes in [null, 7 * 60]) {
+      test('a name saved as the title moves to the place '
+          '(start: $startMinutes)', () async {
+        final ids = await saveTour();
+        await (db.update(
+          db.itineraryItems,
+        )..where((i) => i.id.equals(ids[2]))).write(
+          const ItineraryItemsCompanion(
+            location: Value(null),
+            title: Value('Summit'),
+          ),
+        );
+
+        final saved = await openInPlanner();
+        expect(saved.tour.waypoints[3].name, 'Summit');
+        await container
+            .read(tourPlannerProvider(saved).notifier)
+            .save(tripId: tripId, date: _day, startMinutes: startMinutes);
+
+        final summit = (await items()).firstWhere((i) => i.id == ids[2]);
+        expect((summit.location, summit.title), ('Summit', null));
+      });
+    }
 
     test('the saved tour can be opened again afterwards', () async {
       await saveTour();

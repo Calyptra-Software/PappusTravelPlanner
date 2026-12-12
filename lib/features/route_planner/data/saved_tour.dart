@@ -28,6 +28,7 @@ class SavedTour {
     this.startMinutes,
     this.legItems = const {},
     this.placeItems = const {},
+    this.namedByTitle = const {},
     this.runParts = const {},
     this.paces = const {},
     this.adoptedEnds,
@@ -59,6 +60,10 @@ class SavedTour {
   /// the tour again keeps (`keptEntryIds`).
   final Map<(int, int), int> legItems;
   final Map<int, int> placeItems;
+
+  /// The places among the entries whose name stands in their title, as the
+  /// planner once wrote it: saving again moves it to where a place is named.
+  final Set<int> namedByTitle;
 
   /// What marks the entries as one tour; kept when the tour is saved again.
   final String tourId;
@@ -393,6 +398,7 @@ SavedTour? savedTourOf(
   // A place stands where the leg before it ended, or at the start of the tour.
   final placeItems = <int, int>{};
   final stays = <int, int>{};
+  final namedByTitle = <int>{};
   var at = 0;
   var leg = 0;
   for (final item in members) {
@@ -400,7 +406,12 @@ SavedTour? savedTourOf(
       if (placeItems.containsKey(at)) continue;
       placeItems[at] = item.id;
       stays[at] = _stayAt(item);
-      if (_nonEmpty(item.title) case final title?) names[at] = title;
+      if (_nonEmpty(item.location) case final name?) {
+        names[at] = name;
+      } else if (_nonEmpty(item.title) case final title?) {
+        names[at] = title;
+        namedByTitle.add(item.id);
+      }
     } else if (leg < legs.length && legs[leg].item.id == item.id) {
       at = spans[leg].last;
       leg++;
@@ -476,6 +487,7 @@ SavedTour? savedTourOf(
     startMinutes: members.first.startMinutes,
     legItems: legItems,
     placeItems: placeItems,
+    namedByTitle: namedByTitle,
     runParts: runParts,
     paces: paces,
   );

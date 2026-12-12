@@ -9,6 +9,9 @@ exact commits.
   route now opens that section only, instead of the whole route.
 - **Places on an edited route.** Saving an edited route no longer adds a place again that
   was taken out of its group or deleted.
+- **Names of places on a planned route.** The name given to a place in the route planner is
+  now saved as the place's name instead of its note title. A route saved before is
+  corrected when it is saved again.
 - **Two routes in one group of an option.** *Edit route* on a group inside an option now
   asks which route to open when the group holds more than one.
 
