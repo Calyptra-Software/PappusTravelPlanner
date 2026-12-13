@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/features/route_planner/application/route_engine.dart';
+import 'package:travelplanner/features/route_planner/data/ski/funicular_lines.dart';
 import 'package:travelplanner/features/route_planner/data/ski/ski_graph.dart';
 import 'package:travelplanner/features/route_planner/data/ski/ski_network.dart';
 import 'package:travelplanner/features/route_planner/domain/piste_difficulty.dart';
@@ -39,6 +40,25 @@ Map<String, Object?> _station(
   'lat': 47 + lat / 1000,
   'lon': 11 + lon / 1000,
   'tags': {'aerialway': 'station', 'name': ?name, 'aerialway:access': ?access},
+};
+
+Map<String, Object?> _funicularStation(
+  int id,
+  double lat,
+  double lon, [
+  String? name,
+  String? ele,
+]) => {
+  'type': 'node',
+  'id': id,
+  'lat': 47 + lat / 1000,
+  'lon': 11 + lon / 1000,
+  'tags': {
+    'railway': 'station',
+    'station': 'funicular',
+    'name': ?name,
+    'ele': ?ele,
+  },
 };
 
 LatLng _at(double lat, double lon) => LatLng(47 + lat / 1000, 11 + lon / 1000);
@@ -106,6 +126,32 @@ void main() {
       expect(network.stations[1]!.name, isNull);
     });
 
+    test('reads funicular track and stations with their heights', () {
+      final network = parseSkiNetwork({
+        'elements': [
+          _way(
+            1,
+            [(1, 0, 0), (2, 10, 0)],
+            {'railway': 'funicular', 'name': 'Standseilbahn'},
+          ),
+          _way(2, [(3, 0, 0), (4, 10, 0)], {'railway': 'rail'}),
+          _funicularStation(1, 0, 0, 'Tal', '807'),
+          _funicularStation(2, 10, 0, 'Berg', '1625 m'),
+          _station(5, 20, 0, 'Lift', null),
+        ],
+      });
+
+      final funicular = network.ways.single;
+      expect(funicular.kind, SkiWayKind.funicular);
+      expect(funicular.name, 'Standseilbahn');
+      expect(funicular.liftMode, TransportMode.train);
+      expect(network.stations[1]!.name, 'Tal');
+      expect(network.stations[1]!.elevation, 807);
+      expect(network.stations[2]!.elevation, 1625);
+      expect(network.stations[2]!.entry && network.stations[2]!.exit, isTrue);
+      expect(network.stations[5]!.elevation, isNull);
+    });
+
     test('a way with a node lacking coordinates is left out', () {
       final network = parseSkiNetwork({
         'elements': [
@@ -143,6 +189,15 @@ void main() {
       expect(modeOf('cable_car'), TransportMode.gondola);
       expect(modeOf('mixed_lift'), TransportMode.gondola);
       expect(modeOf('chair_lift'), TransportMode.chairLift);
+      expect(
+        SkiWay(
+          id: 1,
+          kind: SkiWayKind.funicular,
+          nodes: const [],
+          points: const [],
+        ).liftMode,
+        TransportMode.train,
+      );
       for (final drag in [
         'drag_lift',
         't-bar',
@@ -169,6 +224,16 @@ void main() {
     }
   });
 
+  test('parseElevation reads meters, with or without the unit', () {
+    expect(parseElevation('1625'), 1625);
+    expect(parseElevation('1625.5'), 1625.5);
+    expect(parseElevation('1625 m'), 1625);
+    expect(parseElevation('-3'), -3);
+    for (final odd in [null, '', '5000 ft', 'high', '1,625']) {
+      expect(parseElevation(odd), isNull, reason: '$odd');
+    }
+  });
+
   test('the query asks for the box, pistes, ridden lifts and stations', () {
     final query = skiNetworkQuery(
       south: 47.43,
@@ -182,6 +247,8 @@ void main() {
     expect(query, contains('chair_lift'));
     expect(query, isNot(contains('zip_line')));
     expect(query, contains('node["aerialway"="station"]'));
+    expect(query, contains('way["railway"="funicular"]'));
+    expect(query, contains('node["station"="funicular"]'));
     expect(query, endsWith('out body geom qt;'));
   });
 
@@ -594,6 +661,172 @@ void main() {
         () => lift('no').route([_at(0, 0), _at(4, 5)]),
         _refusedAs(RouteEngineFailure.noRoute),
       );
+    });
+  });
+
+  group('funicularLines', () {
+    // A stub to the valley station (4), the main track over a middle station
+    // (2) to the top (3), and a passing loop beside the middle station.
+    SkiNetwork track({String? valley, String? top, bool loop = true}) =>
+        parseSkiNetwork({
+          'elements': [
+            _way(
+              1,
+              [(1, 0, 0), (6, 5, 0), (2, 10, 0), (7, 15, 0), (3, 20, 0)],
+              {'railway': 'funicular', 'name': 'Express'},
+            ),
+            _way(
+              2,
+              [(4, -1, 0), (1, 0, 0)],
+              {'railway': 'funicular', 'name': 'Funiculaire 1'},
+            ),
+            if (loop)
+              _way(
+                3,
+                [(6, 5, 0), (8, 10, 1), (7, 15, 0)],
+                {'railway': 'funicular'},
+              ),
+            _funicularStation(4, -1, 0, 'Tal', valley),
+            _funicularStation(2, 10, 0, 'Mitte'),
+            _funicularStation(3, 20, 0, 'Berg', top),
+          ],
+        });
+
+    test('joins the ways into one line from end to end', () {
+      final network = track(valley: '800', top: '1600');
+
+      final line = funicularLines(network.ways, network.stations).single;
+
+      expect(line.way.nodes, [4, 1, 6, 2, 7, 3]);
+      expect(line.way.points.first, _at(-1, 0));
+      expect(line.way.id, 1, reason: 'the longest way');
+      expect(line.way.name, 'Express');
+      expect(line.way.kind, SkiWayKind.funicular);
+      expect(line.drawnUp, isTrue);
+    });
+
+    test('runs uphill when the stations say which end is the top', () {
+      final network = track(valley: '1600', top: '800');
+
+      final line = funicularLines(network.ways, network.stations).single;
+
+      expect(line.way.nodes, [3, 7, 2, 6, 1, 4]);
+      expect(line.drawnUp, isTrue);
+    });
+
+    test('without heights it is not known which way is up', () {
+      final network = track(top: '1600');
+
+      final line = funicularLines(network.ways, network.stations).single;
+
+      expect(line.way.nodes.toSet(), {4, 1, 6, 2, 7, 3});
+      expect(line.drawnUp, isFalse);
+    });
+
+    test('a ring is no ride, and two tracks are two lines', () {
+      final network = parseSkiNetwork({
+        'elements': [
+          _way(
+            1,
+            [(1, 0, 0), (2, 5, 0), (3, 5, 5), (1, 0, 0)],
+            {'railway': 'funicular'},
+          ),
+          _way(2, [(4, 0, 10), (5, 10, 10)], {'railway': 'funicular'}),
+          _way(3, [(6, 0, 20), (7, 10, 20)], {'railway': 'funicular'}),
+        ],
+      });
+
+      final lines = funicularLines(network.ways, network.stations);
+
+      expect(lines.map((line) => line.way.id), unorderedEquals([2, 3]));
+    });
+  });
+
+  group('a funicular', () {
+    // A funicular from the valley (1) over a middle station (2) to the top
+    // (3), and a piste down that takes longer than the ride.
+    SkiGraph funicular({bool drawnDown = false, bool heights = true}) {
+      final nodes = [(1, 0.0, 0.0), (2, 10.0, 0.0), (3, 20.0, 0.0)];
+      return _graph([
+        _way(1, drawnDown ? nodes.reversed.toList() : nodes, {
+          'railway': 'funicular',
+          'name': 'Standseilbahn',
+        }),
+        _way(
+          2,
+          [(3, 20, 0), (9, 10, 15), (1, 0, 0)],
+          {'piste:type': 'downhill', 'name': 'Talabfahrt'},
+        ),
+        _funicularStation(1, 0, 0, 'Tal', heights ? '800' : null),
+        _funicularStation(2, 10, 0, 'Mitte'),
+        _funicularStation(3, 20, 0, 'Berg', heights ? '1600' : null),
+      ]);
+    }
+
+    test('is ridden up as a lift, filed under train', () {
+      for (final drawnDown in [false, true]) {
+        final graph = funicular(drawnDown: drawnDown);
+
+        final ride = graph.route([_at(0, 0), _at(20, 0)]).segments!.single;
+
+        expect(ride.kind, SegmentKind.lift, reason: 'drawn down: $drawnDown');
+        expect(ride.liftMode, TransportMode.train);
+        expect(ride.name, 'Standseilbahn');
+        expect(ride.fromName, 'Tal');
+        expect(ride.toName, 'Berg');
+        expect(
+          ride.duration,
+          Duration(seconds: (ride.lengthMeters / 5).round()) + kBoardingTime,
+        );
+      }
+    });
+
+    test('stops at its stations on the way', () {
+      final ride = funicular().route([_at(0, 0), _at(10, 0)]).segments!.single;
+
+      expect(ride.toName, 'Mitte');
+    });
+
+    test('is not ridden down where a piste leads', () {
+      for (final drawnDown in [false, true]) {
+        final down = funicular(
+          drawnDown: drawnDown,
+        ).route([_at(20, 0), _at(0, 0)]);
+
+        expect(_kinds(down), [
+          SegmentKind.descent,
+        ], reason: 'drawn down: $drawnDown');
+      }
+    });
+
+    test('whose stations say nothing climbs as the ground says', () {
+      final graph = funicular(drawnDown: true, heights: false);
+      final climb = graph.unsettledClimbs.single;
+      expect(climb.start, _at(20, 0));
+      expect(climb.end, _at(0, 0));
+
+      // Unsettled, neither way is a ride down, and the ride is quicker.
+      expect(_kinds(graph.route([_at(20, 0), _at(0, 0)])), [SegmentKind.lift]);
+
+      climb.settle(1600, 800);
+
+      expect(graph.unsettledClimbs, isEmpty);
+      expect(_kinds(graph.route([_at(20, 0), _at(0, 0)])), [
+        SegmentKind.descent,
+      ]);
+      expect(_kinds(graph.route([_at(0, 0), _at(20, 0)])), [SegmentKind.lift]);
+    });
+
+    test('a level answer settles nothing', () {
+      final graph = funicular(heights: false);
+
+      graph.unsettledClimbs.single.settle(1000, 1000);
+
+      expect(graph.unsettledClimbs, hasLength(1));
+    });
+
+    test('whose stations know their heights asks the ground nothing', () {
+      expect(funicular().unsettledClimbs, isEmpty);
     });
   });
 

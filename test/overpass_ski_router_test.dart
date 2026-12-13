@@ -329,6 +329,82 @@ void main() {
     });
   });
 
+  group('a funicular whose stations say nothing', () {
+    // Drawn from the top down, and a piste back that takes longer than the
+    // ride. Each unit of latitude is about 111 m.
+    LatLng at(double lat) => LatLng(47 + lat / 1000, 11);
+    final top = at(20);
+    final valley = at(0);
+
+    setUp(() {
+      answer = (_) => http.Response(
+        jsonEncode({
+          'elements': [
+            {
+              'type': 'way',
+              'id': 1,
+              'nodes': [3, 2, 1],
+              'geometry': [
+                for (final lat in [20, 10, 0])
+                  {'lat': 47 + lat / 1000, 'lon': 11},
+              ],
+              'tags': {'railway': 'funicular', 'name': 'Standseilbahn'},
+            },
+            {
+              'type': 'way',
+              'id': 2,
+              'nodes': [3, 9, 1],
+              'geometry': [
+                {'lat': 47.020, 'lon': 11},
+                {'lat': 47.010, 'lon': 11.015},
+                {'lat': 47.000, 'lon': 11},
+              ],
+              'tags': {'piste:type': 'downhill'},
+            },
+          ],
+        }),
+        200,
+      );
+    });
+
+    Future<RoutedPath> down(OverpassSkiRouter router) => router.route(
+      waypoints: [top, valley],
+      maxDifficulty: PisteDifficulty.standard,
+    );
+
+    test('asks the ground which way it climbs, once', () async {
+      final heights = _FakeHeights(
+        (point) => 800 + (point.latitude - 47) * 4e4,
+      );
+      final skiRouter = router(heights: heights);
+
+      final first = await down(skiRouter);
+      final second = await down(skiRouter);
+
+      expect(heights.asked.first, [top, valley]);
+      expect(
+        heights.asked.where((points) => points.length == 2),
+        hasLength(1),
+        reason: 'settled once, for the area',
+      );
+      for (final path in [first, second]) {
+        expect(path.segments!.single.kind, SegmentKind.descent);
+      }
+    });
+
+    test('without heights it is ridden either way, and asked again', () async {
+      final heights = _FakeHeights(null);
+      final skiRouter = router(heights: heights);
+
+      final first = await down(skiRouter);
+      await down(skiRouter);
+
+      expect(first.segments!.single.kind, SegmentKind.lift);
+      expect(first.segments!.single.liftMode, TransportMode.train);
+      expect(heights.asked.where((points) => points.length == 2), hasLength(2));
+    });
+  });
+
   group('SkiBox', () {
     test('grows outward to whole hundredths', () {
       const box = SkiBox(47.431, 11.039, 47.471, 11.111);

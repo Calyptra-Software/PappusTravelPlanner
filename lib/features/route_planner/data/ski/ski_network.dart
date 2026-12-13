@@ -14,6 +14,12 @@ enum SkiWayKind {
 
   /// A lift (`aerialway=*`), drawn from the bottom station to the top.
   lift,
+
+  /// A stretch of funicular track (`railway=funicular`). Unlike a lift, a
+  /// funicular is often drawn as several ways, and in either direction: the
+  /// graph joins its ways into one line (`funicularLines`) and finds which
+  /// end is the top.
+  funicular,
 }
 
 /// One way of a ski area as the router needs it.
@@ -58,7 +64,9 @@ class SkiWay {
   final Duration? duration;
 
   /// The transport mode a ride on this lift is filed under; null on a piste.
+  /// A funicular is filed under train, as the connection search files one.
   TransportMode? get liftMode => switch (aerialway) {
+    null when kind == SkiWayKind.funicular => TransportMode.train,
     null => null,
     'chair_lift' => TransportMode.chairLift,
     'gondola' || 'cable_car' || 'mixed_lift' => TransportMode.gondola,
@@ -69,9 +77,15 @@ class SkiWay {
 /// A way's `oneway` (or `piste:oneway`) tag, read.
 enum SkiOneway { yes, no, reverse }
 
-/// A lift station (`aerialway=station` node).
+/// A lift station (`aerialway=station` node) or a funicular station
+/// (`station=funicular`).
 class SkiStation {
-  const SkiStation({this.name, this.entry = true, this.exit = true});
+  const SkiStation({
+    this.name,
+    this.entry = true,
+    this.exit = true,
+    this.elevation,
+  });
 
   final String? name;
 
@@ -79,6 +93,10 @@ class SkiStation {
   /// riders on only, `exit` off only, `no` neither.
   final bool entry;
   final bool exit;
+
+  /// A funicular station's `ele` in meters, where it has one that reads: it
+  /// tells the top of the line from the bottom.
+  final double? elevation;
 }
 
 /// The pistes and lifts of an area, read from an Overpass answer.
@@ -87,8 +105,8 @@ class SkiNetwork {
 
   final List<SkiWay> ways;
 
-  /// The lift stations of the area by node id. A station on a lift is where
-  /// one can get on or off, even in the middle of it.
+  /// The lift and funicular stations of the area by node id. A station on a
+  /// lift is where one can get on or off, even in the middle of it.
   final Map<int, SkiStation> stations;
 }
 
@@ -107,8 +125,8 @@ const Set<String> kRiddenAerialways = {
   'magic_carpet',
 };
 
-/// The Overpass QL query for the pistes, lifts and lift stations within the
-/// box from ([south], [west]) to ([north], [east]).
+/// The Overpass QL query for the pistes, lifts, funiculars and their stations
+/// within the box from ([south], [west]) to ([north], [east]).
 ///
 /// `out body geom` gives each way its node ids, which say where ways meet, and
 /// its coordinates in one answer, so no second query for the nodes is needed.
@@ -126,7 +144,9 @@ String skiNetworkQuery({
       '('
       'way["piste:type"~"^(downhill|connection)\$"];'
       'way["aerialway"~"^($lifts)\$"];'
+      'way["railway"="funicular"];'
       'node["aerialway"="station"];'
+      'node["station"="funicular"];'
       ');'
       'out body geom qt;';
 }
@@ -136,6 +156,7 @@ String skiNetworkQuery({
 /// Throws [FormatException] for an answer that is not one. Ways that cannot
 /// be routed are left out: a piste drawn as an area (`area=yes`), a way with
 /// fewer than two points or without coordinates, a lift kind nobody rides.
+/// Funicular ways are read one by one, as [SkiWayKind.funicular] ways.
 SkiNetwork parseSkiNetwork(Object? json) {
   if (json is! Map) throw const FormatException('Not an Overpass answer');
   final elements = json['elements'];
@@ -164,6 +185,11 @@ SkiNetwork parseSkiNetwork(Object? json) {
             entry: access != 'no' && access != 'exit',
             exit: access != 'no' && access != 'entry',
           );
+        } else if (tag('station') == 'funicular') {
+          stations[id] = SkiStation(
+            name: tag('name'),
+            elevation: parseElevation(tag('ele')),
+          );
         }
       case 'way':
         final way = _way(id, element, tag);
@@ -180,6 +206,8 @@ SkiWay? _way(int id, Map element, String? Function(String key) tag) {
   if (aerialway != null) {
     if (!kRiddenAerialways.contains(aerialway)) return null;
     kind = SkiWayKind.lift;
+  } else if (tag('railway') == 'funicular') {
+    kind = SkiWayKind.funicular;
   } else if (pisteType == 'downhill') {
     kind = SkiWayKind.downhill;
   } else if (pisteType == 'connection') {
@@ -187,7 +215,10 @@ SkiWay? _way(int id, Map element, String? Function(String key) tag) {
   } else {
     return null;
   }
-  if (kind != SkiWayKind.lift && tag('area') == 'yes') return null;
+  if ((kind == SkiWayKind.downhill || kind == SkiWayKind.connection) &&
+      tag('area') == 'yes') {
+    return null;
+  }
 
   final nodeIds = element['nodes'];
   final geometry = element['geometry'];
@@ -248,4 +279,12 @@ Duration? parseAerialwayDuration(String? value) {
     seconds = seconds * 60 + number;
   }
   return seconds == 0 ? null : Duration(seconds: seconds);
+}
+
+/// Reads `ele`: meters, with or without the unit (`1625`, `1625.5`,
+/// `1625 m`). Null for anything else, such as feet.
+double? parseElevation(String? value) {
+  if (value == null) return null;
+  final match = RegExp(r'^(-?\d+(?:\.\d+)?)\s*(?:m)?$').firstMatch(value);
+  return match == null ? null : double.parse(match.group(1)!);
 }
