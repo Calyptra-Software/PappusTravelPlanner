@@ -1021,7 +1021,7 @@ enum AttachmentKind {
 
 /// Where an attachment's position came from.
 ///
-/// A provenance, for the reason [TrackSource] is one: the two answers are not
+/// A provenance, for the reason [TrackSource] is one: the answers are not
 /// equally strong. A camera's own reading is a measurement of where the camera
 /// was, which is *near* the subject and may be minutes and metres off; a
 /// position the user pointed at on the map is a statement about where the photo
@@ -1034,8 +1034,12 @@ enum AttachmentPositionSource {
   /// Read out of the file's own EXIF on import, and shown as such.
   exif,
 
-  /// Pointed at on the map, or moved there after an EXIF reading was wrong.
+  /// Pointed at on the map, or moved there after a reading was wrong.
   picked,
+
+  /// Where the device was when the photo was taken with *Take photo*, for a
+  /// camera that wrote no position into the file itself.
+  device,
 }
 
 /// A file the user hung on part of their plan: a photo of the place, the ticket

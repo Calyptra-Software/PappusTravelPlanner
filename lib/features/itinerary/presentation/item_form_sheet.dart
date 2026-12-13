@@ -13,6 +13,7 @@ import '../../../data/database/tables.dart';
 import '../../../data/repositories/trip_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../attachments/attachment_flow.dart';
+import '../../attachments/camera_flow.dart';
 import '../../attachments/widgets/attachments_field.dart';
 import '../../map/map_features.dart';
 import '../../map/track_import_flow.dart';
@@ -828,7 +829,15 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
         ),
         const SizedBox(height: 20),
         Text(l10n.photosTitle, style: theme.textTheme.labelLarge),
-        addFiles(AttachmentKind.photo),
+        Wrap(
+          children: [
+            addFiles(AttachmentKind.photo),
+            TakePhotoButton(
+              onPressed: () =>
+                  _onEntry((id) => takePhoto(context, ref, itemId: id)),
+            ),
+          ],
+        ),
         const SizedBox(height: 8),
         Text(l10n.documentsTitle, style: theme.textTheme.labelLarge),
         addFiles(AttachmentKind.document),

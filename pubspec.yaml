@@ -89,8 +89,8 @@ dependencies:
   # Where the device says it is, for the map's "you are here" — the app's first
   # and only runtime permission, asked for on a button press and never at
   # launch. Endorsed on all six targets (Linux goes through GeoClue over D-Bus),
-  # so the map keeps the platform coverage flutter_map was chosen for. Nothing
-  # of what it answers is stored or sent anywhere; see features/map/location/.
+  # so the map keeps the platform coverage flutter_map was chosen for. Also
+  # where a photo taken from the app was taken; see features/map/location/.
   # Its Android half comes from third_party/, not from pub.dev — see the
   # dependency_overrides below.
   geolocator: ^14.2.0

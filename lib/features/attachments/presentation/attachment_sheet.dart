@@ -352,6 +352,7 @@ class _PositionRow extends ConsumerWidget {
         ? l10n.attachmentPositionNone
         : switch (source) {
             AttachmentPositionSource.exif => l10n.attachmentPositionExif,
+            AttachmentPositionSource.device => l10n.attachmentPositionDevice,
             _ => l10n.attachmentPositionPicked,
           };
 

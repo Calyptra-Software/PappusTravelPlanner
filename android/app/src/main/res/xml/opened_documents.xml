@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What DocumentFileProvider may name: the one folder open_file_io.dart writes
-     an attachment's copy to before handing it to a viewer, and nothing else. -->
+<!-- What DocumentFileProvider may name, and nothing else: the folder
+     open_file_io.dart writes an attachment's copy to before handing it to a
+     viewer, and the one the camera app writes a photograph to
+     (CameraCapture.kt). -->
 <paths>
     <cache-path name="opened" path="opened/" />
+    <cache-path name="captured" path="captured/" />
 </paths>

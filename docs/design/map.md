@@ -126,7 +126,8 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
 - **Where the device is, is a measurement; everything else on the map is a
   statement.** `features/map/location/device_location.dart` holds the sensor's
   answer and nothing else does: a fix lives in `deviceLocationProvider`'s state,
-  is never written to a row, never rides in a `.tpt` bundle or an export, and is
+  is never written to a row (a photo taken from the app does store one, see
+  `attachments.md`), never rides in a `.tpt` bundle or an export, and is
   never sent anywhere — the tile server is still addressed by grid square, so
   centering on yourself asks for exactly the tiles panning there by hand would.
   It is the app's **first and only runtime permission**, requested on the press
@@ -175,11 +176,11 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   until its last listener goes — so a second `getPositionStream` with other settings does
   not fail, it silently answers with the first. `PositionFeed`
   (`features/map/location/position_feed.dart`, `positionFeedProvider`) is therefore the
-  only caller: the map's mark, navigation and the track recorder each listen there with a
-  `PositionDemand`, and the feed holds one platform subscription opened for the most
-  demanding reader present, closing and reopening it when that changes. A recording
-  started under a mark the remembered switch put back on would otherwise have run on the
-  mark's settings. Opening is synchronous when nothing has to be closed first, so a
+  only caller: the map's mark, a photo being taken, navigation and the track recorder each
+  listen there with a `PositionDemand`, and the feed holds one platform subscription opened
+  for the most demanding reader present, closing and reopening it when that changes. A
+  recording started under a mark the remembered switch put back on would otherwise have run
+  on the mark's settings. Opening is synchronous when nothing has to be closed first, so a
   reading delivered in the same breath as a listen is not lost; only a change of settings
   waits for the close. The permission check is shared the same way
   (`checkLocationAccess`). `TrackRecorderController` (`track_recorder.dart`) is the other
