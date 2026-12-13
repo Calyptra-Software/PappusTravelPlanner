@@ -4,9 +4,10 @@
          profile manifests declare this too, but a release build uses this one, so
          without it the search can't reach the network. -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- The map's "you are here". Asked for at the moment the locate button is
-         pressed and never at launch, and nothing the receiver answers is stored
-         or sent anywhere. Both are declared because Android 12 and later let the
+    <!-- The map's "you are here", and where a photograph taken from the app was
+         taken. Asked for at the moment one of their buttons is pressed and never
+         at launch. The mark's reading is not stored; a photograph's is, with the
+         photograph. Both are declared because Android 12 and later let the
          user grant the coarse one from the same dialog: fine is what a map on a
          footpath needs, coarse is the user's right to say "roughly" instead, and
          a build that declares only fine offers them no such choice.
@@ -110,8 +111,11 @@
             <meta-data android:name="androidx.work.WorkManagerInitializer" tools:node="remove"/>
         </provider>
         <!-- Serves the copy of an attachment that "open" hands to a viewer
-             (DocumentOpener.kt), and nothing else: see res/xml/opened_documents.xml.
-             Not exported; the viewer is granted the one URI it is sent. -->
+             (DocumentOpener.kt) and takes the photograph the camera app writes
+             (CameraCapture.kt), and nothing else: see
+             res/xml/opened_documents.xml. Not exported; the other app is granted
+             the one URI it is sent. The camera app is started by intent, which
+             needs no CAMERA permission as long as none is declared here. -->
         <provider
             android:name=".DocumentFileProvider"
             android:authorities="${applicationId}.opened"

@@ -2888,6 +2888,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get attachmentsAddPhoto => 'Foto hinzufügen';
 
   @override
+  String get attachmentsTakePhoto => 'Foto aufnehmen';
+
+  @override
+  String get attachmentsNoCamera =>
+      'Auf diesem Gerät ließ sich keine Kamera-App öffnen.';
+
+  @override
   String get attachmentsAddFile => 'Datei hinzufügen';
 
   @override
@@ -2974,6 +2981,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get attachmentPositionPicked => 'Position auf der Karte gewählt';
 
   @override
+  String get attachmentPositionDevice => 'Dein Standort bei der Aufnahme';
+
+  @override
+  String get attachmentPositionNotFound =>
+      'Dein Standort ließ sich für dieses Foto nicht genau genug bestimmen. Du kannst die Position von Hand setzen.';
+
+  @override
   String get attachmentPositionNone => 'Keine Position';
 
   @override
@@ -2990,7 +3004,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get photoLocationSubtitle =>
-      'Android verbirgt den Aufnahmeort eines Fotos, solange du es nicht erlaubst. Beim Einschalten fragt Pappus nach dieser Berechtigung; ausgeschaltet wird ein Foto ohne Ort angehängt, auch wenn Android ihn herausgeben würde.';
+      'Android verbirgt den Aufnahmeort eines Fotos, solange du es nicht erlaubst. Beim Einschalten fragt Pappus nach dieser Berechtigung; ausgeschaltet wird ein ausgewähltes Foto ohne Ort angehängt, auch wenn Android ihn herausgeben würde. Ein mit „Foto aufnehmen“ gemachtes Foto erhält den Ort stattdessen über deinen Standort.';
 
   @override
   String get photoLocationStillGranted =>

@@ -72,9 +72,9 @@ clearable there. Everything else EXIF can hold (the camera body, the serial
 number, the moment it was taken) does not survive the re-encoding and is not
 stored anywhere. That is a deliberate reduction and not an accident of the
 format: `attachment_import.dart` clears the metadata before writing, and there is
-a test standing on it. Such a photo leaving the app again — through the share
-sheet — carries the position only in the sense that the app knows it; the bytes
-handed out are the stripped ones.
+a test standing on it. A photo taken with *Take photo* is treated the same (below). Such
+a photo leaving the app again — through the share sheet — carries the position only in the
+sense that the app knows it; the bytes handed out are the stripped ones.
 
 On **Android** there is usually nothing to read, and putting it back is a switch
 the user throws. Since Android 10 the system zeroes the coordinates in a
@@ -109,6 +109,17 @@ that would be `READ_MEDIA_IMAGES`, which is deliberately not declared — and as
 only about a file the user has just picked, one at a time, while the import is
 running. The grant taken on that file is transient and never persisted, so the
 app holds no standing access to anyone's photo library.
+
+**A photo can be taken from inside the app, by the device's camera app.** On Android,
+*Take photo* starts the installed camera app and gives it write access to one file in this
+app's own cache directory (`captured/`), through the same non-exported `FileProvider`. The
+access is withdrawn when the camera closes, and the file is deleted once the photo has been
+read into the database. This app does not use the camera itself and does not declare the
+`CAMERA` permission. If location is switched on and the app may use it, the photo is stored
+with the place it was taken: the position the camera wrote into the file, or else the
+device's own position at that moment. The location permission is asked for when the button
+is pressed; without it no position is stored, even if the file carries one. *Read where a
+photo was taken* does not apply to these photos.
 
 **A file attached through *Add file* is kept exactly as it arrived, metadata and
 all** — including one that happens to be a picture, which is a thing people do
@@ -158,7 +169,10 @@ the app asking for a position again. The connection search's *Use my position*
 is the second such press: it starts the service, takes one reading as the
 endpoint of that search, and releases it again immediately. *Navigate* on a planned
 route is the third: the service runs while the navigation screen is open and stops
-with it. The reading is held in memory for as long as it is on screen — it is not
+with it. *Take photo* is the fourth, and the only one whose reading is stored: the
+service runs until a position is found, at most 20 seconds after the photo has been saved,
+and the position is stored with it, where it can be seen and removed. The reading
+of the other three is held in memory for as long as it is on screen — it is not
 written to the database, does not go into a `.tpt` bundle or any other export, and is
 not sent anywhere, except as the start of the way back to the route when *Way back* is
 pressed while navigating (below). See *What is deliberately not a vulnerability* below
@@ -326,13 +340,15 @@ permission.
 only once it has been switched on. The picker runs in the system's own process
 (the Storage Access Framework on Android, the platform file chooser elsewhere)
 and hands back one file the user chose. The app never enumerates a gallery or a
-directory, and there is no camera capture.
+directory. *Take photo* needs no permission for the camera, only the location permission
+for the place, and works without it.
 
 **Nothing else leaves the device.** There is no analytics, no crash reporting,
 and no telemetry of any kind. A web build also fetches the app itself from
 wherever it is hosted, which is that host's business and not this repository's. This app declares seven permissions of its own:
 `INTERNET`; `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`, asked for only
-when the locate button or the record button is pressed;
+when a button that needs the position is pressed (the locate button, *Use my position*,
+*Navigate*, the record button, *Take photo*);
 `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_LOCATION`, which let a track recording
 go on while the app is off screen and are used for nothing else;
 `POST_NOTIFICATIONS`, asked for when the record button is pressed, so that the

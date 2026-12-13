@@ -8,7 +8,9 @@ import '../../../data/database/app_database.dart';
 import '../../../data/database/tables.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/attachment_providers.dart';
+import '../application/camera.dart';
 import '../attachment_flow.dart';
+import '../camera_flow.dart';
 import '../presentation/attachment_sheet.dart';
 import '../presentation/gallery_screen.dart';
 import '../trip_gallery.dart';
@@ -152,6 +154,9 @@ class AttachmentsField extends ConsumerWidget {
             ? Icons.add_photo_alternate_outlined
             : Icons.attach_file,
         onAdd: () => _add(context, ref, kind),
+        onTakePhoto: kind == AttachmentKind.photo
+            ? () => _takePhoto(context, ref)
+            : null,
       );
     }
 
@@ -175,6 +180,7 @@ class AttachmentsField extends ConsumerWidget {
           addLabel: l10n.attachmentsAddPhoto,
           addIcon: Icons.add_photo_alternate_outlined,
           onAdd: () => _add(context, ref, AttachmentKind.photo),
+          onTakePhoto: () => _takePhoto(context, ref),
         ),
         const SizedBox(height: 8),
         _Section(
@@ -193,6 +199,10 @@ class AttachmentsField extends ConsumerWidget {
     ref.read(repositoryProvider).reorderAttachments(orderedIds);
   }
 
+  void _takePhoto(BuildContext context, WidgetRef ref) {
+    takePhoto(context, ref, itemId: itemId, groupId: groupId, tripId: tripId);
+  }
+
   void _add(BuildContext context, WidgetRef ref, AttachmentKind kind) {
     addAttachments(
       context,
@@ -201,6 +211,26 @@ class AttachmentsField extends ConsumerWidget {
       groupId: groupId,
       tripId: tripId,
       kind: kind,
+    );
+  }
+}
+
+/// *Take photo*, where there is a camera app to take one, and nothing elsewhere.
+///
+/// Shared with the form of a new entry, which adds the entry before it opens
+/// the camera.
+class TakePhotoButton extends ConsumerWidget {
+  const TakePhotoButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(cameraProvider).supported) return const SizedBox.shrink();
+    return TextButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.photo_camera_outlined),
+      label: Text(AppLocalizations.of(context).attachmentsTakePhoto),
     );
   }
 }
@@ -219,6 +249,7 @@ class _Section extends ConsumerWidget {
     required this.addIcon,
     required this.onAdd,
     required this.onReorder,
+    this.onTakePhoto,
     this.coverTripId,
   });
 
@@ -233,6 +264,9 @@ class _Section extends ConsumerWidget {
   final String addLabel;
   final IconData addIcon;
   final VoidCallback onAdd;
+
+  /// Opens the camera, in the section photographs are listed in.
+  final VoidCallback? onTakePhoto;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -328,10 +362,16 @@ class _Section extends ConsumerWidget {
         ),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: onAdd,
-            icon: Icon(addIcon),
-            label: Text(addLabel),
+          child: Wrap(
+            children: [
+              TextButton.icon(
+                onPressed: onAdd,
+                icon: Icon(addIcon),
+                label: Text(addLabel),
+              ),
+              if (onTakePhoto case final take?)
+                TakePhotoButton(onPressed: take),
+            ],
           ),
         ),
       ],

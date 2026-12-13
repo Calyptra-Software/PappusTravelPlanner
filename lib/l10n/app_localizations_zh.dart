@@ -2827,6 +2827,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get attachmentsAddPhoto => '添加照片';
 
   @override
+  String get attachmentsTakePhoto => 'Take photo';
+
+  @override
+  String get attachmentsNoCamera =>
+      'No camera app could be opened on this device.';
+
+  @override
   String get attachmentsAddFile => '添加文件';
 
   @override
@@ -2907,6 +2914,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get attachmentPositionPicked => '使用地图上选择的位置';
+
+  @override
+  String get attachmentPositionDevice =>
+      'Your position when the photo was taken';
+
+  @override
+  String get attachmentPositionNotFound =>
+      'Your position could not be determined accurately enough for this photo. You can set it by hand.';
 
   @override
   String get attachmentPositionNone => '无位置';

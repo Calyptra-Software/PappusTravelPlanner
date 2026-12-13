@@ -4789,6 +4789,18 @@ abstract class AppLocalizations {
   /// **'Add photo'**
   String get attachmentsAddPhoto;
 
+  /// No description provided for @attachmentsTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get attachmentsTakePhoto;
+
+  /// No description provided for @attachmentsNoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'No camera app could be opened on this device.'**
+  String get attachmentsNoCamera;
+
   /// No description provided for @attachmentsAddFile.
   ///
   /// In en, this message translates to:
@@ -4909,6 +4921,18 @@ abstract class AppLocalizations {
   /// **'Position chosen on the map'**
   String get attachmentPositionPicked;
 
+  /// No description provided for @attachmentPositionDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position when the photo was taken'**
+  String get attachmentPositionDevice;
+
+  /// No description provided for @attachmentPositionNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position could not be determined accurately enough for this photo. You can set it by hand.'**
+  String get attachmentPositionNotFound;
+
   /// No description provided for @attachmentPositionNone.
   ///
   /// In en, this message translates to:
@@ -4942,7 +4966,7 @@ abstract class AppLocalizations {
   /// Subtitle of the ACCESS_MEDIA_LOCATION switch in settings. The second half is not belt and braces: a granted permission cannot be handed back from inside an app, so with the switch off the position still arrives and the app drops it.
   ///
   /// In en, this message translates to:
-  /// **'Android hides where a photo was taken unless you allow it. Turning this on asks for that permission; with it off, a photo is attached without its place even where Android would hand it over.'**
+  /// **'Android hides where a photo was taken unless you allow it. Turning this on asks for that permission; with it off, a photo you choose is attached without its place even where Android would hand it over. A photo taken with “Take photo” gets its place from your location instead.'**
   String get photoLocationSubtitle;
 
   /// Shown when the switch is turned off while the Android permission is still granted — an app cannot revoke its own, so the system screen is the only way, and it is offered beside this.
