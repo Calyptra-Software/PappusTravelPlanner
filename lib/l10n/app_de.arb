@@ -108,8 +108,6 @@
   "fieldTo": "Nach",
   "fieldPlace": "Ort",
   "placeHint": "z. B. Kolosseum",
-  "placeValidator": "Bitte einen Ort eingeben",
-  "fromToValidator": "Bitte mindestens Start- oder Zielort eingeben",
   "transportLabelOptional": "Bezeichnung (optional)",
   "noteTitleOptional": "Notiztitel (optional)",
   "fieldDay": "Tag",

@@ -5,6 +5,8 @@ exact commits.
 
 ## Unreleased
 
+- **Places and legs without a name.** A place can now be saved without a name, and a
+  leg without a from or to, such as a leg from the route planner.
 - **Take a photo from the app.** *Take photo* on Android opens the camera and attaches the
   picture to the entry, group or trip. With location switched on and allowed, the photo
   also gets the place it was taken.

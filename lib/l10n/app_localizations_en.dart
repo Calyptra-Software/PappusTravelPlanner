@@ -351,12 +351,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeHint => 'e.g. Colosseum';
 
   @override
-  String get placeValidator => 'Enter a place';
-
-  @override
-  String get fromToValidator => 'Enter at least a from or to location';
-
-  @override
   String get transportLabelOptional => 'Label (optional)';
 
   @override

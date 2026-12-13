@@ -983,13 +983,6 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
                       labelText: l10n.fieldTo,
                       prefixIcon: const Icon(Icons.place, size: 18),
                     ),
-                    validator: (_) {
-                      if (_fromController.text.trim().isEmpty &&
-                          _toController.text.trim().isEmpty) {
-                        return l10n.fromToValidator;
-                      }
-                      return null;
-                    },
                   ),
                   const SizedBox(height: 8),
                   _positionField(
@@ -1051,10 +1044,6 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
                       hintText: l10n.placeHint,
                       prefixIcon: const Icon(Icons.place_outlined),
                     ),
-                    validator: (value) =>
-                        (value == null || value.trim().isEmpty)
-                        ? l10n.placeValidator
-                        : null,
                   ),
                   const SizedBox(height: 8),
                   _positionField(
