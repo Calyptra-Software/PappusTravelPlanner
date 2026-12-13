@@ -507,7 +507,9 @@ class _TripPdfBuilder {
         ? _transportTitle(item)
         : (item.title?.trim().isNotEmpty ?? false)
         ? item.title!.trim()
-        : (item.location?.trim() ?? '');
+        : (item.location?.trim().isNotEmpty ?? false)
+        ? item.location!.trim()
+        : l10n.untitledEntry;
 
     final subtitleParts = <String>[];
     if (!isTransport &&

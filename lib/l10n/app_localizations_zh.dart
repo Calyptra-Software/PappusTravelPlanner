@@ -348,12 +348,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get placeHint => '例如：斗兽场';
 
   @override
-  String get placeValidator => '请输入地点';
-
-  @override
-  String get fromToValidator => '请输入起点或终点中的至少一项';
-
-  @override
   String get transportLabelOptional => '标签（可选）';
 
   @override

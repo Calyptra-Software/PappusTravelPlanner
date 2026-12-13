@@ -116,7 +116,7 @@ class MapItemSheet extends ConsumerWidget {
 
     final title = isTransport
         ? (item.title ?? mode?.label(l10n) ?? '')
-        : (item.title ?? item.location ?? '');
+        : (item.title ?? item.location ?? l10n.untitledEntry);
     final position = isTransport
         ? null
         : (item.lat == null || item.lon == null

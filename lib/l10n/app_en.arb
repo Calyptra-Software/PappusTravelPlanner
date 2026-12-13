@@ -139,8 +139,6 @@
   "fieldTo": "To",
   "fieldPlace": "Place",
   "placeHint": "e.g. Colosseum",
-  "placeValidator": "Enter a place",
-  "fromToValidator": "Enter at least a from or to location",
   "transportLabelOptional": "Label (optional)",
   "noteTitleOptional": "Note title (optional)",
   "fieldDay": "Day",

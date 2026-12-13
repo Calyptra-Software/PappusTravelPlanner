@@ -1064,6 +1064,46 @@ void main() {
 
       expect((await reread(leg.id)).routePlan, plan);
     });
+
+    testWidgets('is saved without a name at either end', (tester) async {
+      // The planner names an end only when its point was given a name.
+      final id = await db.itineraryDao.addItem(
+        ItineraryItemsCompanion.insert(
+          tripId: 1,
+          date: day,
+          kind: ItemKind.transport,
+          mode: const Value(1),
+          fromLat: const Value(47.4),
+          fromLon: const Value(11),
+          toLat: const Value(47.45),
+          toLon: const Value(11.05),
+          routePlan: Value(plan),
+        ),
+      );
+      final leg = await reread(id);
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+
+      await tester.pumpWidget(
+        wrap(
+          ItemFormSheet(tripId: 1, kind: ItemKind.transport, existing: leg),
+          items: [leg],
+        ),
+      );
+      await tester.pump();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, l10n.notesOptional),
+        'Steep at the end',
+      );
+      // A focused field scrolls itself back into view on the next frame.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await save(tester);
+
+      final saved = await reread(id);
+      expect(saved.notes, 'Steep at the end');
+      expect(saved.fromLocation, isNull);
+      expect(saved.toLocation, isNull);
+    });
   });
 
   group('a new entry', () {
@@ -1152,13 +1192,24 @@ void main() {
       expect(saved.single.alternativeId, added.single.alternativeId);
     });
 
-    testWidgets('is not added while a field is refused', (tester) async {
+    testWidgets('a place needs no name', (tester) async {
       final l10n = await open(tester);
-      await tapButton(tester, find.text(l10n.planAlternatives));
+      await tapButton(tester, find.widgetWithText(FilledButton, l10n.add));
 
-      expect(await allItems(tester), isEmpty);
-      expect(find.text(l10n.placeValidator), findsOneWidget);
-      expect(find.text(l10n.addPlace), findsOneWidget);
+      final added = (await allItems(tester)).single;
+      expect(added.kind, ItemKind.place);
+      expect(added.location, isNull);
+      expect(added.title, isNull);
+    });
+
+    testWidgets('a leg needs neither end named', (tester) async {
+      final l10n = await open(tester, kind: ItemKind.transport);
+      await tapButton(tester, find.widgetWithText(FilledButton, l10n.add));
+
+      final added = (await allItems(tester)).single;
+      expect(added.kind, ItemKind.transport);
+      expect(added.fromLocation, isNull);
+      expect(added.toLocation, isNull);
     });
 
     testWidgets('opens the expense form on the entry it added', (tester) async {

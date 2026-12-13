@@ -5,6 +5,8 @@ exact commits.
 
 ## Unreleased
 
+- **Places and legs without a name.** A place can now be saved without a name, and a
+  leg without a from or to, such as a leg from the route planner.
 - **Funiculars on ski routes.** *Ski* in the route planner now rides funiculars, such as
   the one from Bourg-Saint-Maurice to Arc 1600, and files the ride under train.
 - **Take a photo from the app.** *Take photo* on Android opens the camera and attaches the

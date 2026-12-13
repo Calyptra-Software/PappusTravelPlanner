@@ -139,8 +139,6 @@
   "fieldTo": "终点",
   "fieldPlace": "地点",
   "placeHint": "例如：斗兽场",
-  "placeValidator": "请输入地点",
-  "fromToValidator": "请输入起点或终点中的至少一项",
   "transportLabelOptional": "标签（可选）",
   "noteTitleOptional": "备注标题（可选）",
   "fieldDay": "日期",

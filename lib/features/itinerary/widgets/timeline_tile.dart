@@ -935,7 +935,10 @@ class ContinuationTile extends ConsumerWidget {
       detail = route.isEmpty ? null : route;
     } else {
       final hasTitle = item.title != null && item.title!.isNotEmpty;
-      header = hasTitle ? item.title! : (item.location ?? '');
+      final place = item.location ?? '';
+      header = hasTitle
+          ? item.title!
+          : (place.isNotEmpty ? place : l10n.untitledEntry);
       detail = hasTitle && (item.location?.isNotEmpty ?? false)
           ? item.location
           : null;
@@ -1095,7 +1098,9 @@ class _PlaceRow extends StatelessWidget {
     final hasTimes = ItemTimes.hasAny(item);
     final title = (item.title != null && item.title!.isNotEmpty)
         ? item.title!
-        : (item.location ?? 'Place');
+        : (item.location?.isNotEmpty ?? false)
+        ? item.location!
+        : AppLocalizations.of(context).untitledEntry;
     final hasSubLocation =
         item.title != null &&
         item.title!.isNotEmpty &&

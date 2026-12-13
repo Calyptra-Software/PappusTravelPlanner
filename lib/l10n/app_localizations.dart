@@ -655,18 +655,6 @@ abstract class AppLocalizations {
   /// **'e.g. Colosseum'**
   String get placeHint;
 
-  /// No description provided for @placeValidator.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a place'**
-  String get placeValidator;
-
-  /// No description provided for @fromToValidator.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter at least a from or to location'**
-  String get fromToValidator;
-
   /// No description provided for @transportLabelOptional.
   ///
   /// In en, this message translates to:
