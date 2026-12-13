@@ -159,6 +159,11 @@ SkiGraph buildSkiGraph(String answer) {
 /// ride straight from station to station ([levelAloft]). Without them, from a
 /// server that cannot be reached, the path comes without heights: they are
 /// worth less than the way.
+///
+/// The ground also says which way a funicular climbs where its stations do
+/// not ([SkiGraph.unsettledClimbs]): the heights of its two ends are asked
+/// for before a run is routed over the area, and again before the next run
+/// as long as they could not be had.
 class OverpassSkiRouter implements SkiRouter {
   OverpassSkiRouter(
     this._client, {
@@ -186,6 +191,7 @@ class OverpassSkiRouter implements SkiRouter {
     required PisteDifficulty maxDifficulty,
   }) async {
     final graph = await _graphFor(waypoints);
+    await _settleClimbs(graph);
     final found = graph.find(waypoints, maxDifficulty: maxDifficulty);
     final path = found.path;
     final heights = await _heights?.at(path.points);
@@ -202,6 +208,21 @@ class OverpassSkiRouter implements SkiRouter {
       segments: path.segments,
       waypointIndices: path.waypointIndices,
     );
+  }
+
+  /// Settles which way each funicular of [graph] climbs that its stations
+  /// left open, from the heights of its ends. Without them it stays open.
+  Future<void> _settleClimbs(SkiGraph graph) async {
+    final heights = _heights;
+    final climbs = graph.unsettledClimbs.toList();
+    if (heights == null || climbs.isEmpty) return;
+    final found = await heights.at([
+      for (final climb in climbs) ...[climb.start, climb.end],
+    ]);
+    if (found == null) return;
+    for (final (i, climb) in climbs.indexed) {
+      climb.settle(found[2 * i], found[2 * i + 1]);
+    }
   }
 
   @override

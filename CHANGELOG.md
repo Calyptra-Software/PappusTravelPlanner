@@ -5,6 +5,8 @@ exact commits.
 
 ## Unreleased
 
+- **Funiculars on ski routes.** *Ski* in the route planner now rides funiculars, such as
+  the one from Bourg-Saint-Maurice to Arc 1600, and files the ride under train.
 - **Editing one section of an ungrouped route.** *Edit route* on a section of an ungrouped
   route now opens that section only, instead of the whole route.
 - **Places on an edited route.** Saving an edited route no longer adds a place again that

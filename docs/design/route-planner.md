@@ -72,7 +72,8 @@ answered (*Ski runs*).
 - **Pistes and lifts are routed on the device, over data from Overpass.** `SkiMode` is a
   section mode of its own, beside `RoutedMode`, because no `RouteProfile` server answers
   it. `SkiRouter` (`application/ski_router.dart`) is its interface; `OverpassSkiRouter`
-  (`data/ski/`) loads an area's pistes, lifts and lift stations with one Overpass query
+  (`data/ski/`) loads an area's pistes, lifts, funiculars and their stations with one
+  Overpass query
   (`skiNetworkQuery`, `out body geom`: node ids say where ways meet, coordinates come in
   the same answer) and routes with Dijkstra over `SkiGraph`. Only the area goes to the
   server, never the points.
@@ -130,6 +131,20 @@ answered (*Ski runs*).
     all, others have them a node short of the end.
   - The lifts ridden are `kRiddenAerialways`; `mixed_lift` is filed as a gondola,
     everything dragged or conveyed as a drag lift. Zip lines and goods lifts are left out.
+  - A **funicular** (`railway=funicular`) is ridden like a gondola and filed under train,
+    as the connection search files one; a ski area's funicular is often missing from the
+    timetables (Bourg-Saint-Maurice to Arc 1600, 2026-12-13). Two things differ from a lift.
+    Its track is often several ways: Les Arcs' is a stub to the valley station, the main
+    track and a passing loop. `funicularLines` joins ways that share nodes and rides
+    between the two ends farthest apart along them, the shorter way round a loop, with a
+    stop at each `station=funicular` node on the line. And nothing in OSM says which way a
+    railway is drawn, so the first and last station on the line with an `ele` say which
+    end is the top. Where they do not, `OverpassSkiRouter` asks `TerrainHeights` for the
+    two ends before routing (`SkiGraph.unsettledClimbs`), and asks again before the next
+    run as long as it gets no answer; meanwhile neither way counts as a ride down.
+    A funicular has no `aerialway:duration`; it runs at 5 m/s, a gondola's speed. Rack
+    railways are left out: they are `railway=rail` or `narrow_gauge`, not told apart from
+    any other line, and usually in the timetables.
   - The map data often stops a piste a few meters short of its lift (13 of 21 lifts in
     Garmisch share a node with a piste at the bottom), so each end of a piste and each
     lift stop gets a **walk** to the nearest node of every other way within
