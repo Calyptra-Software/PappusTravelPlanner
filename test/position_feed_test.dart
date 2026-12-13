@@ -194,6 +194,19 @@ void main() {
       expect(settings.distanceFilter, 0);
     });
 
+    test('a photo asks every second too, standing still included', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final settings = positionSettingsFor(
+        PositionDemand.photo,
+        notice: notice,
+      );
+      expect(settings, isA<AndroidSettings>());
+      settings as AndroidSettings;
+      expect(settings.intervalDuration, const Duration(seconds: 1));
+      expect(settings.foregroundNotificationConfig, isNull);
+      expect(settings.distanceFilter, 0);
+    });
+
     test('navigating outranks the mark, and a recording outranks it', () {
       final mark = feed.listen(PositionDemand.mark, onData: (_) {});
       final navigating = feed.listen(PositionDemand.navigation, onData: (_) {});

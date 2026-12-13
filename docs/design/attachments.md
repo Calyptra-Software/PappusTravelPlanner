@@ -149,6 +149,39 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   `checkSelfPermission` before the first frame costs nothing anyone can see. `activeNow()`
   still re-asks the platform before every import, because a grant can be taken away while
   the app is running — what is bootstrapped is the *first* answer, not the only one.
+- **A photo can be taken from inside the app, by the device's camera app.** *Take photo*
+  (`camera_flow.dart`) sends `ACTION_IMAGE_CAPTURE` (`CameraCapture.kt`) with a file of ours
+  in `cache/captured/`, served by the `FileProvider` that already hands out opened
+  documents. Camera capture was left out for a long time because it was taken to cost a
+  second runtime permission; started by intent it costs none, since the camera app holds
+  `CAMERA`. **Never declare `CAMERA`**: Android refuses this intent to an app that declares
+  the permission and does not hold it, so a library merging it in would break the button.
+  Android only: a desktop has no camera app to ask, and iOS and the web would each need
+  their own way. From the picture on it is an ordinary photo: both doors meet in
+  `storePicked`.
+  **Its place follows the location permission, not the switch above.** The switch is about
+  what Android takes out of files in the shared collection, and this file never was in it.
+  The rule is one sentence: a photo taken here has a position exactly when the app may read
+  the device's. Then the file's own EXIF wins, being from the moment itself, and where the
+  camera wrote none (geotagging is the camera app's setting, and often off) the device's
+  position is used, stored as `AttachmentPositionSource.device` so the sheet can say which
+  it is. Without access the EXIF position is dropped too. The permission is asked for on the
+  press, and a refusal says nothing: the user has just said no.
+  **The reading comes after the photo.** Android delivers no positions while the camera app
+  covers this one, so `PhotoFix` usually gets its reading in the seconds after the camera
+  closes, which is close enough to where the photo was taken; one older than
+  `kMaxPhotoFixAge` is not used, or a long stay in the camera would store where it began.
+  The photo is written first and the position added when it arrives, so waiting never holds
+  up the picture, and a position set by hand meanwhile wins. A reading worse than
+  `kMaxPhotoFixAccuracy` is left out, because a photo's place is drawn as a point with no
+  circle to say how far off it is, and an approximate location is kilometers off.
+  **The app can be gone when the camera answers**, since Android may end it to give the
+  camera its memory. The result then reaches an activity nobody is waiting in, and the
+  picture exists nowhere else: a camera app keeps no copy of one it took for another app. So
+  what the camera was opened for is kept in the preferences (`kPendingPhotoKey`) until it
+  answers, and `resumeInterruptedPhoto` attaches the file on the next launch, without the
+  device's position, as there is no telling how long ago the photo was taken. To test it:
+  `adb shell am kill dev.calyptra.pappus` with the camera open, then confirm the picture.
 - **A photo is on the map when it carries a position, and never otherwise.**
   `MapPhoto` (`map_features.dart`) draws the stored **thumbnail**, framed in the owning
   entry's color — which is why one is kept beside every picture. Falling back to the

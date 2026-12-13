@@ -2875,6 +2875,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attachmentsAddPhoto => 'Add photo';
 
   @override
+  String get attachmentsTakePhoto => 'Take photo';
+
+  @override
+  String get attachmentsNoCamera =>
+      'No camera app could be opened on this device.';
+
+  @override
   String get attachmentsAddFile => 'Add file';
 
   @override
@@ -2961,6 +2968,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attachmentPositionPicked => 'Position chosen on the map';
 
   @override
+  String get attachmentPositionDevice =>
+      'Your position when the photo was taken';
+
+  @override
+  String get attachmentPositionNotFound =>
+      'Your position could not be determined accurately enough for this photo. You can set it by hand.';
+
+  @override
   String get attachmentPositionNone => 'No position';
 
   @override
@@ -2977,7 +2992,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoLocationSubtitle =>
-      'Android hides where a photo was taken unless you allow it. Turning this on asks for that permission; with it off, a photo is attached without its place even where Android would hand it over.';
+      'Android hides where a photo was taken unless you allow it. Turning this on asks for that permission; with it off, a photo you choose is attached without its place even where Android would hand it over. A photo taken with “Take photo” gets its place from your location instead.';
 
   @override
   String get photoLocationStillGranted =>

@@ -728,9 +728,10 @@ Where to add one:
 
 ### Photo or file — the door decides
 
-Every one of those places offers **Add photo** and **Add file**, and which one you use is
-what the attachment becomes. The app does not read the bytes and rule on it: a train ticket
-saved as a `.png` is a document if that is where you filed it.
+Every one of those places offers **Add photo** and **Add file** (and, on Android, **Take
+photo**), and which one you use is what the attachment becomes. The app does not read the
+bytes and rule on it: a train ticket saved as a `.png` is a document if that is where you
+filed it.
 
 A **photo** is scaled down and re-encoded — at most 2048 px on its long edge — with a
 thumbnail beside it, so a trip's pictures stay small enough to move around. A **file** is
@@ -754,6 +755,18 @@ clear.
 Switching it back off means photos are attached without their place again, straight away.
 Android itself keeps the permission until you revoke it on the app's page in the system
 settings — the app cannot give it back — so the switch is offered beside that screen.
+
+### Taking a photo
+
+On Android, **Take photo** opens the device's camera app and attaches the picture as a
+photo. If location is switched on and Pappus may use it, the photo gets the place it was
+taken: the one the camera wrote into the file, or else your own position at that moment.
+Pappus asks for the location permission when you press the button; without it, or with
+location switched off, the photo is attached without a place. A position less exact than
+100 m is not used. *Read where a photo was taken* has no effect on these photos.
+
+The picture is kept in Pappus only, at the size any photo is stored in, and does not appear
+in the device's gallery. **Share** hands out a copy.
 
 ### What an entry says it carries
 

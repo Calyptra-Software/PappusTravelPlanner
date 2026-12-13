@@ -1,8 +1,8 @@
 /// The one place the app opens the platform's position stream.
 ///
-/// Two things in this app want the device's position — the map's mark
-/// (`device_location.dart`) and the recorder (`track_recorder.dart`) — and the
-/// platform gives them **one** stream between them. `geolocator` keeps the
+/// Several things in this app want the device's position — the map's mark
+/// (`device_location.dart`) and the recorder (`track_recorder.dart`) among
+/// them — and the platform gives them **one** stream between them. `geolocator` keeps the
 /// stream it handed out first and returns that same stream to every later
 /// caller, *with the settings it was opened with*, until its last listener has
 /// gone. So asking for a second stream with other settings does not fail: it
@@ -32,6 +32,11 @@ import 'package:geolocator/geolocator.dart';
 enum PositionDemand {
   /// The map's mark: where the device is, while a map is open.
   mark,
+
+  /// Where a photo was just taken: a reading every second until one is exact
+  /// enough. The mark's would not do, since it stays silent while the device
+  /// stands still, and a photo is taken standing still.
+  photo,
 
   /// A route being navigated: a reading every second while the navigation
   /// screen is open, so the next turn is not said seconds late. No
@@ -92,6 +97,15 @@ LocationSettings positionSettingsFor(
   PositionDemand.mark => const LocationSettings(
     accuracy: LocationAccuracy.high,
     distanceFilter: 5,
+  ),
+  PositionDemand.photo
+      when !kIsWeb && defaultTargetPlatform == TargetPlatform.android =>
+    AndroidSettings(
+      accuracy: LocationAccuracy.high,
+      intervalDuration: const Duration(seconds: 1),
+    ),
+  PositionDemand.photo => const LocationSettings(
+    accuracy: LocationAccuracy.high,
   ),
   // Android's default, for settings without an interval, is a reading every
   // five seconds (geolocator's `LocationOptions`): a walker is 7 m on by

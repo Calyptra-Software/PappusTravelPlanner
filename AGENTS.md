@@ -81,7 +81,7 @@ the obvious change was once made and turned out wrong.
 | [`map.md`](docs/design/map.md) | both maps, pins and clusters, the point picker, device location, `PositionFeed`, track recording, basemaps |
 | [`tracks.md`](docs/design/tracks.md) | `Tracks`, the polyline codec, GPX import and splitting, routed shapes, `TrackDisplay`, chords, entry colors, distance and climb in the statistics |
 | [`countries.md`](docs/design/countries.md) | the countries tab, `assets/geo/countries.json` and its builder, hand marks |
-| [`attachments.md`](docs/design/attachments.md) | attachments, EXIF and `ACCESS_MEDIA_LOCATION`, photos on the map, the gallery, cover photos, documents |
+| [`attachments.md`](docs/design/attachments.md) | attachments, EXIF and `ACCESS_MEDIA_LOCATION`, taking a photo with the camera, photos on the map, the gallery, cover photos, documents |
 | [`database.md`](docs/design/database.md) | the database file: auto-vacuum, the storage tile, switching/importing/exporting, migrations |
 | [`ui-conventions.md`](docs/design/ui-conventions.md) | `showAppSheet`, `material_ui` imports and localizations, showing and writing a note (`NoteText`, `NoteField`, its Markdown) |
 | [`home-widget.md`](docs/design/home-widget.md) | the Android home-screen widget |

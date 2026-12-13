@@ -42,6 +42,9 @@ class MainActivity : FlutterActivity() {
     /** POST_NOTIFICATIONS, asked for on the record press. */
     private var notifications: NotificationPermission? = null
 
+    /** The camera app, asked for one photograph. */
+    private var camera: CameraCapture? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
@@ -66,6 +69,7 @@ class MainActivity : FlutterActivity() {
         }
         mediaLocation = MediaLocationBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         notifications = NotificationPermission(this, flutterEngine.dartExecutor.binaryMessenger)
+        camera = CameraCapture(this, flutterEngine.dartExecutor.binaryMessenger)
         DocumentOpener(this, flutterEngine.dartExecutor.binaryMessenger)
         ScreenAwake(this, flutterEngine.dartExecutor.binaryMessenger)
         // The intent that launched us (cold start): buffer it — Dart isn't
@@ -112,6 +116,12 @@ class MainActivity : FlutterActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         mediaLocation?.onRequestPermissionsResult(requestCode, grantResults)
         notifications?.onRequestPermissionsResult(requestCode, grantResults)
+    }
+
+    /** `super` first here too: the file picker's answers come the same way. */
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        camera?.onActivityResult(requestCode, resultCode)
     }
 
     /** The trip file referenced by [intent], or null. */

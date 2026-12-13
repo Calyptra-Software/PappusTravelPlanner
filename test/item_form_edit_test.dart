@@ -1114,6 +1114,7 @@ void main() {
       expect(find.text(l10n.planAlternatives), findsOneWidget);
       expect(find.text(l10n.addCost), findsOneWidget);
       expect(find.text(l10n.attachmentsAddPhoto), findsOneWidget);
+      expect(find.text(l10n.attachmentsTakePhoto), findsOneWidget);
       expect(find.text(l10n.attachmentsAddFile), findsOneWidget);
       expect(find.text(l10n.grouping), findsNothing);
       expect(find.text(l10n.moveOrCopy), findsNothing);

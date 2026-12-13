@@ -1,5 +1,8 @@
 /// Attaching a file, from wherever it was asked for.
 ///
+/// A photo taken from inside the app comes through `camera_flow.dart` and joins
+/// this one at [storePicked].
+///
 /// One flow with three doors, like `startTrackImport`: an entry's own form, the
 /// label above a run, and the trip's own section. The door decides only *what
 /// the file hangs on* — an item, a group or the trip, never two of them (see
@@ -23,6 +26,7 @@ import '../../core/open_file.dart';
 import '../../core/providers.dart';
 import '../../data/database/app_database.dart';
 import '../../data/database/tables.dart';
+import '../../data/repositories/trip_repository.dart';
 import '../../l10n/app_localizations.dart';
 import 'application/media_location.dart';
 import 'attachment_import.dart';
@@ -104,6 +108,61 @@ Future<int> addAttachments(
           ))();
   if (picked == null || picked.isEmpty) return 0;
 
+  final (:ids, :redacted, :refusal) = await storePicked(
+    picked,
+    repo: ref.read(repositoryProvider),
+    locator: locator,
+    messenger: messenger,
+    l10n: l10n,
+    itemId: itemId,
+    groupId: groupId,
+    tripId: tripId,
+    kind: kind,
+    place: place,
+  );
+  final added = ids.length;
+
+  // Whatever replaces it, the "reading" message goes: it described work that
+  // has finished, and a queue behind it would leave it on screen after the fact.
+  messenger.hideCurrentSnackBar();
+  // One message, in order of what the user most needs to hear. A refusal beats
+  // everything, because a file is missing. A photograph whose place the system
+  // withheld comes next: it is the only one of the three that reports something
+  // the app did not choose and the user can still act on, and saying "3 files
+  // attached" over it would leave a picture sitting on the map's doorstep with
+  // no explanation. The plain count is what is left.
+  if (refusal != null) {
+    messenger.showSnackBar(SnackBar(content: Text(refusal)));
+  } else if (redacted > 0) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.attachmentLocationRedacted(redacted))),
+    );
+  } else if (added > 1) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.attachmentsAddedMany(added))),
+    );
+  }
+  return added;
+}
+
+/// Reads [files] and writes them to their owner, whichever door they came
+/// through, answering with the ids of the rows written, how many photographs
+/// came with their place blanked by the platform, and the first refusal.
+///
+/// Leaves its "reading" message up: the caller replaces it with what there is
+/// to say, which differs by door.
+Future<({List<int> ids, int redacted, String? refusal})> storePicked(
+  List<PickedAttachment> files, {
+  required TripRepository repo,
+  required MediaLocationChannel locator,
+  required ScaffoldMessengerState messenger,
+  required AppLocalizations l10n,
+  required AttachmentKind kind,
+  required PhotoPlaceUse place,
+  int? itemId,
+  int? groupId,
+  int? tripId,
+}) async {
   // Said before the work starts. Picking eight photos takes a moment on any
   // platform, and the snack bar is dismissed again below whatever happens.
   messenger.showSnackBar(
@@ -122,11 +181,10 @@ Future<int> addAttachments(
   // and there is nothing to gain from it where the work is off-thread anyway.
   if (kIsWeb) await WidgetsBinding.instance.endOfFrame;
 
-  final repo = ref.read(repositoryProvider);
-  var added = 0;
+  final ids = <int>[];
   var redacted = 0;
   String? refusal;
-  for (final file in picked) {
+  for (final file in files) {
     PreparedAttachment prepared;
     try {
       prepared = await compute(_prepare, (file: file, kind: kind));
@@ -164,36 +222,16 @@ Future<int> addAttachments(
       if (position != null) prepared = prepared.withExifPosition(position);
     }
     if (prepared.locationRedacted) redacted++;
-    await repo.addAttachment(
-      prepared,
-      itemId: itemId,
-      groupId: groupId,
-      tripId: tripId,
-    );
-    added++;
-  }
-
-  // Whatever replaces it, the "reading" message goes: it described work that
-  // has finished, and a queue behind it would leave it on screen after the fact.
-  messenger.hideCurrentSnackBar();
-  // One message, in order of what the user most needs to hear. A refusal beats
-  // everything, because a file is missing. A photograph whose place the system
-  // withheld comes next: it is the only one of the three that reports something
-  // the app did not choose and the user can still act on, and saying "3 files
-  // attached" over it would leave a picture sitting on the map's doorstep with
-  // no explanation. The plain count is what is left.
-  if (refusal != null) {
-    messenger.showSnackBar(SnackBar(content: Text(refusal)));
-  } else if (redacted > 0) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.attachmentLocationRedacted(redacted))),
-    );
-  } else if (added > 1) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.attachmentsAddedMany(added))),
+    ids.add(
+      await repo.addAttachment(
+        prepared,
+        itemId: itemId,
+        groupId: groupId,
+        tripId: tripId,
+      ),
     );
   }
-  return added;
+  return (ids: ids, redacted: redacted, refusal: refusal);
 }
 
 /// Runs in an isolate — hence top-level, and taking one argument.
