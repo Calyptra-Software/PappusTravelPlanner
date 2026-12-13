@@ -7,6 +7,7 @@ import '../../../map/map_features.dart';
 import '../../application/route_engine.dart';
 import '../../domain/piste_difficulty.dart';
 import '../../domain/routed_path.dart';
+import 'funicular_lines.dart';
 import 'ski_network.dart';
 
 /// How fast a skier comes down a piste, stops and all, in meters per second:
@@ -61,8 +62,10 @@ double _meters(LatLng a, LatLng b) => _distance.as(LengthUnit.Meter, a, b);
 
 /// The speed a lift kind runs at, in meters per second, for a lift whose map
 /// entry has no `aerialway:duration`. Typical figures, not anybody's
-/// timetable.
-double _liftSpeed(String? aerialway) => switch (aerialway) {
+/// timetable. A funicular is timed as a gondola, a guess between the slow old
+/// ones and the fast new ones, stops and starts included.
+double _liftSpeed(SkiWay way) => switch (way.aerialway) {
+  null when way.kind == SkiWayKind.funicular => 5,
   'cable_car' => 8,
   'gondola' || 'mixed_lift' => 5,
   'chair_lift' => 2.5,
@@ -81,6 +84,7 @@ class _Edge {
     required this.kind,
     this.way,
     this.down = false,
+    this.climb,
   });
 
   final int to;
@@ -94,15 +98,52 @@ class _Edge {
   /// The way the edge runs along; null for a walk.
   final SkiWay? way;
 
-  /// Whether the edge rides a lift downhill.
+  /// Whether the edge rides a lift downhill; on a funicular with a [climb],
+  /// whether it runs against the direction the line is drawn in.
   final bool down;
+
+  /// Which way the funicular the edge runs along climbs, where its map data
+  /// did not say; null on every other edge.
+  final FunicularClimb? climb;
+
+  /// Whether the edge goes downhill on a lift, as far as is known: a
+  /// funicular whose climb is not settled is ridden as if level.
+  bool get ridesDown {
+    final climb = this.climb;
+    if (climb == null) return down;
+    final drawnUp = climb._drawnUp;
+    return drawnUp != null && down == drawnUp;
+  }
 
   /// What the router weighs the edge by.
   double get cost => switch (kind) {
     SegmentKind.walk => seconds * kWalkPenalty,
-    SegmentKind.lift when down => seconds * kRideDownPenalty,
+    SegmentKind.lift when ridesDown => seconds * kRideDownPenalty,
     _ => seconds,
   };
+}
+
+/// A funicular whose stations do not say which of its ends is the top, so
+/// the ground has to: [SkiGraph.unsettledClimbs], settled once the heights
+/// of its two ends are known. Until then neither way is taken for a ride
+/// down.
+class FunicularClimb {
+  FunicularClimb._(this.start, this.end);
+
+  /// The ends of the line, in the order it is drawn.
+  final LatLng start;
+  final LatLng end;
+
+  bool? _drawnUp;
+
+  /// Whether [settle] has said which end is the top.
+  bool get isSettled => _drawnUp != null;
+
+  /// Takes the heights of [start] and [end]; two equal heights say nothing.
+  void settle(double startHeight, double endHeight) {
+    if (startHeight == endHeight) return;
+    _drawnUp = endHeight > startHeight;
+  }
 }
 
 /// A way [SkiGraph.find] found: the path, and for each of its points whether
@@ -128,11 +169,21 @@ class SkiRoute {
 /// - A **lift** goes from each station to every station above it. A gondola
 ///   or cable car goes down as well, since one can ride it down, unless it is
 ///   tagged `oneway=yes`; a chairlift only with `oneway=no`; a drag lift never.
+/// - A **funicular** is a lift too, its ways joined into one line from end to
+///   end ([funicularLines]), with a stop at each `station=funicular` node on
+///   it. It goes both ways; which of them is up its stations' `ele` say, else
+///   the ground ([unsettledClimbs]).
 /// - A **walk** joins each end of a piste and each lift station to the nearest
 ///   node of every other way within [kMaxWalkMeters], both ways: the map data
 ///   often stops a piste a few meters short of the lift it leads to.
 class SkiGraph {
-  SkiGraph._(this._positions, this._edges, this._stationNames, this._grid);
+  SkiGraph._(
+    this._positions,
+    this._edges,
+    this._stationNames,
+    this._grid,
+    this._climbs,
+  );
 
   /// Builds the graph of [network].
   factory SkiGraph.build(SkiNetwork network) {
@@ -157,9 +208,22 @@ class SkiGraph {
     // Ends of pistes and lift stations: where a walk starts.
     final walkStarts = <(int node, int way)>[];
 
-    for (final (wayIndex, way) in network.ways.indexed) {
+    final climbs = <FunicularClimb>[];
+    final rides = [
+      for (final way in network.ways)
+        if (way.kind != SkiWayKind.funicular) (way: way, climb: null),
+      for (final line in funicularLines(network.ways, network.stations))
+        (
+          way: line.way,
+          climb: line.drawnUp
+              ? null
+              : FunicularClimb._(line.way.points.first, line.way.points.last),
+        ),
+    ];
+    for (final (wayIndex, (:way, :climb)) in rides.indexed) {
+      if (climb != null) climbs.add(climb);
       final onWay = <int>[];
-      if (way.kind == SkiWayKind.lift) {
+      if (way.kind == SkiWayKind.lift || way.kind == SkiWayKind.funicular) {
         // Both ends, and every station between them one can use. An end
         // counts whatever it is tagged: a lift nobody could board at either
         // end is a tagging slip, not a lift.
@@ -177,7 +241,7 @@ class SkiGraph {
           onWay.add(nodeOf(way.nodes[stop.index], way.points[stop.index]));
         }
         grow();
-        _addLift(way, stops, onWay, edges);
+        _addLift(way, stops, onWay, edges, climb);
         for (final node in onWay) {
           walkStarts.add((node, wayIndex));
         }
@@ -239,10 +303,16 @@ class SkiGraph {
       }
     }
 
-    return SkiGraph._(positions, edges, {
-      for (final (node, osmId) in osmIds.indexed)
-        node: ?network.stations[osmId]?.name,
-    }, grid);
+    return SkiGraph._(
+      positions,
+      edges,
+      {
+        for (final (node, osmId) in osmIds.indexed)
+          node: ?network.stations[osmId]?.name,
+      },
+      grid,
+      climbs,
+    );
   }
 
   static void _addPiste(SkiWay way, List<int> nodes, List<List<_Edge>> edges) {
@@ -288,12 +358,14 @@ class SkiGraph {
     List<({int index, bool entry, bool exit})> stops,
     List<int> nodes,
     List<List<_Edge>> edges,
+    FunicularClimb? climb,
   ) {
     final total = lineLength(way.points);
     final rideSeconds =
-        way.duration?.inSeconds.toDouble() ?? total / _liftSpeed(way.aerialway);
+        way.duration?.inSeconds.toDouble() ?? total / _liftSpeed(way);
     final bothWays = switch (way.liftMode) {
-      TransportMode.gondola => way.oneway != SkiOneway.yes,
+      TransportMode.gondola ||
+      TransportMode.train => way.oneway != SkiOneway.yes,
       TransportMode.chairLift => way.oneway == SkiOneway.no,
       _ => false,
     };
@@ -314,6 +386,7 @@ class SkiGraph {
               points: line,
               kind: SegmentKind.lift,
               way: way,
+              climb: climb,
             ),
           );
         }
@@ -327,6 +400,7 @@ class SkiGraph {
               kind: SegmentKind.lift,
               way: way,
               down: true,
+              climb: climb,
             ),
           );
         }
@@ -338,6 +412,12 @@ class SkiGraph {
   final List<List<_Edge>> _edges;
   final Map<int, String> _stationNames;
   final _Grid _grid;
+  final List<FunicularClimb> _climbs;
+
+  /// The funiculars whose stations did not say which end is the top, until
+  /// the heights of their ends settle it ([FunicularClimb.settle]).
+  Iterable<FunicularClimb> get unsettledClimbs =>
+      _climbs.where((climb) => !climb.isSettled);
 
   /// The way through [waypoints] in order, skiing no piste harder than
   /// [maxDifficulty]. A piste without a grade is taken.

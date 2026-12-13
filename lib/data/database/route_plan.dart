@@ -85,7 +85,7 @@ class RoutePlan {
 
   /// For a leg of a ski run, which part of the day it is: `descent`, `walk`,
   /// or the name of the lift's transport mode (`gondola`, `chairLift`,
-  /// `dragLift`).
+  /// `dragLift`, or `train` for a funicular).
   final String? part;
 
   /// The factor of the pace the tour timed the leg's way of travel at, where

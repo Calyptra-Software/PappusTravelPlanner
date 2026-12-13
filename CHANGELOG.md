@@ -5,6 +5,8 @@ exact commits.
 
 ## Unreleased
 
+- **Funiculars on ski routes.** *Ski* in the route planner now rides funiculars, such as
+  the one from Bourg-Saint-Maurice to Arc 1600, and files the ride under train.
 - **Take a photo from the app.** *Take photo* on Android opens the camera and attaches the
   picture to the entry, group or trip. With location switched on and allowed, the photo
   also gets the place it was taken.

@@ -406,19 +406,19 @@ lifts keep their own time. A drive has no pace. *Straight line* draws a straight
 between your points and leaves the way of travel to you: set it on the entry, for a ski
 tour for instance, and it stays when the route is edited again.
 
-*Ski* finds the way over the pistes and lifts of a ski area: up by lift, down by piste,
-and on foot for a few steps where a piste ends beside a lift; the few meters of piste
-from one lift to the next count as part of the next ride. *Pistes:* under the chips
+*Ski* finds the way over the pistes, lifts and funiculars of a ski area: up by lift, down
+by piste, and on foot for a few steps where a piste ends beside a lift; the few meters of
+piste from one lift to the next count as part of the next ride. *Pistes:* under the chips
 sets the hardest grade the whole route takes, all pistes unless you choose otherwise;
 freeride routes only when chosen. Each lift ride and each descent becomes a leg of its
 own, named after the lift or the pistes, under the gondola, chairlift, drag lift or ski
-mode; a descent down more than two pistes is titled with the first two and how many
-more. A descent's notes give the color of its pistes: the color alone if they all share
-one, else each piste with its color, and every piste by name when the title names only
-some. The pistes and lifts of the area are loaded the first time a ski section is routed
-there and kept for a month; *Reload pistes and lifts* on a ski section loads them
-afresh. The heights of a ski route come from Mapterhorn's terrain data, a ride running
-straight from station to station.
+mode, a funicular under train; a descent down more than two pistes is titled with the
+first two and how many more. A descent's notes give the color of its pistes: the color
+alone if they all share one, else each piste with its color, and every piste by name when
+the title names only some. The pistes and lifts of the area are loaded the first time a
+ski section is routed there and kept for a month; *Reload pistes and lifts* on a ski
+section loads them afresh. The heights of a ski route come from Mapterhorn's terrain
+data, a ride running straight from station to station.
 
 The locate button sets the next point at your position, or puts the point you are moving
 there, and centers the map on it. *Plan route* is also under each option of a decision,

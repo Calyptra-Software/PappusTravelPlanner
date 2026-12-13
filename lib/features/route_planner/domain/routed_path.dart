@@ -284,7 +284,8 @@ class PathSegment {
 
   /// The kind of lift, for a [SegmentKind.lift] segment only: one of
   /// [TransportMode.gondola], [TransportMode.chairLift] and
-  /// [TransportMode.dragLift], the lift modes the itinerary tells apart.
+  /// [TransportMode.dragLift], the lift modes the itinerary tells apart, or
+  /// [TransportMode.train] for a funicular.
   final TransportMode? liftMode;
 
   /// What the segment is called in the map data: a lift's name, or the names
