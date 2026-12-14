@@ -5,6 +5,10 @@ exact commits.
 
 ## Unreleased
 
+- **Fewer downloads when replanning a ski route.** Moving or deleting a waypoint on a ski
+  route no longer downloads pistes and lifts again where the route stays within areas
+  already loaded, and the app asks the server for one area at a time, so it reports a busy
+  server less often.
 - **Places and legs without a name.** A place can now be saved without a name, and a
   leg without a from or to, such as a leg from the route planner.
 - **Funiculars on ski routes.** *Ski* in the route planner now rides funiculars, such as

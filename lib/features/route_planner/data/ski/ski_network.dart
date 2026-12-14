@@ -103,6 +103,25 @@ class SkiStation {
 class SkiNetwork {
   const SkiNetwork({required this.ways, this.stations = const {}});
 
+  /// The networks of overlapping areas as one. Overpass gives a way that
+  /// reaches into an area whole, so where two areas hold the same way or
+  /// station they hold all of it, and the first of [networks] that has it is
+  /// taken: give the freshest first.
+  factory SkiNetwork.merged(List<SkiNetwork> networks) {
+    final ways = <int, SkiWay>{};
+    final stations = <int, SkiStation>{};
+    for (final network in networks) {
+      for (final way in network.ways) {
+        ways.putIfAbsent(way.id, () => way);
+      }
+      for (final MapEntry(key: id, value: station)
+          in network.stations.entries) {
+        stations.putIfAbsent(id, () => station);
+      }
+    }
+    return SkiNetwork(ways: ways.values.toList(), stations: stations);
+  }
+
   final List<SkiWay> ways;
 
   /// The lift and funicular stations of the area by node id. A station on a

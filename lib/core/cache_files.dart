@@ -18,3 +18,21 @@ abstract interface class CacheFiles {
   Future<List<String>> keys();
   Future<void> delete(String key);
 }
+
+/// [CacheFiles] in the session's memory: for a cache that needs a store of
+/// files to work with where the platform has no cache directory.
+class MemoryCacheFiles implements CacheFiles {
+  final _files = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => _files[key];
+
+  @override
+  Future<void> write(String key, String content) async => _files[key] = content;
+
+  @override
+  Future<List<String>> keys() async => _files.keys.toList();
+
+  @override
+  Future<void> delete(String key) async => _files.remove(key);
+}

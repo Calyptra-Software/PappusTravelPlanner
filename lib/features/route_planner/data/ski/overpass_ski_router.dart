@@ -80,6 +80,50 @@ class SkiBox {
       north >= other.north &&
       east >= other.east;
 
+  bool overlaps(SkiBox other) =>
+      south < other.north &&
+      north > other.south &&
+      west < other.east &&
+      east > other.west;
+
+  /// Whether [boxes] together leave no part of this box out.
+  bool isCoveredBy(Iterable<SkiBox> boxes) {
+    final parts = [
+      for (final box in boxes)
+        if (box.overlaps(this)) box,
+    ];
+    // Cut this box along every edge of a part that runs through it: each cell
+    // then lies inside a part or outside all of them, and its middle says
+    // which.
+    List<double> cuts(double from, double to, Iterable<double> edges) => {
+      from,
+      to,
+      for (final edge in edges)
+        if (edge > from && edge < to) edge,
+    }.toList()..sort();
+    final lats = cuts(south, north, [
+      for (final part in parts) ...[part.south, part.north],
+    ]);
+    final lons = cuts(west, east, [
+      for (final part in parts) ...[part.west, part.east],
+    ]);
+    for (var i = 0; i + 1 < lats.length; i++) {
+      final lat = (lats[i] + lats[i + 1]) / 2;
+      for (var j = 0; j + 1 < lons.length; j++) {
+        final lon = (lons[j] + lons[j + 1]) / 2;
+        final inside = parts.any(
+          (part) =>
+              part.south <= lat &&
+              lat <= part.north &&
+              part.west <= lon &&
+              lon <= part.east,
+        );
+        if (!inside) return false;
+      }
+    }
+    return true;
+  }
+
   /// The longer of the box's two sides, in meters.
   double get longestSideMeters {
     final middle = (south + north) / 2;
@@ -116,11 +160,21 @@ class SkiBox {
   int get hashCode => Object.hash(south, west, north, east);
 }
 
-/// Reads an Overpass answer into a graph. Throws [RouteEngineException] for an
-/// answer that is not one, and for one the server cut short: Overpass answers
-/// 200 and a `remark` when a query ran out of time or memory, with whatever it
-/// had found until then, which would route over half a ski area.
-SkiGraph buildSkiGraph(String answer) {
+/// Reads the Overpass answers for one area, or for overlapping areas that
+/// together hold one ([SkiNetwork.merged]: give the freshest first), into a
+/// graph. Throws [RouteEngineException] for an answer that is not one, and
+/// for one the server cut short: Overpass answers 200 and a `remark` when a
+/// query ran out of time or memory, with whatever it had found until then,
+/// which would route over half a ski area.
+SkiGraph buildSkiGraph(List<String> answers) => SkiGraph.build(
+  answers.length == 1
+      ? _readSkiNetwork(answers.single)
+      : SkiNetwork.merged([
+          for (final answer in answers) _readSkiNetwork(answer),
+        ]),
+);
+
+SkiNetwork _readSkiNetwork(String answer) {
   final Object? json;
   try {
     json = jsonDecode(answer);
@@ -138,7 +192,7 @@ SkiGraph buildSkiGraph(String answer) {
     );
   }
   try {
-    return SkiGraph.build(parseSkiNetwork(json));
+    return parseSkiNetwork(json);
   } on FormatException catch (e) {
     throw RouteEngineException.local(
       'Unreadable Overpass answer: ${e.message}',
@@ -155,6 +209,12 @@ SkiGraph buildSkiGraph(String answer) {
 /// planned at home is routed again on the mountain without a connection.
 /// Routing itself never leaves the device.
 ///
+/// A run no area kept holds on its own is routed over the areas that hold it
+/// together, before anything is loaded, so a run moved across the areas of
+/// the runs it replaces loads nothing. The server is asked once at a time:
+/// a run waits for the area loading before it, which may hold it, and gives
+/// up with it when the server refused an area that would have held it.
+///
 /// The map data has no heights; a path gets them from [TerrainHeights], each
 /// ride straight from station to station ([levelAloft]). Without them, from a
 /// server that cannot be reached, the path comes without heights: they are
@@ -170,20 +230,31 @@ class OverpassSkiRouter implements SkiRouter {
     this._heights,
     Future<CacheFiles?>? files,
     DateTime Function()? now,
-    Future<SkiGraph> Function(String answer)? build,
-  }) : _files = files ?? Future.value(),
+    Future<SkiGraph> Function(List<String> answers)? build,
+  }) : _files = (files ?? Future.value()).then(
+         // Without a cache directory the answers are kept in memory, so that
+         // areas can be put together there too.
+         (files) => files ?? MemoryCacheFiles(),
+       ),
        _now = now ?? DateTime.now,
-       _build = build ?? ((answer) async => buildSkiGraph(answer));
+       _build = build ?? ((answers) async => buildSkiGraph(answers));
 
   final OverpassClient _client;
   final TerrainHeights? _heights;
-  final Future<CacheFiles?> _files;
+  final Future<CacheFiles> _files;
   final DateTime Function() _now;
-  final Future<SkiGraph> Function(String answer) _build;
+  final Future<SkiGraph> Function(List<String> answers) _build;
 
+  /// The graphs built this session, each under a box it holds: a loaded
+  /// area's, or the run's for areas put together.
   final _areas = <SkiBox, SkiGraph>{};
-  final _loading = <SkiBox, Future<SkiGraph>>{};
-  Future<void>? _pruned;
+
+  /// What every run that has to look further than [_areas] waits for: the
+  /// look of the run before it.
+  Future<void> _turn = Future.value();
+
+  /// The loads the server refused this session, in turn.
+  final _refusals = <({SkiBox box, RouteEngineException error})>[];
 
   @override
   Future<RoutedPath> route({
@@ -229,7 +300,6 @@ class OverpassSkiRouter implements SkiRouter {
   Future<void> forget() async {
     _areas.clear();
     final files = await _files;
-    if (files == null) return;
     for (final key in await files.keys()) {
       await files.delete(key);
     }
@@ -244,20 +314,56 @@ class OverpassSkiRouter implements SkiRouter {
         RouteEngineFailure.tooLarge,
       );
     }
+    if (_inMemory(needed) case final graph?) return graph;
+    final refused = _refusals.length;
+    final look = _turn.then((_) => _look(waypoints, needed, refused));
+    _turn = look.then((_) {}, onError: (Object _) {});
+    return look;
+  }
+
+  SkiGraph? _inMemory(SkiBox needed) {
     for (final MapEntry(key: box, value: graph) in _areas.entries) {
       if (box.contains(needed)) return graph;
     }
-    for (final MapEntry(key: box, value: loading) in _loading.entries) {
-      if (box.contains(needed)) return loading;
+    return null;
+  }
+
+  /// The graph for a run through [waypoints] that no graph in memory held
+  /// when it was asked for, [refused] refusals into the session: from memory,
+  /// from the areas kept, or loaded.
+  Future<SkiGraph> _look(
+    List<LatLng> waypoints,
+    SkiBox needed,
+    int refused,
+  ) async {
+    // The area loaded while this run waited may hold it, or the server may
+    // have refused one that would have, as it would refuse this run now.
+    if (_inMemory(needed) case final graph?) return graph;
+    for (final refusal in _refusals.skip(refused)) {
+      if (refusal.box.contains(needed)) throw refusal.error;
     }
+    final files = await _files;
+    if (await _kept(files, needed) case final graph?) return graph;
     final box = _loadBox(waypoints);
-    final loading = _load(box, needed);
-    _loading[box] = loading;
+    final String answer;
+    final SkiGraph graph;
     try {
-      return await loading;
-    } finally {
-      _loading.remove(box);
+      answer = await _client.run(
+        skiNetworkQuery(
+          south: box.south,
+          west: box.west,
+          north: box.north,
+          east: box.east,
+        ),
+      );
+      graph = await _build([answer]);
+    } on RouteEngineException catch (error) {
+      _refusals.add((box: box, error: error));
+      rethrow;
     }
+    _areas[box] = graph;
+    await files.write('${box.key}_${_dayKey(_now())}', answer);
+    return graph;
   }
 
   /// The area loaded for a run through [waypoints]: [kSkiLoadMargin] around
@@ -273,59 +379,44 @@ class OverpassSkiRouter implements SkiRouter {
     return box;
   }
 
-  Future<SkiGraph> _load(SkiBox box, SkiBox needed) async {
-    final files = await _files;
-    if (files != null) await (_pruned ??= _prune(files));
-    final cached = files == null ? null : await _cached(files, needed);
-    if (cached != null) {
-      try {
-        final graph = await _build(cached.answer);
-        return _areas[cached.box] = graph;
-      } on RouteEngineException {
-        // A file that does not read is no cache; load the area again.
-        await files!.delete(cached.key);
-      }
-    }
-    final answer = await _client.run(
-      skiNetworkQuery(
-        south: box.south,
-        west: box.west,
-        north: box.north,
-        east: box.east,
-      ),
-    );
-    final graph = await _build(answer);
-    _areas[box] = graph;
-    await files?.write('${box.key}_${_dayKey(_now())}', answer);
-    return graph;
-  }
-
-  /// The freshest area on disk that holds [needed], if one is young enough.
-  Future<({SkiBox box, String key, String answer})?> _cached(
-    CacheFiles files,
-    SkiBox needed,
-  ) async {
-    ({SkiBox box, String key, DateTime day})? best;
-    for (final key in await files.keys()) {
-      final entry = _parseKey(key);
-      if (entry == null || !entry.box.contains(needed)) continue;
-      if (best == null || entry.day.isAfter(best.day)) {
-        best = (box: entry.box, key: key, day: entry.day);
-      }
-    }
-    if (best == null) return null;
-    final answer = await files.read(best.key);
-    if (answer == null) return null;
-    return (box: best.box, key: best.key, answer: answer);
-  }
-
-  /// Drops every area older than [kSkiAreaMaxAge], and every file that is not
-  /// one, once, the first time the router loads anything.
-  Future<void> _prune(CacheFiles files) async {
+  /// The graph over the areas kept in [files] that hold [needed] together,
+  /// if they do: as few as will, the fresher where there is a choice. Every
+  /// file on the way that is no area young enough is dropped.
+  Future<SkiGraph?> _kept(CacheFiles files, SkiBox needed) async {
     final oldest = _now().subtract(kSkiAreaMaxAge);
+    final areas = <({String key, SkiBox box, DateTime day})>[];
     for (final key in await files.keys()) {
       final entry = _parseKey(key);
-      if (entry == null || entry.day.isBefore(oldest)) await files.delete(key);
+      if (entry == null || entry.day.isBefore(oldest)) {
+        await files.delete(key);
+      } else if (entry.box.overlaps(needed)) {
+        areas.add((key: key, box: entry.box, day: entry.day));
+      }
+    }
+    areas.sort((a, b) => b.day.compareTo(a.day));
+    List<SkiBox> boxes() => [for (final area in areas) area.box];
+    if (!needed.isCoveredBy(boxes())) return null;
+    // Leave out each area the others do without, the stalest first.
+    for (var i = areas.length - 1; i >= 0; i--) {
+      final area = areas.removeAt(i);
+      if (!needed.isCoveredBy(boxes())) areas.insert(i, area);
+    }
+    final answers = <String>[];
+    for (final area in areas) {
+      final answer = await files.read(area.key);
+      if (answer == null) return null;
+      answers.add(answer);
+    }
+    try {
+      final graph = await _build(answers);
+      return _areas[areas.length == 1 ? areas.single.box : needed] = graph;
+    } on RouteEngineException {
+      // A file that does not read is no cache, and which one it was is not
+      // told: drop them all and load the run's area.
+      for (final area in areas) {
+        await files.delete(area.key);
+      }
+      return null;
     }
   }
 
