@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -56,6 +57,31 @@ const _kreuzeckValley = LatLng(47.4715, 11.0637);
 /// What a run that is not the point of a test answers with.
 final _dummy = RoutedPath(points: const [], lengthMeters: 0);
 const _hausbergValley = LatLng(47.4818, 11.0947);
+
+/// [_garmisch] as Overpass answers it for a box from [west] to [east] in
+/// longitude: every element that reaches into it, whole.
+String _garmischWithin(double west, double east) {
+  final json = jsonDecode(_garmisch) as Map<String, Object?>;
+  bool within(Object? point) {
+    final lon = point is Map ? point['lon'] : null;
+    return lon is num && lon >= west && lon <= east;
+  }
+
+  return jsonEncode({
+    ...json,
+    'elements': [
+      for (final element in json['elements']! as List)
+        if (within(element) ||
+            ((element as Map)['geometry'] as List? ?? const []).any(within))
+          element,
+    ],
+  });
+}
+
+// Two areas that hold a run from the Kreuzeck to the Hausberg together, and
+// neither of them on its own.
+const _west = '47.44_11.02_47.51_11.08';
+const _east = '47.44_11.06_47.51_11.14';
 
 Matcher _refusedAs(RouteEngineFailure failure) => throwsA(
   isA<RouteEngineException>().having((e) => e.failure, 'failure', failure),
@@ -316,6 +342,149 @@ void main() {
       expect(requests, isEmpty);
     });
 
+    test('routes over kept areas that hold a run together', () async {
+      final whole = await route(router(withFiles: false));
+      files.files['${_west}_20261120'] = _garmischWithin(11.02, 11.08);
+      files.files['${_east}_20261121'] = _garmischWithin(11.06, 11.14);
+
+      final path = await route(router());
+
+      expect(requests, hasLength(1), reason: 'only for the whole area');
+      expect(path.points, whole.points);
+    });
+
+    test('of areas put together the fresher has its way', () async {
+      final renamed = _garmischWithin(
+        11.02,
+        11.08,
+      ).replaceAll('"Kreuzeckbahn"', '"Neue Kreuzeckbahn"');
+      files.files['${_west}_20261121'] = renamed;
+      files.files['${_east}_20261120'] = _garmischWithin(11.06, 11.14);
+
+      final path = await route(router());
+
+      expect(requests, isEmpty);
+      expect(path.segments!.first.name, 'Neue Kreuzeckbahn');
+    });
+
+    test('puts together only the areas a run needs', () async {
+      files.files['${_west}_20261121'] = _garmischWithin(11.02, 11.08);
+      files.files['${_east}_20261121'] = _garmischWithin(11.06, 11.14);
+      // Overlaps both, but they hold the run without it.
+      const middle = '47.44_11.05_47.51_11.09_20261101';
+      files.files[middle] = 'not json';
+
+      await route(router());
+
+      expect(requests, isEmpty);
+      expect(files.files, contains(middle));
+    });
+
+    test('areas that leave part of a run out are not put together', () async {
+      files.files['${_west}_20261121'] = _garmischWithin(11.02, 11.08);
+      files.files['47.48_11.06_47.51_11.14_20261121'] = _garmischWithin(
+        11.06,
+        11.14,
+      );
+
+      await route(router());
+
+      expect(requests, hasLength(1));
+    });
+
+    test('an area older than a month is not read, however long the router '
+        'lives', () async {
+      const elsewhere = [LatLng(47.6, 11), LatLng(47.61, 11.01)];
+      files.files['47.55_10.95_47.66_11.06_20261121'] = _garmisch;
+      final skiRouter = router();
+      await route(skiRouter);
+      now = DateTime(2026, 12, 22);
+
+      await skiRouter
+          .route(waypoints: elsewhere, maxDifficulty: PisteDifficulty.standard)
+          .catchError((_) => _dummy);
+
+      expect(requests, hasLength(2));
+    });
+
+    test('asks the server once at a time', () async {
+      var asking = 0;
+      var most = 0;
+      final skiRouter = OverpassSkiRouter(
+        OverpassClient(
+          httpClient: MockClient((request) async {
+            requests.add(request);
+            most = math.max(most, ++asking);
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+            asking--;
+            return answer(request);
+          }),
+        ),
+        files: Future.value(files),
+      );
+
+      await Future.wait([
+        route(skiRouter),
+        skiRouter
+            .route(
+              waypoints: const [LatLng(47.6, 11), LatLng(47.61, 11.01)],
+              maxDifficulty: PisteDifficulty.standard,
+            )
+            .catchError((_) => _dummy),
+      ]);
+
+      expect(requests, hasLength(2));
+      expect(most, 1);
+    });
+
+    test(
+      'a run waits for the area loading before it, which holds it',
+      () async {
+        final skiRouter = router();
+
+        await Future.wait([
+          route(skiRouter),
+          // Beyond what the first run needs, within what is loaded for it.
+          skiRouter
+              .route(
+                waypoints: const [_kreuzeckValley, LatLng(47.485, 11.1)],
+                maxDifficulty: PisteDifficulty.standard,
+              )
+              .catchError((_) => _dummy),
+        ]);
+
+        expect(requests, hasLength(1));
+      },
+    );
+
+    test('a run waiting for an area the server refuses is refused with it, '
+        'and asks again when routed again', () async {
+      answer = (_) => http.Response('at capacity', 503);
+      final skiRouter = router();
+      Future<RoutedPath> beyond() => skiRouter.route(
+        waypoints: const [_kreuzeckValley, LatLng(47.485, 11.1)],
+        maxDifficulty: PisteDifficulty.standard,
+      );
+
+      // The second and third wait for the first; the third for the area the
+      // second loads, which holds it.
+      final runs = [
+        skiRouter.route(
+          waypoints: const [LatLng(47.6, 11), LatLng(47.61, 11.01)],
+          maxDifficulty: PisteDifficulty.standard,
+        ),
+        route(skiRouter),
+        beyond(),
+      ];
+      for (final run in runs) {
+        await expectLater(run, _refusedAs(RouteEngineFailure.busy));
+      }
+      expect(requests, hasLength(2));
+
+      await expectLater(beyond(), _refusedAs(RouteEngineFailure.busy));
+      expect(requests, hasLength(3));
+    });
+
     test('an answer without elements is a failure', () async {
       answer = (_) => http.Response('{"remark": "fine"}', 200);
 
@@ -413,6 +582,30 @@ void main() {
       expect(box.rounded.key, '47.43_11.03_47.48_11.12');
       expect(box.rounded.contains(box), isTrue);
       expect(box.contains(box.rounded), isFalse);
+    });
+
+    test('is covered by boxes that leave none of it out', () {
+      const box = SkiBox(47, 11, 47.1, 11.1);
+      const west = SkiBox(46.9, 10.9, 47.2, 11.06);
+      const east = SkiBox(46.9, 11.05, 47.2, 11.2);
+
+      expect(box.isCoveredBy([west, east]), isTrue);
+      expect(box.isCoveredBy([west]), isFalse);
+      expect(box.isCoveredBy([]), isFalse);
+      // Apart, with a strip between them.
+      expect(
+        box.isCoveredBy([west, const SkiBox(46.9, 11.07, 47.2, 11.2)]),
+        isFalse,
+      );
+      // Three corners, the fourth left open.
+      expect(
+        box.isCoveredBy(const [
+          SkiBox(47, 11, 47.05, 11.05),
+          SkiBox(47.05, 11, 47.1, 11.05),
+          SkiBox(47, 11.05, 47.05, 11.1),
+        ]),
+        isFalse,
+      );
     });
 
     test('measures its longer side', () {

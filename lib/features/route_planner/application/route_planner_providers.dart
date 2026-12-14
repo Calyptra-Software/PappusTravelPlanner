@@ -69,6 +69,6 @@ final skiRouterProvider = Provider<SkiRouter>((ref) {
     client,
     heights: ref.watch(terrainHeightsProvider),
     files: openCacheFiles('ski_areas'),
-    build: (answer) => compute(buildSkiGraph, answer),
+    build: (answers) => compute(buildSkiGraph, answers),
   );
 });

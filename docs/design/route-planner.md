@@ -86,9 +86,27 @@ answered (*Ski runs*).
   waypoint splits such a run into runs loaded each on its own. Areas stay in memory for
   the session and, where there is a cache directory (`core/cache_files.dart`, shared with
   the run shapes), on disk for 30
-  days under `<box>_<yyyymmdd>`; the system may clear that directory, which costs one
-  request. *Reload pistes and lifts* on a ski section forgets them all. Parsing and
-  building the graph run in `compute`: a large area is megabytes of JSON.
+  days under `<box>_<yyyymmdd>`, the age checked at each read; the system may clear that
+  directory, which costs one request. On the web the answers are kept in memory instead
+  (`MemoryCacheFiles`). *Reload pistes and lifts* on a ski section forgets them all.
+  Parsing and building the graph run in `compute`: a large area is megabytes of JSON.
+- **A run held by kept areas together loads nothing.** The planner routes section by
+  section, so a tour leaves a row of overlapping areas, and a section moved or joined
+  across them (a waypoint dragged or deleted) often fits in none of them alone. Before
+  loading, `_kept` looks for areas that cover the needed box together
+  (`SkiBox.isCoveredBy`), keeps as few as do, the fresher first, and builds one graph from
+  their answers (`SkiNetwork.merged`: a way or station held twice is taken from the
+  fresher). This loses nothing at the seams: with a global `[bbox]`, `out geom` gives every
+  way that reaches into the box whole, every node with its coordinates (checked against
+  overpass-api.de on 2026-12-14), so each way that touches the needed box is whole in an
+  area that touches it. The graph is kept under the needed box; nothing is written.
+- **The server is asked once at a time.** Every section that no graph in memory holds
+  waits in one queue (`_turn`), and looks again when its turn comes: the area loaded
+  before it may hold it. Sections were asked all at once before, each loading its own
+  area, which made several requests in parallel: overpass-api.de answers 429 to more than
+  a few at once from one address, shown as a busy server. A section waiting for an area
+  the server refused, which would have held it, is refused with it rather than asking
+  again (`_refusals`); *Retry* asks afresh.
 - **Overpass is a donated server too, and an app is the case its manual warns about.** The
   10,000 queries and 1 GB a day often quoted are for one-off use: the OSM wiki divides
   them by 100 for anything that asks regularly (about 100 queries and 10 MB a day),
@@ -97,7 +115,7 @@ answered (*Ski runs*).
   mappers and relying on the public instances as backend" among the problematic uses, for
   which only an instance of one's own serves. overpass-api.de is FOSSGIS's and under its
   terms (`fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen`): an identifying
-  `User-Agent`, at most two connections, the OSM credit, a link to
+  `User-Agent`, at most two connections (it uses one), the OSM credit, a link to
   `openstreetmap.org/fixthemap` (*Report a map error* in the planner's credits, for every
   route since BRouter's are OSM data too, and in the data sources), an e-mail address on
   the app's site and store entries, and the recommendation not to hard-code the server.
