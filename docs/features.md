@@ -858,6 +858,12 @@ The four built-ins (€ / US-$ / £ / CHF) are a starting list. Add, rename, re-
 reorder, or remove currencies in **Settings → Currencies**, mark one as the **base**, and
 give the others a rate against it (e.g., "1 USD = 0.92 EUR").
 
+**Update rates** fetches current reference rates from [Frankfurter](https://frankfurter.dev)
+for every currency it knows, only when you press it. A fetched rate shows the day it is
+from; a currency Frankfurter does not know keeps the rate you gave it. When you add a
+currency, the code field suggests these currencies by code or name; any other code can still
+be typed.
+
 Where a total spans several currencies and every one of them has a rate, the base-currency
 equivalent appears *beside* the exact figures — `€349.90 · US$50.00 ≈ €394.90` — never in
 place of them, and never from a partial set of rates. Rates start unset, and the app

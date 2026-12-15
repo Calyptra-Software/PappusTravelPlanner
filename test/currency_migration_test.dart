@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:travelplanner/data/database/app_database.dart';
-import 'package:travelplanner/data/database/tables.dart';
 
 /// Verifies the v22 -> v23 migration that turned the fixed `Currency` enum into
 /// a user-managed `currencies` table. Real user databases are migrated in place:
@@ -122,7 +121,7 @@ void main() {
     final currencies = await db.currencyDao.watchCurrencies().first;
     expect(currencies.map((c) => c.code), ['EUR', 'USD', 'GBP', 'CHF']);
     expect(currencies.where((c) => c.isBase).map((c) => c.code), ['EUR']);
-    expect(currencies.first.rateMicros, kRateOne);
+    expect(currencies.first.rate, 1);
 
     // Each cost now points at the seeded row for the currency it was in.
     final byId = {for (final c in currencies) c.id: c};

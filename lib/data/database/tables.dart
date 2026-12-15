@@ -845,12 +845,6 @@ class TransportModes extends Table {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 }
 
-/// An exchange rate of exactly 1, in the fixed-point encoding [Currencies]
-/// stores rates in: millionths of a unit of the base currency. Rates are held as
-/// integers for the same reason amounts are held in minor units — a float would
-/// round differently on every platform, and a rate is multiplied into money.
-const int kRateOne = 1000000;
-
 /// The currencies an expense can be recorded in, managed in settings and reused
 /// in the expense form — the money counterpart to [TransportModes], and
 /// referenced by row id ([Costs.currency]) rather than by text, since an amount
@@ -863,7 +857,7 @@ const int kRateOne = 1000000;
 /// simply lose, an amount without a currency means nothing.
 ///
 /// Exactly one row is the **base** ([isBase]), and every other row's
-/// [rateMicros] says what one of its units is worth in that base. A rate is
+/// [rate] says what one of its units is worth in that base. A rate is
 /// optional: an unset one means the user has not told the app what the currency
 /// is worth, and the app then declines to convert rather than guessing. The app
 /// still computes every total per currency exactly as before — a converted
@@ -880,11 +874,23 @@ class Currencies extends Table {
   /// have no symbol beyond their code, which is then simply repeated here.
   TextColumn get symbol => text()();
 
-  /// What one unit of this currency is worth in the base currency, in millionths
-  /// (see [kRateOne]) — so with base EUR, a USD worth €0.92 stores `920000`.
-  /// Null when no rate has been set; the base row's own rate is [kRateOne] by
-  /// definition.
-  IntColumn get rateMicros => integer().nullable()();
+  /// What one unit of this currency is worth in the base currency — so with
+  /// base EUR, a USD worth €0.92 stores `0.92`. Null when no rate has been set;
+  /// the base row's own rate is 1 by definition.
+  ///
+  /// A float, unlike an amount: a rate is a ratio, not money, and the ones a
+  /// traveler meets span ten orders of magnitude (one Vietnamese dong is about
+  /// €0.000036, one euro about 28,000 dong). Before v47 it was an integer in
+  /// millionths of the base, which left such a rate one or two significant
+  /// digits and so a conversion several percent off. A float keeps the same
+  /// relative precision at every size, and its arithmetic is IEEE 754 on
+  /// every platform, the web included.
+  RealColumn get rate => real().nullable()();
+
+  /// The day [rate] was published by the server it was fetched from (see
+  /// `ExchangeRateClient`), or null when the user typed it. Normalized to
+  /// midnight, like [ItineraryItems.date]. Setting a rate by hand clears it.
+  DateTimeColumn get rateDate => dateTime().nullable()();
 
   /// Marks the single currency every rate is expressed in. At most one row is
   /// true, enforced in `CurrencyDao` rather than by the schema (mirroring

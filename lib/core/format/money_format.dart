@@ -1,7 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 
 import '../../data/database/app_database.dart';
-import '../../data/database/tables.dart';
 
 /// One currency as the app prints and converts with it: a plain value type, so
 /// the formatting below stays pure and works equally off a database row
@@ -12,7 +13,7 @@ class CurrencyInfo {
     this.id,
     required this.code,
     required this.symbol,
-    this.rateMicros,
+    this.rate,
     this.isBase = false,
   });
 
@@ -20,7 +21,7 @@ class CurrencyInfo {
     : id = row.id,
       code = row.code,
       symbol = row.symbol,
-      rateMicros = row.rateMicros,
+      rate = row.rate,
       isBase = row.isBase;
 
   /// The `Currencies` row id, or null for a currency read out of a bundle
@@ -29,17 +30,16 @@ class CurrencyInfo {
   final String code;
   final String symbol;
 
-  /// What one unit is worth in the base currency, in millionths ([kRateOne]),
-  /// or null when the user hasn't said.
-  final int? rateMicros;
+  /// What one unit is worth in the base currency, or null when the user hasn't
+  /// said.
+  final double? rate;
   final bool isBase;
 
-  /// [rateMicros], with the base currency's own rate — 1, by definition —
-  /// filled in.
-  int? get effectiveRateMicros => isBase ? kRateOne : rateMicros;
+  /// [rate], with the base currency's own rate — 1, by definition — filled in.
+  double? get effectiveRate => isBase ? 1 : rate;
 
   /// Whether an amount in this currency can be expressed in the base one.
-  bool get hasRate => effectiveRateMicros != null;
+  bool get hasRate => effectiveRate != null;
 }
 
 /// The app's currencies: what each is called, what it is worth, and the order
@@ -91,9 +91,9 @@ class CurrencyBook {
   /// than guess a rate.
   int? toBase(int amountMinor, String code) {
     if (base == null) return null;
-    final rate = byCode(code)?.effectiveRateMicros;
+    final rate = byCode(code)?.effectiveRate;
     if (rate == null) return null;
-    return (amountMinor * rate / kRateOne).round();
+    return (amountMinor * rate).round();
   }
 
   /// The order [codes] should be printed in: the book's own order, with any
@@ -131,23 +131,32 @@ int? parseAmountToMinor(String input) {
   return (value * 100).round();
 }
 
-/// Parses an exchange rate ("0.92", "1,08") into the fixed-point millionths
-/// [Currencies.rateMicros] holds. Returns null for anything that isn't a
-/// positive finite number — a rate of zero or less converts nothing.
-int? parseRateToMicros(String input) {
+/// Parses an exchange rate ("0.92", "1,08") into what [Currencies.rate]
+/// holds. Returns null for anything that isn't a positive finite number — a
+/// rate of zero or less converts nothing.
+double? parseRate(String input) {
   final cleaned = input.trim().replaceAll(',', '.');
   if (cleaned.isEmpty) return null;
   final value = double.tryParse(cleaned);
-  if (value == null || value.isNaN || value.isInfinite || value <= 0) {
-    return null;
-  }
-  return (value * kRateOne).round();
+  if (value == null || !isValidRate(value)) return null;
+  return value;
 }
 
-/// Renders a rate as the plain decimal the input above accepts, trimming the
-/// trailing zeros a fixed-point number would otherwise show ("0.920000").
-String formatRate(int rateMicros) {
-  final text = (rateMicros / kRateOne).toStringAsFixed(6);
+/// Whether [rate] can be a currency's rate: positive and finite.
+bool isValidRate(double rate) => rate.isFinite && rate > 0;
+
+/// How many significant digits [formatRate] shows.
+const int kRateSignificantDigits = 6;
+
+/// Renders a rate as the plain decimal the input above accepts, with
+/// [kRateSignificantDigits] significant digits and no trailing zeros:
+/// "0.92", "0.0000355631", "28119". Never in exponent notation, which the
+/// input would not take back.
+String formatRate(double rate) {
+  final magnitude = rate > 0 ? (math.log(rate) / math.ln10).floor() : 0;
+  final decimals = (kRateSignificantDigits - 1 - magnitude).clamp(0, 20);
+  final text = rate.toStringAsFixed(decimals);
+  if (!text.contains('.')) return text;
   final trimmed = text.replaceFirst(RegExp(r'0+$'), '');
   return trimmed.endsWith('.')
       ? trimmed.substring(0, trimmed.length - 1)

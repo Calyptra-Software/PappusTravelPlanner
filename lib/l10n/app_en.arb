@@ -360,7 +360,13 @@
   "currencyAddTitle": "New currency",
   "currencyEditTitle": "Edit currency",
   "currencyCode": "Code",
-  "currencyCodeHint": "e.g. JPY",
+  "currencyCodeSearchHint": "A code or a name, e.g. JPY or yen",
+  "currencyCatalogMatch": "{name} · rates can be fetched",
+  "@currencyCatalogMatch": {
+    "description": "Under the code of a currency being added: its name, and that Update rates finds a rate for it",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "currencyCatalogNoMatch": "Rates for this code cannot be fetched.",
   "currencyCodeRequired": "Enter a code",
   "currencySymbol": "Symbol",
   "currencySymbolHint": "e.g. ¥",
@@ -395,6 +401,33 @@
   "@currencyInUse": {
     "placeholders": { "count": { "type": "int" } }
   },
+  "currencyRateAsOf": "As of {date}",
+  "@currencyRateAsOf": {
+    "description": "The day a fetched exchange rate was published, after the rate",
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "currencyFetchRates": "Update rates",
+  "currencyFetchRatesSource": "Rates from Frankfurter (frankfurter.dev)",
+  "@currencyFetchRatesSource": {
+    "description": "Credit under the button that fetches exchange rates; links to the service's site."
+  },
+  "currencyFetchRatesDone": "{count, plural, =1{Updated 1 rate.} other{Updated {count} rates.}}",
+  "@currencyFetchRatesDone": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "currencyFetchRatesMissing": "No rate available for {codes}.",
+  "@currencyFetchRatesMissing": {
+    "description": "Currency codes the exchange rate server has no rate for, comma-separated",
+    "placeholders": { "codes": { "type": "String" } }
+  },
+  "currencyFetchRatesOffline": "Could not reach the exchange rate server.",
+  "currencyFetchRatesUnknownBase": "The exchange rate server has no rates for {code}. Choose another base currency to fetch rates.",
+  "@currencyFetchRatesUnknownBase": {
+    "placeholders": { "code": { "type": "String" } }
+  },
+  "currencyFetchRatesFailed": "The exchange rate server did not return any rates. Try again later.",
+  "exchangeRateServer": "Exchange rate data",
+  "exchangeRateServerHint": "A Frankfurter server, e.g. https://rates.example.org/v2",
   "currencyDeleteConfirmTitle": "Delete currency?",
   "currencyDeleteConfirmBody": "\"{code}\" will be removed from the currency list.",
   "@currencyDeleteConfirmBody": {

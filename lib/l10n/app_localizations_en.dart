@@ -892,7 +892,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get currencyCode => 'Code';
 
   @override
-  String get currencyCodeHint => 'e.g. JPY';
+  String get currencyCodeSearchHint => 'A code or a name, e.g. JPY or yen';
+
+  @override
+  String currencyCatalogMatch(String name) {
+    return '$name · rates can be fetched';
+  }
+
+  @override
+  String get currencyCatalogNoMatch => 'Rates for this code cannot be fetched.';
 
   @override
   String get currencyCodeRequired => 'Enter a code';
@@ -950,6 +958,54 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Used by $_temp0';
   }
+
+  @override
+  String currencyRateAsOf(String date) {
+    return 'As of $date';
+  }
+
+  @override
+  String get currencyFetchRates => 'Update rates';
+
+  @override
+  String get currencyFetchRatesSource =>
+      'Rates from Frankfurter (frankfurter.dev)';
+
+  @override
+  String currencyFetchRatesDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Updated $count rates.',
+      one: 'Updated 1 rate.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String currencyFetchRatesMissing(String codes) {
+    return 'No rate available for $codes.';
+  }
+
+  @override
+  String get currencyFetchRatesOffline =>
+      'Could not reach the exchange rate server.';
+
+  @override
+  String currencyFetchRatesUnknownBase(String code) {
+    return 'The exchange rate server has no rates for $code. Choose another base currency to fetch rates.';
+  }
+
+  @override
+  String get currencyFetchRatesFailed =>
+      'The exchange rate server did not return any rates. Try again later.';
+
+  @override
+  String get exchangeRateServer => 'Exchange rate data';
+
+  @override
+  String get exchangeRateServerHint =>
+      'A Frankfurter server, e.g. https://rates.example.org/v2';
 
   @override
   String get currencyDeleteConfirmTitle => 'Delete currency?';

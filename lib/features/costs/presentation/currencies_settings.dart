@@ -2,11 +2,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format/date_format.dart';
 import '../../../core/format/money_format.dart';
+import '../../../core/widgets/external_link.dart';
+import '../../../core/widgets/server_settings.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/daos/currency_dao.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/currency_providers.dart';
+import '../data/exchange_rate_client.dart';
+import '../domain/currency_catalog.dart';
+
+/// Frankfurter's own site, credited where the rates are fetched.
+const String kFrankfurterSiteUrl = 'https://frankfurter.dev/';
 
 /// Settings block to manage the currencies an expense can be recorded in:
 /// reorder them, add new ones, edit any of them (built-ins included), pick which
@@ -16,11 +24,22 @@ import '../application/currency_providers.dart';
 /// runs through the whole screen: a currency in use cannot be deleted. A leg can
 /// lose its transport mode and still be a leg, but an amount with no currency
 /// means nothing — so the row says what still uses it instead.
-class CurrenciesSettings extends ConsumerWidget {
+///
+/// The rates can also be fetched ([CurrencyController.fetchRates]), on a press
+/// and at no other moment: the app asks a server only when the user does.
+class CurrenciesSettings extends ConsumerStatefulWidget {
   const CurrenciesSettings({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CurrenciesSettings> createState() => _CurrenciesSettingsState();
+}
+
+class _CurrenciesSettingsState extends ConsumerState<CurrenciesSettings> {
+  /// Whether rates are being fetched, which holds the button until they are.
+  bool _fetching = false;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final currencies = ref.watch(currenciesProvider).value ?? const [];
@@ -104,22 +123,99 @@ class CurrenciesSettings extends ConsumerWidget {
           ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              icon: const Icon(Icons.add),
-              label: Text(l10n.currencyAdd),
-              onPressed: () => _addCurrency(context, ref, base),
+          child: Wrap(
+            spacing: 8,
+            children: [
+              TextButton.icon(
+                icon: const Icon(Icons.add),
+                label: Text(l10n.currencyAdd),
+                onPressed: () => _addCurrency(context, ref, base),
+              ),
+              TextButton.icon(
+                icon: _fetching
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.currency_exchange),
+                label: Text(l10n.currencyFetchRates),
+                // Nothing to fetch without a base to fetch against, or without
+                // another currency to fetch a rate for.
+                onPressed: _fetching || base == null || currencies.length < 2
+                    ? null
+                    : _fetchRates,
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: InkWell(
+            onTap: () => openExternalLink(context, kFrankfurterSiteUrl),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Text(
+                l10n.currencyFetchRatesSource,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
             ),
           ),
+        ),
+        ServerSettings(
+          provider: exchangeRateServerProvider,
+          icon: Icons.dns_outlined,
+          title: l10n.exchangeRateServer,
+          hint: l10n.exchangeRateServerHint,
         ),
       ],
     );
   }
 
+  /// Fetches the rates against the base and says what came of it: how many
+  /// were updated, which currencies the server has none for, or why nothing
+  /// could be fetched.
+  Future<void> _fetchRates() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final base = (ref.read(currenciesProvider).value ?? const [])
+        .where((c) => c.isBase)
+        .firstOrNull;
+    setState(() => _fetching = true);
+    String? message;
+    try {
+      final result = await ref.read(currencyControllerProvider).fetchRates();
+      if (result != null) {
+        message = [
+          if (result.updated.isNotEmpty)
+            l10n.currencyFetchRatesDone(result.updated.length),
+          if (result.missing.isNotEmpty)
+            l10n.currencyFetchRatesMissing(result.missing.join(', ')),
+        ].join(' ');
+      }
+    } on ExchangeRateException catch (error) {
+      message = switch (error.failure) {
+        ExchangeRateFailure.offline => l10n.currencyFetchRatesOffline,
+        ExchangeRateFailure.unknownBase => l10n.currencyFetchRatesUnknownBase(
+          base?.code ?? '',
+        ),
+        ExchangeRateFailure.server => l10n.currencyFetchRatesFailed,
+      };
+    } finally {
+      if (mounted) setState(() => _fetching = false);
+    }
+    if (message == null || message.isEmpty) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   /// The second line of a row: the base says so, another currency shows its rate
-  /// against the base (or that it has none), and either way how many expenses
-  /// depend on it — which is what decides whether it can still be deleted.
+  /// against the base (or that it has none) and, for a fetched one, the day it
+  /// was published, and either way how many expenses depend on it — which is
+  /// what decides whether it can still be deleted.
   String _subtitle(
     AppLocalizations l10n,
     CurrencyRow currency,
@@ -127,16 +223,22 @@ class CurrenciesSettings extends ConsumerWidget {
     int costCount,
   ) {
     final usage = costCount == 0 ? null : l10n.currencyInUse(costCount);
+    final rateDate = currency.rateDate;
     final rate = currency.isBase
         ? l10n.currencyBase
-        : (currency.rateMicros == null || base == null
+        : (currency.rate == null || base == null
               ? l10n.currencyRateNone
               : l10n.currencyRateExplains(
                   currency.code,
-                  formatRate(currency.rateMicros!),
+                  formatRate(currency.rate!),
                   base.code,
                 ));
-    return usage == null ? rate : '$rate · $usage';
+    return [
+      rate,
+      if (!currency.isBase && currency.rate != null && rateDate != null)
+        l10n.currencyRateAsOf(formatFullDate(rateDate, l10n.localeName)),
+      ?usage,
+    ].join(' · ');
   }
 
   Future<void> _addCurrency(
@@ -157,7 +259,7 @@ class CurrenciesSettings extends ConsumerWidget {
         .addCurrency(
           code: result.code,
           symbol: result.symbol,
-          rateMicros: result.rateMicros,
+          rate: result.rate,
         );
   }
 
@@ -188,8 +290,10 @@ class CurrenciesSettings extends ConsumerWidget {
       code: result.code,
       symbol: result.symbol,
     );
-    if (!currency.isBase) {
-      await controller.setRate(currency.id, result.rateMicros);
+    // Only a rate that was edited: the field shows a stored one rounded, so
+    // saving it unread would cut a fetched rate short and drop its date.
+    if (!currency.isBase && result.rateChanged) {
+      await controller.setRate(currency.id, result.rate);
     }
   }
 
@@ -297,8 +401,14 @@ class CurrenciesSettings extends ConsumerWidget {
   }
 }
 
-/// What the add/edit dialog hands back.
-typedef _CurrencyEdit = ({String code, String symbol, int? rateMicros});
+/// What the add/edit dialog hands back. [rateChanged] says whether the rate
+/// field was edited at all.
+typedef _CurrencyEdit = ({
+  String code,
+  String symbol,
+  double? rate,
+  bool rateChanged,
+});
 
 /// The add/edit form: code, symbol and — for anything but the base — the rate
 /// against the base. Three fields in one dialog rather than three prompts,
@@ -350,18 +460,47 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
   late final _symbolController = TextEditingController(
     text: widget.initial?.symbol ?? '',
   );
-  late final _rateController = TextEditingController(
-    text: widget.initial?.rateMicros == null
-        ? ''
-        : formatRate(widget.initial!.rateMicros!),
-  );
+  final _codeFocus = FocusNode();
+
+  /// The symbol last filled in from the catalog, so picking another entry
+  /// replaces it while a symbol the user typed is kept.
+  String? _catalogSymbol;
+
+  /// The rate as the field first shows it, to tell an edit from none.
+  late final String _initialRateText = widget.initial?.rate == null
+      ? ''
+      : formatRate(widget.initial!.rate!);
+  late final _rateController = TextEditingController(text: _initialRateText);
 
   @override
   void dispose() {
     _codeController.dispose();
     _symbolController.dispose();
+    _codeFocus.dispose();
     _rateController.dispose();
     super.dispose();
+  }
+
+  /// Under the code: the currency's name and that its rate can be fetched, or
+  /// that it cannot. Nothing while the field is empty.
+  String? _codeHelp(AppLocalizations l10n) {
+    final code = _codeController.text.trim();
+    if (code.isEmpty) return null;
+    final known = catalogCurrency(code);
+    return known == null
+        ? l10n.currencyCatalogNoMatch
+        : l10n.currencyCatalogMatch(known.nameIn(l10n.localeName));
+  }
+
+  /// Takes an entry picked from the catalog, and its symbol unless the user
+  /// typed one of their own.
+  void _pickFromCatalog(CatalogCurrency currency) {
+    final symbol = _symbolController.text.trim();
+    if (symbol.isEmpty || symbol == _catalogSymbol) {
+      _symbolController.text = currency.symbol;
+      _catalogSymbol = currency.symbol;
+    }
+    setState(() {});
   }
 
   void _submit() {
@@ -373,9 +512,10 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
       // A currency with no symbol of its own simply shows its code — plenty
       // have no glyph, and a blank prefix would leave the amount unlabelled.
       symbol: symbol.isEmpty ? code : symbol,
-      rateMicros: widget.showRate
-          ? parseRateToMicros(_rateController.text)
-          : null,
+      rate: widget.showRate ? parseRate(_rateController.text) : null,
+      rateChanged:
+          widget.showRate &&
+          _rateController.text.trim() != _initialRateText.trim(),
     ));
   }
 
@@ -390,26 +530,51 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextFormField(
-              controller: _codeController,
-              autofocus: widget.initial == null,
-              textCapitalization: TextCapitalization.characters,
-              inputFormatters: [LengthLimitingTextInputFormatter(8)],
-              decoration: InputDecoration(
-                labelText: l10n.currencyCode,
-                hintText: l10n.currencyCodeHint,
+            // Typing filters the catalog by code or name; a code that is in
+            // none is still taken as typed.
+            RawAutocomplete<CatalogCurrency>(
+              textEditingController: _codeController,
+              focusNode: _codeFocus,
+              displayStringForOption: (c) => c.code,
+              optionsBuilder: (value) => searchCatalog(
+                value.text,
+                l10n.localeName,
+                exclude: widget.takenCodes,
               ),
-              // The rate field's helper names this code ("what one JPY is worth
-              // in EUR"), so it has to follow what is being typed.
-              onChanged: (_) => setState(() {}),
-              validator: (value) {
-                final code = (value ?? '').trim().toUpperCase();
-                if (code.isEmpty) return l10n.currencyCodeRequired;
-                if (widget.takenCodes.contains(code)) {
-                  return l10n.currencyCodeTaken;
-                }
-                return null;
-              },
+              onSelected: _pickFromCatalog,
+              fieldViewBuilder: (context, controller, focusNode, onSubmit) =>
+                  TextFormField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    autofocus: widget.initial == null,
+                    textCapitalization: TextCapitalization.characters,
+                    inputFormatters: [LengthLimitingTextInputFormatter(8)],
+                    decoration: InputDecoration(
+                      labelText: l10n.currencyCode,
+                      hintText: l10n.currencyCodeSearchHint,
+                      helperText: _codeHelp(l10n),
+                      helperMaxLines: 2,
+                    ),
+                    // The rate field's helper names this code ("what one JPY is
+                    // worth in EUR"), and the helper above says whether its rate
+                    // can be fetched, so both follow what is being typed.
+                    onChanged: (_) => setState(() {}),
+                    onFieldSubmitted: (_) => onSubmit(),
+                    validator: (value) {
+                      final code = (value ?? '').trim().toUpperCase();
+                      if (code.isEmpty) return l10n.currencyCodeRequired;
+                      if (widget.takenCodes.contains(code)) {
+                        return l10n.currencyCodeTaken;
+                      }
+                      return null;
+                    },
+                  ),
+              optionsViewBuilder: (context, onSelected, options) =>
+                  _CatalogOptions(
+                    options: options,
+                    onSelected: onSelected,
+                    localeName: l10n.localeName,
+                  ),
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -445,7 +610,7 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
                 validator: (value) {
                   final text = (value ?? '').trim();
                   if (text.isEmpty) return null;
-                  return parseRateToMicros(text) == null
+                  return parseRate(text) == null
                       ? l10n.currencyRateInvalid
                       : null;
                 },
@@ -461,6 +626,50 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
         ),
         FilledButton(onPressed: _submit, child: Text(l10n.save)),
       ],
+    );
+  }
+}
+
+/// The catalog entries matching the code field, below it: code, name and
+/// symbol, tap to take one.
+class _CatalogOptions extends StatelessWidget {
+  const _CatalogOptions({
+    required this.options,
+    required this.onSelected,
+    required this.localeName,
+  });
+
+  final Iterable<CatalogCurrency> options;
+  final AutocompleteOnSelected<CatalogCurrency> onSelected;
+  final String localeName;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = options.toList();
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      child: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 240),
+          child: ListView.builder(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            itemCount: list.length,
+            itemBuilder: (context, index) {
+              final currency = list[index];
+              return ListTile(
+                dense: true,
+                title: Text(currency.code),
+                subtitle: Text(currency.nameIn(localeName)),
+                trailing: Text(currency.symbol),
+                onTap: () => onSelected(currency),
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

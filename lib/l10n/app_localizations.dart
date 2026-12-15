@@ -1615,11 +1615,23 @@ abstract class AppLocalizations {
   /// **'Code'**
   String get currencyCode;
 
-  /// No description provided for @currencyCodeHint.
+  /// No description provided for @currencyCodeSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g. JPY'**
-  String get currencyCodeHint;
+  /// **'A code or a name, e.g. JPY or yen'**
+  String get currencyCodeSearchHint;
+
+  /// Under the code of a currency being added: its name, and that Update rates finds a rate for it
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · rates can be fetched'**
+  String currencyCatalogMatch(String name);
+
+  /// No description provided for @currencyCatalogNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Rates for this code cannot be fetched.'**
+  String get currencyCatalogNoMatch;
 
   /// No description provided for @currencyCodeRequired.
   ///
@@ -1704,6 +1716,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Used by {count, plural, =1{1 expense} other{{count} expenses}}'**
   String currencyInUse(int count);
+
+  /// The day a fetched exchange rate was published, after the rate
+  ///
+  /// In en, this message translates to:
+  /// **'As of {date}'**
+  String currencyRateAsOf(String date);
+
+  /// No description provided for @currencyFetchRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Update rates'**
+  String get currencyFetchRates;
+
+  /// Credit under the button that fetches exchange rates; links to the service's site.
+  ///
+  /// In en, this message translates to:
+  /// **'Rates from Frankfurter (frankfurter.dev)'**
+  String get currencyFetchRatesSource;
+
+  /// No description provided for @currencyFetchRatesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Updated 1 rate.} other{Updated {count} rates.}}'**
+  String currencyFetchRatesDone(int count);
+
+  /// Currency codes the exchange rate server has no rate for, comma-separated
+  ///
+  /// In en, this message translates to:
+  /// **'No rate available for {codes}.'**
+  String currencyFetchRatesMissing(String codes);
+
+  /// No description provided for @currencyFetchRatesOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the exchange rate server.'**
+  String get currencyFetchRatesOffline;
+
+  /// No description provided for @currencyFetchRatesUnknownBase.
+  ///
+  /// In en, this message translates to:
+  /// **'The exchange rate server has no rates for {code}. Choose another base currency to fetch rates.'**
+  String currencyFetchRatesUnknownBase(String code);
+
+  /// No description provided for @currencyFetchRatesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The exchange rate server did not return any rates. Try again later.'**
+  String get currencyFetchRatesFailed;
+
+  /// No description provided for @exchangeRateServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange rate data'**
+  String get exchangeRateServer;
+
+  /// No description provided for @exchangeRateServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A Frankfurter server, e.g. https://rates.example.org/v2'**
+  String get exchangeRateServerHint;
 
   /// No description provided for @currencyDeleteConfirmTitle.
   ///

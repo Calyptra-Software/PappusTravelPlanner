@@ -350,7 +350,6 @@
   "currencyAddTitle": "新建货币",
   "currencyEditTitle": "编辑货币",
   "currencyCode": "代码",
-  "currencyCodeHint": "例如：JPY",
   "currencyCodeRequired": "请输入代码",
   "currencySymbol": "符号",
   "currencySymbolHint": "例如：¥",

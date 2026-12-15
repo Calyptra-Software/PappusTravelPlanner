@@ -9,11 +9,51 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   row's identity is its unique `code`; unlike a mode, a currency in use **cannot be deleted**
   (`restrict`, plus a check in `CurrencyDao`) — a leg without a mode is still a leg, an amount
   without a currency is nothing. Exactly one row `isBase`, and every other carries an optional
-  `rateMicros`: what one of its units is worth in the base, in millionths (`kRateOne`), or null
-  for "not set" — the app then declines to convert rather than guessing. `CurrencyDao.setBase`
-  re-expresses every rate against the new base (clearing them when the new base has no rate to
-  divide by; `rebaseClearsRates` warns first). CRUD is in `CurrencyDao`, the UI in
+  `rate`: what one of its units is worth in the base, or null for "not set" — the app then
+  declines to convert rather than guessing. `CurrencyDao.setBase` re-expresses every rate
+  against the new base (clearing them when the new base has no rate to divide by;
+  `rebaseClearsRates` warns first). CRUD is in `CurrencyDao`, the UI in
   `features/costs/presentation/currencies_settings.dart`.
+- **A rate is a float, unlike an amount** (v47). It was an integer in millionths of the
+  base, which kept one dong (≈ €0.000036) as 36 and so converted it 1 % off, and a finer
+  integer scale runs out of the web's 2^53 at the other end (one euro is ≈ 28,000 dong). A
+  rate is a ratio, not money: what has to be exact is the amounts, and they stay in minor
+  units, while a converted figure is only ever the "≈" line. Float arithmetic is IEEE 754
+  everywhere, the web included. The settings show a rate with six significant digits
+  (`formatRate`), so the edit dialog writes the rate only when its field was changed: saving
+  what it showed would cut the stored rate short. A `.tpt` carries `rate` and, for an app
+  before v47, the old `rateMicros` beside it, null where it would round to 0; a reader
+  prefers `rate`, so the precise one needs no format version.
+- **Rates can be fetched, on a press only** (*Update rates*,
+  `CurrencyController.fetchRates`), from Frankfurter (`api.frankfurter.dev/v2`, or a server
+  set in settings): central-bank and other official reference rates, no key, open source and
+  self-hostable, CORS open for the web build, caching encouraged and attribution
+  "appreciated", credited under the button. It is asked for *all* rates against the base,
+  not for the codes the database holds: one code it does not know (a currency the user made
+  up) fails the whole request with 422, and the server need not learn which currencies
+  somebody keeps. A 422 therefore means the base is unknown. Each fetched rate keeps the day
+  its source published it (`Currencies.rateDate`), shown beside the rate; a rate typed by
+  hand clears it, and `setBase` dates a re-expressed rate by the older of the two it is made
+  of. The rate is a single current one per currency, not one per expense date: it only feeds
+  the "≈" line, and the rate a card is charged at differs from a reference rate anyway.
+  Nothing is fetched by itself, at start or in the background: every request the app makes
+  follows something the user did, and `SECURITY.md` says which. A currency the server lacks
+  keeps its rate and is named in the snackbar, and the rates are written only if the base is
+  still the one they were asked against.
+- **A currency is picked from a catalog of the ones Frankfurter has rates for**, since a
+  rate is found by the code alone and a made-up or misspelled one gets none.
+  `kCurrencyCatalog` (`features/costs/domain/`) ships with the app rather than being asked
+  for when the dialog opens, which would contact a server without a press; it changes rarely
+  (a new currency, one replaced by the euro), and rebuilding it is one command.
+  `tool/build_currency_catalog.dart` builds it from Frankfurter's `/v2/currencies` (type
+  `currency`: no crypto assets, no metals) and takes names and the suggested symbol from the
+  Unicode CLDR, so no name is translated by hand, Chinese included; the English CLDR symbol
+  is the unambiguous one (`CN¥`, not `¥`). The code field is an autocomplete over code and
+  name, a pick fills in the symbol unless one was typed, and the helper below says whether
+  rates for the code can be fetched. A code typed by hand is still taken. A server set in
+  settings may know a few codes more or fewer; the catalog describes the public one. CLDR's
+  license is shown on the license page (`core/licenses.dart`), as its notice asks to travel
+  with every copy.
 - **The maths stays per-currency; conversion is only ever an extra line.** `core/format/money_format.dart`
   holds the pure `CurrencyInfo` / `CurrencyBook` — a lookup by row id *and* by code, plus the
   base and the display order — that everything printing money reads (`currencyBookProvider`;

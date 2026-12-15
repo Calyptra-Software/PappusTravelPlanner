@@ -212,7 +212,9 @@ device for 30 days rather than fetched per route, and both servers can be replac
 another, your own for example, in the settings (`docs/design/route-planner.md`). The
 heights of a ski route or a straight line come from the terrain tiles of
 [Mapterhorn](https://mapterhorn.com), fetched for the tiles the line crosses, under the
-same rules, kept for 30 days, and from a server that can be set as well.
+same rules, kept for 30 days, and from a server that can be set as well. Exchange rates come
+from [Frankfurter](https://frankfurter.dev) only when *Update rates* is pressed, in one
+request for all of them, under the same rules.
 
 Please do not add anything that increases request volume — polling, prefetching, a search
 that fires while typing — without discussing it in an issue first. The policy asks that

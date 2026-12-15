@@ -87,7 +87,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 46;
+  int get schemaVersion => 47;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -514,6 +514,34 @@ class AppDatabase extends _$AppDatabase {
         ).get()).map((r) => r.read<String>('name')).toSet();
         if (!existing.contains(alternativeSets.groupId.name)) {
           await m.addColumn(alternativeSets, alternativeSets.groupId);
+        }
+      }
+      // v47 stores a currency's rate as a float instead of an integer in
+      // millionths of the base, which left a currency worth a small fraction
+      // of the base with one or two significant digits, and adds the day a
+      // fetched rate was published. Every stored rate comes across as the same
+      // number; none was fetched, so every date is null. Skipped below v23,
+      // where the table was created above from the current schema, and each
+      // part only where it is still to do, so a table that already has its
+      // current shape is left as it is.
+      if (from < 47 && from >= 23 && await _hasTable('currencies')) {
+        final existing = (await customSelect(
+          'PRAGMA table_info(currencies)',
+        ).get()).map((r) => r.read<String>('name')).toSet();
+        if (!existing.contains(currencies.rate.name)) {
+          await m.addColumn(currencies, currencies.rate);
+        }
+        if (!existing.contains(currencies.rateDate.name)) {
+          await m.addColumn(currencies, currencies.rateDate);
+        }
+        if (existing.contains('rate_micros')) {
+          await customStatement(
+            'UPDATE currencies SET rate = rate_micros / 1000000.0 '
+            'WHERE rate_micros IS NOT NULL',
+          );
+          await customStatement(
+            'ALTER TABLE currencies DROP COLUMN rate_micros',
+          );
         }
       }
     },

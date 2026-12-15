@@ -3,7 +3,8 @@
 ///
 /// Flutter's license page is built from `LicenseRegistry`, which knows every
 /// package's `LICENSE` file and the engine's, and nothing else. Missing from it
-/// otherwise: the bundled fonts and the country outlines, the further licenses
+/// otherwise: the bundled fonts, the country outlines, the currency names from
+/// the Unicode CLDR (`currency_catalog_data.dart`), the further licenses
 /// that [packagesWithOtherLicenses] keep beside their `LICENSE`, and on Android
 /// the libraries Gradle pulls in through the plugins. Roboto is bundled as a
 /// real asset (the PDF export needs a font that can draw a €), and Apache-2.0
@@ -57,6 +58,11 @@ void registerLicenses() {
     yield LicenseEntryWithLineBreaks(const [
       'Natural Earth',
     ], await rootBundle.loadString('assets/geo/countries-ATTRIBUTION.txt'));
+    // The currency catalog's names and symbols are CLDR data, whose license
+    // asks that its notice travel with every copy.
+    yield LicenseEntryWithLineBreaks(const [
+      'Unicode CLDR (currency names)',
+    ], await rootBundle.loadString('assets/licenses/cldr-LICENSE.txt'));
     yield LicenseEntryWithLineBreaks(
       const ['TransportGlyphs'],
       await rootBundle.loadString(

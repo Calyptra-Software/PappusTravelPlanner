@@ -899,7 +899,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get currencyCode => 'Code';
 
   @override
-  String get currencyCodeHint => 'z. B. JPY';
+  String get currencyCodeSearchHint => 'Code oder Name, z. B. JPY oder Yen';
+
+  @override
+  String currencyCatalogMatch(String name) {
+    return '$name · Kurse abrufbar';
+  }
+
+  @override
+  String get currencyCatalogNoMatch =>
+      'Für diesen Code lassen sich keine Kurse abrufen.';
 
   @override
   String get currencyCodeRequired => 'Code eingeben';
@@ -957,6 +966,54 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return 'Verwendet von $_temp0';
   }
+
+  @override
+  String currencyRateAsOf(String date) {
+    return 'Stand: $date';
+  }
+
+  @override
+  String get currencyFetchRates => 'Kurse aktualisieren';
+
+  @override
+  String get currencyFetchRatesSource =>
+      'Kurse von Frankfurter (frankfurter.dev)';
+
+  @override
+  String currencyFetchRatesDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Kurse aktualisiert.',
+      one: '1 Kurs aktualisiert.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String currencyFetchRatesMissing(String codes) {
+    return 'Für $codes gibt es keinen Kurs.';
+  }
+
+  @override
+  String get currencyFetchRatesOffline =>
+      'Der Server für Wechselkurse ist nicht erreichbar.';
+
+  @override
+  String currencyFetchRatesUnknownBase(String code) {
+    return 'Der Server für Wechselkurse hat keine Kurse für $code. Wähle eine andere Basiswährung, um Kurse abzurufen.';
+  }
+
+  @override
+  String get currencyFetchRatesFailed =>
+      'Der Server für Wechselkurse hat keine Kurse geliefert. Versuch es später noch einmal.';
+
+  @override
+  String get exchangeRateServer => 'Wechselkursdaten';
+
+  @override
+  String get exchangeRateServerHint =>
+      'Ein Frankfurter-Server, z. B. https://rates.example.org/v2';
 
   @override
   String get currencyDeleteConfirmTitle => 'Währung löschen?';

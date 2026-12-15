@@ -109,6 +109,7 @@ void main() {
         'Roboto',
         'Material Icons',
         'Natural Earth',
+        'Unicode CLDR (currency names)',
         'TransportGlyphs',
         'Material Icons (PDF export)',
         ...packagesWithOtherLicenses.keys,

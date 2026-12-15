@@ -4163,15 +4163,24 @@ class $CurrenciesTable extends Currencies
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _rateMicrosMeta = const VerificationMeta(
-    'rateMicros',
-  );
+  static const VerificationMeta _rateMeta = const VerificationMeta('rate');
   @override
-  late final GeneratedColumn<int> rateMicros = GeneratedColumn<int>(
-    'rate_micros',
+  late final GeneratedColumn<double> rate = GeneratedColumn<double>(
+    'rate',
     aliasedName,
     true,
-    type: DriftSqlType.int,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _rateDateMeta = const VerificationMeta(
+    'rateDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> rateDate = GeneratedColumn<DateTime>(
+    'rate_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _isBaseMeta = const VerificationMeta('isBase');
@@ -4204,7 +4213,8 @@ class $CurrenciesTable extends Currencies
     id,
     code,
     symbol,
-    rateMicros,
+    rate,
+    rateDate,
     isBase,
     sortOrder,
   ];
@@ -4239,10 +4249,16 @@ class $CurrenciesTable extends Currencies
     } else if (isInserting) {
       context.missing(_symbolMeta);
     }
-    if (data.containsKey('rate_micros')) {
+    if (data.containsKey('rate')) {
       context.handle(
-        _rateMicrosMeta,
-        rateMicros.isAcceptableOrUnknown(data['rate_micros']!, _rateMicrosMeta),
+        _rateMeta,
+        rate.isAcceptableOrUnknown(data['rate']!, _rateMeta),
+      );
+    }
+    if (data.containsKey('rate_date')) {
+      context.handle(
+        _rateDateMeta,
+        rateDate.isAcceptableOrUnknown(data['rate_date']!, _rateDateMeta),
       );
     }
     if (data.containsKey('is_base')) {
@@ -4278,9 +4294,13 @@ class $CurrenciesTable extends Currencies
         DriftSqlType.string,
         data['${effectivePrefix}symbol'],
       )!,
-      rateMicros: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}rate_micros'],
+      rate: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}rate'],
+      ),
+      rateDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}rate_date'],
       ),
       isBase: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
@@ -4310,11 +4330,23 @@ class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
   /// have no symbol beyond their code, which is then simply repeated here.
   final String symbol;
 
-  /// What one unit of this currency is worth in the base currency, in millionths
-  /// (see [kRateOne]) — so with base EUR, a USD worth €0.92 stores `920000`.
-  /// Null when no rate has been set; the base row's own rate is [kRateOne] by
-  /// definition.
-  final int? rateMicros;
+  /// What one unit of this currency is worth in the base currency — so with
+  /// base EUR, a USD worth €0.92 stores `0.92`. Null when no rate has been set;
+  /// the base row's own rate is 1 by definition.
+  ///
+  /// A float, unlike an amount: a rate is a ratio, not money, and the ones a
+  /// traveler meets span ten orders of magnitude (one Vietnamese dong is about
+  /// €0.000036, one euro about 28,000 dong). Before v47 it was an integer in
+  /// millionths of the base, which left such a rate one or two significant
+  /// digits and so a conversion several percent off. A float keeps the same
+  /// relative precision at every size, and its arithmetic is IEEE 754 on
+  /// every platform, the web included.
+  final double? rate;
+
+  /// The day [rate] was published by the server it was fetched from (see
+  /// `ExchangeRateClient`), or null when the user typed it. Normalized to
+  /// midnight, like [ItineraryItems.date]. Setting a rate by hand clears it.
+  final DateTime? rateDate;
 
   /// Marks the single currency every rate is expressed in. At most one row is
   /// true, enforced in `CurrencyDao` rather than by the schema (mirroring
@@ -4328,7 +4360,8 @@ class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
     required this.id,
     required this.code,
     required this.symbol,
-    this.rateMicros,
+    this.rate,
+    this.rateDate,
     required this.isBase,
     required this.sortOrder,
   });
@@ -4338,8 +4371,11 @@ class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
     map['id'] = Variable<int>(id);
     map['code'] = Variable<String>(code);
     map['symbol'] = Variable<String>(symbol);
-    if (!nullToAbsent || rateMicros != null) {
-      map['rate_micros'] = Variable<int>(rateMicros);
+    if (!nullToAbsent || rate != null) {
+      map['rate'] = Variable<double>(rate);
+    }
+    if (!nullToAbsent || rateDate != null) {
+      map['rate_date'] = Variable<DateTime>(rateDate);
     }
     map['is_base'] = Variable<bool>(isBase);
     map['sort_order'] = Variable<int>(sortOrder);
@@ -4351,9 +4387,10 @@ class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
       id: Value(id),
       code: Value(code),
       symbol: Value(symbol),
-      rateMicros: rateMicros == null && nullToAbsent
+      rate: rate == null && nullToAbsent ? const Value.absent() : Value(rate),
+      rateDate: rateDate == null && nullToAbsent
           ? const Value.absent()
-          : Value(rateMicros),
+          : Value(rateDate),
       isBase: Value(isBase),
       sortOrder: Value(sortOrder),
     );
@@ -4368,7 +4405,8 @@ class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
       id: serializer.fromJson<int>(json['id']),
       code: serializer.fromJson<String>(json['code']),
       symbol: serializer.fromJson<String>(json['symbol']),
-      rateMicros: serializer.fromJson<int?>(json['rateMicros']),
+      rate: serializer.fromJson<double?>(json['rate']),
+      rateDate: serializer.fromJson<DateTime?>(json['rateDate']),
       isBase: serializer.fromJson<bool>(json['isBase']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
     );
@@ -4380,7 +4418,8 @@ class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
       'id': serializer.toJson<int>(id),
       'code': serializer.toJson<String>(code),
       'symbol': serializer.toJson<String>(symbol),
-      'rateMicros': serializer.toJson<int?>(rateMicros),
+      'rate': serializer.toJson<double?>(rate),
+      'rateDate': serializer.toJson<DateTime?>(rateDate),
       'isBase': serializer.toJson<bool>(isBase),
       'sortOrder': serializer.toJson<int>(sortOrder),
     };
@@ -4390,14 +4429,16 @@ class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
     int? id,
     String? code,
     String? symbol,
-    Value<int?> rateMicros = const Value.absent(),
+    Value<double?> rate = const Value.absent(),
+    Value<DateTime?> rateDate = const Value.absent(),
     bool? isBase,
     int? sortOrder,
   }) => CurrencyRow(
     id: id ?? this.id,
     code: code ?? this.code,
     symbol: symbol ?? this.symbol,
-    rateMicros: rateMicros.present ? rateMicros.value : this.rateMicros,
+    rate: rate.present ? rate.value : this.rate,
+    rateDate: rateDate.present ? rateDate.value : this.rateDate,
     isBase: isBase ?? this.isBase,
     sortOrder: sortOrder ?? this.sortOrder,
   );
@@ -4406,9 +4447,8 @@ class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
       id: data.id.present ? data.id.value : this.id,
       code: data.code.present ? data.code.value : this.code,
       symbol: data.symbol.present ? data.symbol.value : this.symbol,
-      rateMicros: data.rateMicros.present
-          ? data.rateMicros.value
-          : this.rateMicros,
+      rate: data.rate.present ? data.rate.value : this.rate,
+      rateDate: data.rateDate.present ? data.rateDate.value : this.rateDate,
       isBase: data.isBase.present ? data.isBase.value : this.isBase,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
     );
@@ -4420,7 +4460,8 @@ class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
           ..write('id: $id, ')
           ..write('code: $code, ')
           ..write('symbol: $symbol, ')
-          ..write('rateMicros: $rateMicros, ')
+          ..write('rate: $rate, ')
+          ..write('rateDate: $rateDate, ')
           ..write('isBase: $isBase, ')
           ..write('sortOrder: $sortOrder')
           ..write(')'))
@@ -4429,7 +4470,7 @@ class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
 
   @override
   int get hashCode =>
-      Object.hash(id, code, symbol, rateMicros, isBase, sortOrder);
+      Object.hash(id, code, symbol, rate, rateDate, isBase, sortOrder);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4437,7 +4478,8 @@ class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
           other.id == this.id &&
           other.code == this.code &&
           other.symbol == this.symbol &&
-          other.rateMicros == this.rateMicros &&
+          other.rate == this.rate &&
+          other.rateDate == this.rateDate &&
           other.isBase == this.isBase &&
           other.sortOrder == this.sortOrder);
 }
@@ -4446,14 +4488,16 @@ class CurrenciesCompanion extends UpdateCompanion<CurrencyRow> {
   final Value<int> id;
   final Value<String> code;
   final Value<String> symbol;
-  final Value<int?> rateMicros;
+  final Value<double?> rate;
+  final Value<DateTime?> rateDate;
   final Value<bool> isBase;
   final Value<int> sortOrder;
   const CurrenciesCompanion({
     this.id = const Value.absent(),
     this.code = const Value.absent(),
     this.symbol = const Value.absent(),
-    this.rateMicros = const Value.absent(),
+    this.rate = const Value.absent(),
+    this.rateDate = const Value.absent(),
     this.isBase = const Value.absent(),
     this.sortOrder = const Value.absent(),
   });
@@ -4461,7 +4505,8 @@ class CurrenciesCompanion extends UpdateCompanion<CurrencyRow> {
     this.id = const Value.absent(),
     required String code,
     required String symbol,
-    this.rateMicros = const Value.absent(),
+    this.rate = const Value.absent(),
+    this.rateDate = const Value.absent(),
     this.isBase = const Value.absent(),
     this.sortOrder = const Value.absent(),
   }) : code = Value(code),
@@ -4470,7 +4515,8 @@ class CurrenciesCompanion extends UpdateCompanion<CurrencyRow> {
     Expression<int>? id,
     Expression<String>? code,
     Expression<String>? symbol,
-    Expression<int>? rateMicros,
+    Expression<double>? rate,
+    Expression<DateTime>? rateDate,
     Expression<bool>? isBase,
     Expression<int>? sortOrder,
   }) {
@@ -4478,7 +4524,8 @@ class CurrenciesCompanion extends UpdateCompanion<CurrencyRow> {
       if (id != null) 'id': id,
       if (code != null) 'code': code,
       if (symbol != null) 'symbol': symbol,
-      if (rateMicros != null) 'rate_micros': rateMicros,
+      if (rate != null) 'rate': rate,
+      if (rateDate != null) 'rate_date': rateDate,
       if (isBase != null) 'is_base': isBase,
       if (sortOrder != null) 'sort_order': sortOrder,
     });
@@ -4488,7 +4535,8 @@ class CurrenciesCompanion extends UpdateCompanion<CurrencyRow> {
     Value<int>? id,
     Value<String>? code,
     Value<String>? symbol,
-    Value<int?>? rateMicros,
+    Value<double?>? rate,
+    Value<DateTime?>? rateDate,
     Value<bool>? isBase,
     Value<int>? sortOrder,
   }) {
@@ -4496,7 +4544,8 @@ class CurrenciesCompanion extends UpdateCompanion<CurrencyRow> {
       id: id ?? this.id,
       code: code ?? this.code,
       symbol: symbol ?? this.symbol,
-      rateMicros: rateMicros ?? this.rateMicros,
+      rate: rate ?? this.rate,
+      rateDate: rateDate ?? this.rateDate,
       isBase: isBase ?? this.isBase,
       sortOrder: sortOrder ?? this.sortOrder,
     );
@@ -4514,8 +4563,11 @@ class CurrenciesCompanion extends UpdateCompanion<CurrencyRow> {
     if (symbol.present) {
       map['symbol'] = Variable<String>(symbol.value);
     }
-    if (rateMicros.present) {
-      map['rate_micros'] = Variable<int>(rateMicros.value);
+    if (rate.present) {
+      map['rate'] = Variable<double>(rate.value);
+    }
+    if (rateDate.present) {
+      map['rate_date'] = Variable<DateTime>(rateDate.value);
     }
     if (isBase.present) {
       map['is_base'] = Variable<bool>(isBase.value);
@@ -4532,7 +4584,8 @@ class CurrenciesCompanion extends UpdateCompanion<CurrencyRow> {
           ..write('id: $id, ')
           ..write('code: $code, ')
           ..write('symbol: $symbol, ')
-          ..write('rateMicros: $rateMicros, ')
+          ..write('rate: $rate, ')
+          ..write('rateDate: $rateDate, ')
           ..write('isBase: $isBase, ')
           ..write('sortOrder: $sortOrder')
           ..write(')'))
@@ -15564,7 +15617,8 @@ typedef $$CurrenciesTableCreateCompanionBuilder =
       Value<int> id,
       required String code,
       required String symbol,
-      Value<int?> rateMicros,
+      Value<double?> rate,
+      Value<DateTime?> rateDate,
       Value<bool> isBase,
       Value<int> sortOrder,
     });
@@ -15573,7 +15627,8 @@ typedef $$CurrenciesTableUpdateCompanionBuilder =
       Value<int> id,
       Value<String> code,
       Value<String> symbol,
-      Value<int?> rateMicros,
+      Value<double?> rate,
+      Value<DateTime?> rateDate,
       Value<bool> isBase,
       Value<int> sortOrder,
     });
@@ -15626,8 +15681,13 @@ class $$CurrenciesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get rateMicros => $composableBuilder(
-    column: $table.rateMicros,
+  ColumnFilters<double> get rate => $composableBuilder(
+    column: $table.rate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get rateDate => $composableBuilder(
+    column: $table.rateDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15691,8 +15751,13 @@ class $$CurrenciesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get rateMicros => $composableBuilder(
-    column: $table.rateMicros,
+  ColumnOrderings<double> get rate => $composableBuilder(
+    column: $table.rate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get rateDate => $composableBuilder(
+    column: $table.rateDate,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -15725,10 +15790,11 @@ class $$CurrenciesTableAnnotationComposer
   GeneratedColumn<String> get symbol =>
       $composableBuilder(column: $table.symbol, builder: (column) => column);
 
-  GeneratedColumn<int> get rateMicros => $composableBuilder(
-    column: $table.rateMicros,
-    builder: (column) => column,
-  );
+  GeneratedColumn<double> get rate =>
+      $composableBuilder(column: $table.rate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get rateDate =>
+      $composableBuilder(column: $table.rateDate, builder: (column) => column);
 
   GeneratedColumn<bool> get isBase =>
       $composableBuilder(column: $table.isBase, builder: (column) => column);
@@ -15793,14 +15859,16 @@ class $$CurrenciesTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> code = const Value.absent(),
                 Value<String> symbol = const Value.absent(),
-                Value<int?> rateMicros = const Value.absent(),
+                Value<double?> rate = const Value.absent(),
+                Value<DateTime?> rateDate = const Value.absent(),
                 Value<bool> isBase = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
               }) => CurrenciesCompanion(
                 id: id,
                 code: code,
                 symbol: symbol,
-                rateMicros: rateMicros,
+                rate: rate,
+                rateDate: rateDate,
                 isBase: isBase,
                 sortOrder: sortOrder,
               ),
@@ -15809,14 +15877,16 @@ class $$CurrenciesTableTableManager
                 Value<int> id = const Value.absent(),
                 required String code,
                 required String symbol,
-                Value<int?> rateMicros = const Value.absent(),
+                Value<double?> rate = const Value.absent(),
+                Value<DateTime?> rateDate = const Value.absent(),
                 Value<bool> isBase = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
               }) => CurrenciesCompanion.insert(
                 id: id,
                 code: code,
                 symbol: symbol,
-                rateMicros: rateMicros,
+                rate: rate,
+                rateDate: rateDate,
                 isBase: isBase,
                 sortOrder: sortOrder,
               ),

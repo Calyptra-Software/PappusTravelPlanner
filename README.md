@@ -149,6 +149,10 @@ on OpenStreetMap data. For a ski section it loads the pistes and lifts of the ar
 a straight line come from the terrain tiles of [Mapterhorn](https://mapterhorn.com) at
 tiles.mapterhorn.com. All three servers can be replaced by others in the settings.
 
+Exchange rates are fetched from [Frankfurter](https://frankfurter.dev) at
+api.frankfurter.dev when *Update rates* is pressed. Another Frankfurter server can be set in
+the settings.
+
 The map draws [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles from the
 OpenStreetMap Foundation's own servers. Their
 [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) permits ordinary
@@ -266,7 +270,9 @@ The bundled fonts carry their own terms, which travel with them and are shown on
 license page: Roboto is under Apache-2.0 (`assets/fonts/Roboto-LICENSE.txt`), the Material
 Icons font under CC BY 4.0 (`assets/licenses/MaterialIcons_LICENSE.txt`), and the four
 transport glyphs come from Apache-2.0 and CC0 sources
-(`assets/fonts/TransportGlyphs-ATTRIBUTION.txt`).
+(`assets/fonts/TransportGlyphs-ATTRIBUTION.txt`). The names and symbols of the currency
+catalog come from the Unicode CLDR, under the Unicode License v3
+(`assets/licenses/cldr-LICENSE.txt`).
 
 ## Disclaimer
 

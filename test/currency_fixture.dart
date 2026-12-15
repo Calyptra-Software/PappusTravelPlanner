@@ -23,7 +23,7 @@ final List<CurrencyRow> seededCurrencyRows = [
       id: c.index + 1,
       code: c.code,
       symbol: c.symbol,
-      rateMicros: c == Currency.values.first ? kRateOne : null,
+      rate: c == Currency.values.first ? 1 : null,
       isBase: c == Currency.values.first,
       sortOrder: c.index,
     ),
@@ -42,15 +42,15 @@ final currencyOverrides = [
 
 /// A [CurrencyBook] like [seededBook] but with the given rates against EUR, so a
 /// test can exercise the converted "≈" total. Keys are currency codes; values
-/// are what one unit is worth in EUR, in millionths ([kRateOne] = 1).
-CurrencyBook currencyBook({Map<String, int> rates = const {}}) {
+/// are what one unit is worth in EUR.
+CurrencyBook currencyBook({Map<String, double> rates = const {}}) {
   return CurrencyBook([
     for (final c in Currency.values)
       CurrencyInfo(
         id: c.index + 1,
         code: c.code,
         symbol: c.symbol,
-        rateMicros: c == Currency.values.first ? kRateOne : rates[c.code],
+        rate: c == Currency.values.first ? 1 : rates[c.code],
         isBase: c == Currency.values.first,
       ),
   ]);
