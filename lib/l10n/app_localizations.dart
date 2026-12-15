@@ -1705,6 +1705,66 @@ abstract class AppLocalizations {
   /// **'Used by {count, plural, =1{1 expense} other{{count} expenses}}'**
   String currencyInUse(int count);
 
+  /// The day a fetched exchange rate was published, after the rate
+  ///
+  /// In en, this message translates to:
+  /// **'As of {date}'**
+  String currencyRateAsOf(String date);
+
+  /// No description provided for @currencyFetchRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Update rates'**
+  String get currencyFetchRates;
+
+  /// Credit under the button that fetches exchange rates; links to the service's site.
+  ///
+  /// In en, this message translates to:
+  /// **'Rates from Frankfurter (frankfurter.dev)'**
+  String get currencyFetchRatesSource;
+
+  /// No description provided for @currencyFetchRatesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Updated 1 rate.} other{Updated {count} rates.}}'**
+  String currencyFetchRatesDone(int count);
+
+  /// Currency codes the exchange rate server has no rate for, comma-separated
+  ///
+  /// In en, this message translates to:
+  /// **'No rate available for {codes}.'**
+  String currencyFetchRatesMissing(String codes);
+
+  /// No description provided for @currencyFetchRatesOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the exchange rate server.'**
+  String get currencyFetchRatesOffline;
+
+  /// No description provided for @currencyFetchRatesUnknownBase.
+  ///
+  /// In en, this message translates to:
+  /// **'The exchange rate server has no rates for {code}. Choose another base currency to fetch rates.'**
+  String currencyFetchRatesUnknownBase(String code);
+
+  /// No description provided for @currencyFetchRatesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The exchange rate server did not return any rates. Try again later.'**
+  String get currencyFetchRatesFailed;
+
+  /// No description provided for @exchangeRateServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange rate data'**
+  String get exchangeRateServer;
+
+  /// No description provided for @exchangeRateServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A Frankfurter server, e.g. https://rates.example.org/v2'**
+  String get exchangeRateServerHint;
+
   /// No description provided for @currencyDeleteConfirmTitle.
   ///
   /// In en, this message translates to:

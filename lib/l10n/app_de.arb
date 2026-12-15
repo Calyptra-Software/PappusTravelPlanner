@@ -320,6 +320,28 @@
   "@currencyInUse": {
     "placeholders": { "count": { "type": "int" } }
   },
+  "currencyRateAsOf": "Stand: {date}",
+  "@currencyRateAsOf": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "currencyFetchRates": "Kurse aktualisieren",
+  "currencyFetchRatesSource": "Kurse von Frankfurter (frankfurter.dev)",
+  "currencyFetchRatesDone": "{count, plural, =1{1 Kurs aktualisiert.} other{{count} Kurse aktualisiert.}}",
+  "@currencyFetchRatesDone": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "currencyFetchRatesMissing": "Für {codes} gibt es keinen Kurs.",
+  "@currencyFetchRatesMissing": {
+    "placeholders": { "codes": { "type": "String" } }
+  },
+  "currencyFetchRatesOffline": "Der Server für Wechselkurse ist nicht erreichbar.",
+  "currencyFetchRatesUnknownBase": "Der Server für Wechselkurse hat keine Kurse für {code}. Wähle eine andere Basiswährung, um Kurse abzurufen.",
+  "@currencyFetchRatesUnknownBase": {
+    "placeholders": { "code": { "type": "String" } }
+  },
+  "currencyFetchRatesFailed": "Der Server für Wechselkurse hat keine Kurse geliefert. Versuch es später noch einmal.",
+  "exchangeRateServer": "Wechselkursdaten",
+  "exchangeRateServerHint": "Ein Frankfurter-Server, z. B. https://rates.example.org/v2",
   "currencyDeleteConfirmTitle": "Währung löschen?",
   "currencyDeleteConfirmBody": "\"{code}\" wird aus der Währungsliste entfernt.",
   "@currencyDeleteConfirmBody": {

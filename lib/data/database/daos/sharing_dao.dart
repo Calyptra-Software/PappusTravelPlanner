@@ -180,7 +180,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
           BundleCurrency(
             code: c.code,
             symbol: c.symbol,
-            rateMicros: c.isBase ? kRateOne : c.rateMicros,
+            rate: c.isBase ? 1 : c.rate,
             isBase: c.isBase,
           ),
     ];
@@ -752,7 +752,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
       CurrenciesCompanion.insert(
         code: code,
         symbol: incoming?.symbol ?? code,
-        rateMicros: Value(sameBase ? incoming?.rateMicros : null),
+        rate: Value(sameBase ? incoming?.rate : null),
         sortOrder: Value(await _nextCurrencySortOrder()),
       ),
     );

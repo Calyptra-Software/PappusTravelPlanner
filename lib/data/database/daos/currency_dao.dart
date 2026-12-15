@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../../core/format/civil_date.dart';
 import '../app_database.dart';
 import '../tables.dart';
 
@@ -55,20 +56,20 @@ class CurrencyDao extends DatabaseAccessor<AppDatabase>
         .get();
   }
 
-  /// Adds a currency, appended after the current ones. [rateMicros] is what one
-  /// of its units is worth in the base currency (see [Currencies.rateMicros]);
-  /// leaving it null means "not known yet". Returns its new id.
+  /// Adds a currency, appended after the current ones. [rate] is what one of
+  /// its units is worth in the base currency (see [Currencies.rate]); leaving
+  /// it null means "not known yet". Returns its new id.
   Future<int> addCurrency({
     required String code,
     required String symbol,
-    int? rateMicros,
+    double? rate,
   }) async {
     final order = await _nextSortOrder();
     return into(currencies).insert(
       CurrenciesCompanion.insert(
         code: code,
         symbol: symbol,
-        rateMicros: Value(rateMicros),
+        rate: Value(rate),
         sortOrder: Value(order),
       ),
     );
@@ -86,17 +87,50 @@ class CurrencyDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
-  /// Sets what one unit of [id] is worth in the base currency, in millionths
-  /// ([kRateOne] = 1). Null clears the rate back to "not known". A no-op on the
-  /// base currency itself, whose rate is 1 by definition.
-  Future<void> setRate(int id, int? rateMicros) async {
+  /// Sets what one unit of [id] is worth in the base currency, as typed by the
+  /// user. Null clears the rate back to "not known". Either way the rate is no
+  /// longer a fetched one, so its date goes too. A no-op on the base currency
+  /// itself, whose rate is 1 by definition.
+  Future<void> setRate(int id, double? rate) async {
     final row = await (select(
       currencies,
     )..where((c) => c.id.equals(id))).getSingleOrNull();
     if (row == null || row.isBase) return;
     await (update(currencies)..where((c) => c.id.equals(id))).write(
-      CurrenciesCompanion(rateMicros: Value(rateMicros)),
+      CurrenciesCompanion(rate: Value(rate), rateDate: const Value(null)),
     );
+  }
+
+  /// Writes rates fetched from a server: [rates] maps a code to what one unit
+  /// is worth in [baseCode] and the day the server's source published it.
+  ///
+  /// Only currencies the database has are written, and never the base itself.
+  /// Nothing is written when [baseCode] is no longer the base, since the
+  /// rates were asked for against it and would misprice everything against
+  /// another one: the base can move while the request is under way. Returns
+  /// the codes that were written, or null when the base had moved.
+  Future<Set<String>?> applyFetchedRates(
+    String baseCode,
+    Map<String, ({double rate, DateTime date})> rates,
+  ) {
+    return transaction(() async {
+      final rows = await select(currencies).get();
+      final base = rows.where((c) => c.isBase).firstOrNull;
+      if (base == null || base.code != baseCode) return null;
+      final written = <String>{};
+      for (final row in rows) {
+        final fetched = rates[row.code];
+        if (row.isBase || fetched == null) continue;
+        await (update(currencies)..where((c) => c.id.equals(row.id))).write(
+          CurrenciesCompanion(
+            rate: Value(fetched.rate),
+            rateDate: Value(normalizeDay(fetched.date)),
+          ),
+        );
+        written.add(row.code);
+      }
+      return written;
+    });
   }
 
   /// Makes [id] the base currency, re-expressing every rate against it.
@@ -112,17 +146,18 @@ class CurrencyDao extends DatabaseAccessor<AppDatabase>
       final rows = await select(currencies).get();
       final target = rows.where((c) => c.id == id).firstOrNull;
       if (target == null || target.isBase) return;
-      final divisor = target.rateMicros;
+      final divisor = target.rate;
 
       for (final row in rows) {
         final isNewBase = row.id == id;
-        final rate = isNewBase
-            ? kRateOne
-            : _rebase(_effectiveRate(row), divisor);
+        final rate = isNewBase ? 1.0 : _rebase(_effectiveRate(row), divisor);
         await (update(currencies)..where((c) => c.id.equals(row.id))).write(
           CurrenciesCompanion(
             isBase: Value(isNewBase),
-            rateMicros: Value(rate),
+            rate: Value(rate),
+            rateDate: Value(
+              isNewBase || rate == null ? null : _rebasedDate(row, target),
+            ),
           ),
         );
       }
@@ -141,11 +176,11 @@ class CurrencyDao extends DatabaseAccessor<AppDatabase>
       currencies,
     )..where((c) => c.id.equals(id))).getSingleOrNull();
     if (row == null || row.isBase) return false;
-    if (row.rateMicros != null) return false;
+    if (row.rate != null) return false;
     final others =
         await (select(currencies)..where(
               (c) =>
-                  c.rateMicros.isNotNull() &
+                  c.rate.isNotNull() &
                   c.id.equals(id).not() &
                   c.isBase.equals(false),
             ))
@@ -154,14 +189,25 @@ class CurrencyDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// A row's rate against the current base, treating the base's own as 1.
-  int? _effectiveRate(CurrencyRow row) =>
-      row.isBase ? kRateOne : row.rateMicros;
+  double? _effectiveRate(CurrencyRow row) => row.isBase ? 1 : row.rate;
 
-  /// `rate / divisor` in the fixed-point encoding, or null when either side is
-  /// unknown.
-  int? _rebase(int? rate, int? divisor) {
-    if (rate == null || divisor == null || divisor == 0) return null;
-    return (rate * kRateOne / divisor).round();
+  /// `rate / divisor`, or null when either side is unknown.
+  double? _rebase(double? rate, double? divisor) {
+    if (rate == null || divisor == null || divisor <= 0) return null;
+    return rate / divisor;
+  }
+
+  /// The date of [row]'s rate once re-expressed against [newBase]: it is made
+  /// of both rates, so it is as old as the older of the two, and typed by hand
+  /// (null) if either was. The old base's rate is 1 by definition and so
+  /// carries no date of its own: it takes [newBase]'s.
+  DateTime? _rebasedDate(CurrencyRow row, CurrencyRow newBase) {
+    final divisorDate = newBase.rateDate;
+    if (divisorDate == null) return null;
+    if (row.isBase) return divisorDate;
+    final own = row.rateDate;
+    if (own == null) return null;
+    return own.isBefore(divisorDate) ? own : divisorDate;
   }
 
   /// Deletes a currency. Throws [CurrencyInUseException] if it is the base or
@@ -232,7 +278,7 @@ class CurrencyDao extends DatabaseAccessor<AppDatabase>
         CurrenciesCompanion.insert(
           code: currency.code,
           symbol: currency.symbol,
-          rateMicros: Value(isBase ? kRateOne : null),
+          rate: Value(isBase ? 1.0 : null),
           isBase: Value(isBase),
           sortOrder: Value(currency.index),
         ),

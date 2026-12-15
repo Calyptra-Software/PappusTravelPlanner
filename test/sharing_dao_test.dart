@@ -427,7 +427,7 @@ void main() {
     test('travel by code, with their definitions alongside', () async {
       final tripId = await _seedTrip(db);
       // The base carries a rate of 1 by definition; give USD one too.
-      await db.currencyDao.setRate(usdId, 900000);
+      await db.currencyDao.setRate(usdId, 0.9);
 
       final bundle = (await db.sharingDao.exportTrip(tripId))!;
       expect(
@@ -439,7 +439,7 @@ void main() {
       expect(bundle.currencies.map((c) => c.code), ['EUR', 'USD']);
       final usd = bundle.currencies.firstWhere((c) => c.code == 'USD');
       expect(usd.symbol, r'US$');
-      expect(usd.rateMicros, 900000);
+      expect(usd.rate, 0.9);
       expect(
         bundle.currencies.firstWhere((c) => c.code == 'EUR').isBase,
         isTrue,
@@ -490,7 +490,7 @@ void main() {
         final jpy = await source.currencyDao.addCurrency(
           code: 'JPY',
           symbol: '¥',
-          rateMicros: 6000,
+          rate: 0.006,
         );
         await source.costDao.addCost(
           CostsCompanion.insert(
@@ -511,7 +511,7 @@ void main() {
         expect(imported.symbol, '¥');
         // Both databases have EUR as their base, so the rate means the same thing
         // here and is adopted.
-        expect(imported.rateMicros, 6000);
+        expect(imported.rate, 0.006);
 
         final totals = await db.costDao.watchTotalsByTrip().first;
         expect(totals[newId]!['JPY'], 300000);
@@ -525,7 +525,7 @@ void main() {
       final jpy = await source.currencyDao.addCurrency(
         code: 'JPY',
         symbol: '¥',
-        rateMicros: 6000,
+        rate: 0.006,
       );
       await source.costDao.addCost(
         CostsCompanion.insert(
@@ -543,7 +543,7 @@ void main() {
       await db.sharingDao.importTrip(TripBundle.decode(bytes));
 
       final currencies = await db.currencyDao.watchCurrencies().first;
-      expect(currencies.firstWhere((c) => c.code == 'JPY').rateMicros, isNull);
+      expect(currencies.firstWhere((c) => c.code == 'JPY').rate, isNull);
     });
 
     test(
@@ -552,17 +552,17 @@ void main() {
         final source = AppDatabase.forTesting(NativeDatabase.memory());
         addTearDown(source.close);
         final sourceId = await _seedTrip(source);
-        await source.currencyDao.setRate(usdId, 900000);
+        await source.currencyDao.setRate(usdId, 0.9);
         await source.currencyDao.editCurrency(usdId, symbol: r'$');
 
-        await db.currencyDao.setRate(usdId, 950000);
+        await db.currencyDao.setRate(usdId, 0.95);
         final bytes = (await source.sharingDao.exportTrip(sourceId))!.encode();
         await db.sharingDao.importTrip(TripBundle.decode(bytes));
 
         final currencies = await db.currencyDao.watchCurrencies().first;
         final usd = currencies.firstWhere((c) => c.code == 'USD');
         expect(usd.symbol, r'US$');
-        expect(usd.rateMicros, 950000);
+        expect(usd.rate, 0.95);
       },
     );
   });

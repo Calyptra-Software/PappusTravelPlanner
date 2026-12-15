@@ -5,6 +5,12 @@ exact commits.
 
 ## Unreleased
 
+- **Fetch exchange rates.** *Update rates* in the currency settings fetches current
+  reference rates from Frankfurter for every currency it knows, and each fetched rate shows
+  the day it is from.
+- **More precise exchange rates.** A rate for a currency worth a small fraction of the base
+  currency, such as the Vietnamese dong against the euro, is now kept in full instead of
+  being rounded to one or two digits.
 - **Stops the connection service no longer knows.** When a journey's stop has disappeared
   from the connection service, the app now says that it doesn't know one of the places and
   offers to adjust the search, instead of reporting an error and skipping the remaining

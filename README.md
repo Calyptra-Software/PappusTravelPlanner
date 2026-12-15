@@ -149,6 +149,10 @@ on OpenStreetMap data. For a ski section it loads the pistes and lifts of the ar
 a straight line come from the terrain tiles of [Mapterhorn](https://mapterhorn.com) at
 tiles.mapterhorn.com. All three servers can be replaced by others in the settings.
 
+Exchange rates are fetched from [Frankfurter](https://frankfurter.dev) at
+api.frankfurter.dev when *Update rates* is pressed. Another Frankfurter server can be set in
+the settings.
+
 The map draws [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles from the
 OpenStreetMap Foundation's own servers. Their
 [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) permits ordinary

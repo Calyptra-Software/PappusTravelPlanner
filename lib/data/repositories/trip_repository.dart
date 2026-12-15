@@ -605,21 +605,22 @@ class TripRepository {
   // --- currencies ---
   Stream<List<CurrencyRow>> watchCurrencies() =>
       _db.currencyDao.watchCurrencies();
+  Future<List<CurrencyRow>> allCurrencies() => _db.currencyDao.allCurrencies();
   Stream<Map<int, int>> watchCurrencyCostCounts() =>
       _db.currencyDao.watchCostCounts();
   Future<int> addCurrency({
     required String code,
     required String symbol,
-    int? rateMicros,
-  }) => _db.currencyDao.addCurrency(
-    code: code,
-    symbol: symbol,
-    rateMicros: rateMicros,
-  );
+    double? rate,
+  }) => _db.currencyDao.addCurrency(code: code, symbol: symbol, rate: rate);
   Future<void> editCurrency(int id, {String? code, String? symbol}) =>
       _db.currencyDao.editCurrency(id, code: code, symbol: symbol);
-  Future<void> setCurrencyRate(int id, int? rateMicros) =>
-      _db.currencyDao.setRate(id, rateMicros);
+  Future<void> setCurrencyRate(int id, double? rate) =>
+      _db.currencyDao.setRate(id, rate);
+  Future<Set<String>?> applyFetchedRates(
+    String baseCode,
+    Map<String, ({double rate, DateTime date})> rates,
+  ) => _db.currencyDao.applyFetchedRates(baseCode, rates);
   Future<void> setBaseCurrency(int id) => _db.currencyDao.setBase(id);
   Future<bool> rebaseClearsRates(int id) =>
       _db.currencyDao.rebaseClearsRates(id);

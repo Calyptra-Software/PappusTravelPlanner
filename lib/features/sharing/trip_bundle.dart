@@ -175,7 +175,7 @@ class TripBundle {
       CurrencyInfo(
         code: c.code,
         symbol: c.symbol,
-        rateMicros: c.rateMicros,
+        rate: c.rate,
         isBase: c.isBase,
       ),
   ]);
@@ -890,21 +890,26 @@ class BundleTrack {
   );
 }
 
-/// A [Currencies] row, carried by code rather than id. [rateMicros] is what one
-/// unit was worth in the *sender's* base currency; the importer only adopts it
-/// when its own base has the same code, since a rate against someone else's base
+/// A [Currencies] row, carried by code rather than id. [rate] is what one unit
+/// was worth in the *sender's* base currency; the importer only adopts it when
+/// its own base has the same code, since a rate against someone else's base
 /// says nothing here.
+///
+/// The rate is written twice: as `rate`, a float, and as `rateMicros`, the
+/// integer in millionths that an app before schema v47 stored and reads. An
+/// older app ignores the first and still gets a rate from the second, so the
+/// precise one needs no new format version. A reader prefers `rate`.
 class BundleCurrency {
   const BundleCurrency({
     required this.code,
     required this.symbol,
-    this.rateMicros,
+    this.rate,
     this.isBase = false,
   });
 
   final String code;
   final String symbol;
-  final int? rateMicros;
+  final double? rate;
 
   /// Whether this was the sender's base currency.
   final bool isBase;
@@ -912,16 +917,31 @@ class BundleCurrency {
   Map<String, dynamic> toJson() => {
     'code': code,
     'symbol': symbol,
-    'rateMicros': rateMicros,
+    'rate': rate,
+    'rateMicros': _legacyMicros(rate),
     'isBase': isBase,
   };
 
-  factory BundleCurrency.fromJson(Map<String, dynamic> json) => BundleCurrency(
-    code: json['code'] as String,
-    symbol: json['symbol'] as String,
-    rateMicros: json['rateMicros'] as int?,
-    isBase: json['isBase'] as bool? ?? false,
-  );
+  factory BundleCurrency.fromJson(Map<String, dynamic> json) {
+    final rate = (json['rate'] as num?)?.toDouble();
+    final micros = json['rateMicros'] as int?;
+    final read = rate ?? (micros == null ? null : micros / 1000000);
+    return BundleCurrency(
+      code: json['code'] as String,
+      symbol: json['symbol'] as String,
+      // A file from outside: a rate that converts nothing is no rate.
+      rate: read != null && isValidRate(read) ? read : null,
+      isBase: json['isBase'] as bool? ?? false,
+    );
+  }
+
+  /// [rate] in the millionths an older app reads, or null where that rounds
+  /// to nothing: a rate of 0 would convert every amount to 0 there.
+  static int? _legacyMicros(double? rate) {
+    if (rate == null) return null;
+    final micros = (rate * 1000000).round();
+    return micros > 0 ? micros : null;
+  }
 }
 
 /// The currencies the bundle format knew before v3: the four the [Currency]

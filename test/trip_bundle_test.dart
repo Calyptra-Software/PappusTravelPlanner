@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/features/sharing/trip_bundle.dart';
@@ -194,18 +196,84 @@ void main() {
             const BundleCurrency(
               code: 'EUR',
               symbol: '€',
-              rateMicros: kRateOne,
+              rate: 1,
               isBase: true,
             ).toJson(),
             const BundleCurrency(
               code: 'USD',
               symbol: r'US$',
-              rateMicros: 900000,
+              rate: 0.9,
             ).toJson(),
           ],
       );
       expect(bundle.currencyBook.toBase(1000, 'USD'), 900);
       expect(bundle.currencyBook.toBase(1000, 'GBP'), isNull);
+    });
+
+    test('a rate goes out precise, and in millionths for an older app', () {
+      final json = const BundleCurrency(
+        code: 'VND',
+        symbol: '₫',
+        rate: 0.000035697,
+      ).toJson();
+      expect(json['rate'], 0.000035697);
+      expect(json['rateMicros'], 36);
+      // One that rounds to nothing is left out rather than sent as 0, which an
+      // older app would convert every amount to.
+      expect(
+        const BundleCurrency(
+          code: 'X',
+          symbol: 'X',
+          rate: 1e-7,
+        ).toJson()['rateMicros'],
+        isNull,
+      );
+    });
+
+    test('a bundle from before v47 is read through its millionths', () {
+      final read = BundleCurrency.fromJson({
+        'code': 'USD',
+        'symbol': r'US$',
+        'rateMicros': 900000,
+        'isBase': false,
+      });
+      expect(read.rate, 0.9);
+    });
+
+    test('the precise rate wins over the millionths', () {
+      final read = BundleCurrency.fromJson(
+        jsonDecode(
+          jsonEncode(
+            const BundleCurrency(
+              code: 'VND',
+              symbol: '₫',
+              rate: 0.000035697,
+            ).toJson(),
+          ),
+        ),
+      );
+      expect(read.rate, 0.000035697);
+    });
+
+    test('a rate that converts nothing is no rate', () {
+      for (final rate in [0, -1, 0.0]) {
+        expect(
+          BundleCurrency.fromJson({
+            'code': 'USD',
+            'symbol': r'$',
+            'rate': rate,
+          }).rate,
+          isNull,
+        );
+      }
+      expect(
+        BundleCurrency.fromJson({
+          'code': 'USD',
+          'symbol': r'$',
+          'rateMicros': 0,
+        }).rate,
+        isNull,
+      );
     });
   });
 
