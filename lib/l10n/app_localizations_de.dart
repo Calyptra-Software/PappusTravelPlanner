@@ -899,7 +899,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get currencyCode => 'Code';
 
   @override
-  String get currencyCodeHint => 'z. B. JPY';
+  String get currencyCodeSearchHint => 'Code oder Name, z. B. JPY oder Yen';
+
+  @override
+  String currencyCatalogMatch(String name) {
+    return '$name · Kurse abrufbar';
+  }
+
+  @override
+  String get currencyCatalogNoMatch =>
+      'Für diesen Code lassen sich keine Kurse abrufen.';
 
   @override
   String get currencyCodeRequired => 'Code eingeben';

@@ -270,7 +270,9 @@ The bundled fonts carry their own terms, which travel with them and are shown on
 license page: Roboto is under Apache-2.0 (`assets/fonts/Roboto-LICENSE.txt`), the Material
 Icons font under CC BY 4.0 (`assets/licenses/MaterialIcons_LICENSE.txt`), and the four
 transport glyphs come from Apache-2.0 and CC0 sources
-(`assets/fonts/TransportGlyphs-ATTRIBUTION.txt`).
+(`assets/fonts/TransportGlyphs-ATTRIBUTION.txt`). The names and symbols of the currency
+catalog come from the Unicode CLDR, under the Unicode License v3
+(`assets/licenses/cldr-LICENSE.txt`).
 
 ## Disclaimer
 

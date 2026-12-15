@@ -8,6 +8,8 @@ exact commits.
 - **Fetch exchange rates.** *Update rates* in the currency settings fetches current
   reference rates from Frankfurter for every currency it knows, and each fetched rate shows
   the day it is from.
+- **Pick a currency by name.** When you add a currency, the code field suggests every
+  currency whose rates can be fetched, by code or name, and fills in its symbol.
 - **More precise exchange rates.** A rate for a currency worth a small fraction of the base
   currency, such as the Vietnamese dong against the euro, is now kept in full instead of
   being rounded to one or two digits.

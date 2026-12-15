@@ -286,7 +286,12 @@
   "currencyAddTitle": "Neue Währung",
   "currencyEditTitle": "Währung bearbeiten",
   "currencyCode": "Code",
-  "currencyCodeHint": "z. B. JPY",
+  "currencyCodeSearchHint": "Code oder Name, z. B. JPY oder Yen",
+  "currencyCatalogMatch": "{name} · Kurse abrufbar",
+  "@currencyCatalogMatch": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "currencyCatalogNoMatch": "Für diesen Code lassen sich keine Kurse abrufen.",
   "currencyCodeRequired": "Code eingeben",
   "currencySymbol": "Symbol",
   "currencySymbolHint": "z. B. ¥",

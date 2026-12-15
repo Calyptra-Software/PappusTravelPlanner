@@ -360,7 +360,13 @@
   "currencyAddTitle": "New currency",
   "currencyEditTitle": "Edit currency",
   "currencyCode": "Code",
-  "currencyCodeHint": "e.g. JPY",
+  "currencyCodeSearchHint": "A code or a name, e.g. JPY or yen",
+  "currencyCatalogMatch": "{name} · rates can be fetched",
+  "@currencyCatalogMatch": {
+    "description": "Under the code of a currency being added: its name, and that Update rates finds a rate for it",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "currencyCatalogNoMatch": "Rates for this code cannot be fetched.",
   "currencyCodeRequired": "Enter a code",
   "currencySymbol": "Symbol",
   "currencySymbolHint": "e.g. ¥",

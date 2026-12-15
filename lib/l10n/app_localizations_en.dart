@@ -892,7 +892,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get currencyCode => 'Code';
 
   @override
-  String get currencyCodeHint => 'e.g. JPY';
+  String get currencyCodeSearchHint => 'A code or a name, e.g. JPY or yen';
+
+  @override
+  String currencyCatalogMatch(String name) {
+    return '$name · rates can be fetched';
+  }
+
+  @override
+  String get currencyCatalogNoMatch => 'Rates for this code cannot be fetched.';
 
   @override
   String get currencyCodeRequired => 'Enter a code';

@@ -23,6 +23,8 @@ flutter run -d <android|chrome|linux>                    # run; list targets wit
 
 dart run tool/build_country_outlines.dart \
   ne_10m_admin_0_countries.geojson assets/geo/countries.json   # rebuild the country outlines
+dart run tool/build_currency_catalog.dart \
+  lib/features/costs/domain/currency_catalog_data.dart        # rebuild the currency catalog
 ```
 
 Regenerate code after editing anything under generation:

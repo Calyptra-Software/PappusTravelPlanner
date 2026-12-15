@@ -1615,11 +1615,23 @@ abstract class AppLocalizations {
   /// **'Code'**
   String get currencyCode;
 
-  /// No description provided for @currencyCodeHint.
+  /// No description provided for @currencyCodeSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g. JPY'**
-  String get currencyCodeHint;
+  /// **'A code or a name, e.g. JPY or yen'**
+  String get currencyCodeSearchHint;
+
+  /// Under the code of a currency being added: its name, and that Update rates finds a rate for it
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · rates can be fetched'**
+  String currencyCatalogMatch(String name);
+
+  /// No description provided for @currencyCatalogNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Rates for this code cannot be fetched.'**
+  String get currencyCatalogNoMatch;
 
   /// No description provided for @currencyCodeRequired.
   ///

@@ -884,7 +884,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get currencyCode => '代码';
 
   @override
-  String get currencyCodeHint => '例如：JPY';
+  String get currencyCodeSearchHint => 'A code or a name, e.g. JPY or yen';
+
+  @override
+  String currencyCatalogMatch(String name) {
+    return '$name · rates can be fetched';
+  }
+
+  @override
+  String get currencyCatalogNoMatch => 'Rates for this code cannot be fetched.';
 
   @override
   String get currencyCodeRequired => '请输入代码';

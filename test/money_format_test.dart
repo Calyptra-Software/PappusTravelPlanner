@@ -138,6 +138,13 @@ void main() {
       );
     });
 
+    test('a currency can be converted once it has a rate, the base always', () {
+      final book = currencyBook(rates: {'USD': 0.9});
+      expect(book.byCode('EUR')!.hasRate, isTrue);
+      expect(book.byCode('USD')!.hasRate, isTrue);
+      expect(book.byCode('GBP')!.hasRate, isFalse);
+    });
+
     test('omits the equivalent when a currency has no rate', () {
       final totals = {'USD': 5000, 'EUR': 34990};
       expect(

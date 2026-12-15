@@ -11,6 +11,7 @@ import '../../../data/database/daos/currency_dao.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/currency_providers.dart';
 import '../data/exchange_rate_client.dart';
+import '../domain/currency_catalog.dart';
 
 /// Frankfurter's own site, credited where the rates are fetched.
 const String kFrankfurterSiteUrl = 'https://frankfurter.dev/';
@@ -459,6 +460,11 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
   late final _symbolController = TextEditingController(
     text: widget.initial?.symbol ?? '',
   );
+  final _codeFocus = FocusNode();
+
+  /// The symbol last filled in from the catalog, so picking another entry
+  /// replaces it while a symbol the user typed is kept.
+  String? _catalogSymbol;
 
   /// The rate as the field first shows it, to tell an edit from none.
   late final String _initialRateText = widget.initial?.rate == null
@@ -470,8 +476,31 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
   void dispose() {
     _codeController.dispose();
     _symbolController.dispose();
+    _codeFocus.dispose();
     _rateController.dispose();
     super.dispose();
+  }
+
+  /// Under the code: the currency's name and that its rate can be fetched, or
+  /// that it cannot. Nothing while the field is empty.
+  String? _codeHelp(AppLocalizations l10n) {
+    final code = _codeController.text.trim();
+    if (code.isEmpty) return null;
+    final known = catalogCurrency(code);
+    return known == null
+        ? l10n.currencyCatalogNoMatch
+        : l10n.currencyCatalogMatch(known.nameIn(l10n.localeName));
+  }
+
+  /// Takes an entry picked from the catalog, and its symbol unless the user
+  /// typed one of their own.
+  void _pickFromCatalog(CatalogCurrency currency) {
+    final symbol = _symbolController.text.trim();
+    if (symbol.isEmpty || symbol == _catalogSymbol) {
+      _symbolController.text = currency.symbol;
+      _catalogSymbol = currency.symbol;
+    }
+    setState(() {});
   }
 
   void _submit() {
@@ -501,26 +530,51 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextFormField(
-              controller: _codeController,
-              autofocus: widget.initial == null,
-              textCapitalization: TextCapitalization.characters,
-              inputFormatters: [LengthLimitingTextInputFormatter(8)],
-              decoration: InputDecoration(
-                labelText: l10n.currencyCode,
-                hintText: l10n.currencyCodeHint,
+            // Typing filters the catalog by code or name; a code that is in
+            // none is still taken as typed.
+            RawAutocomplete<CatalogCurrency>(
+              textEditingController: _codeController,
+              focusNode: _codeFocus,
+              displayStringForOption: (c) => c.code,
+              optionsBuilder: (value) => searchCatalog(
+                value.text,
+                l10n.localeName,
+                exclude: widget.takenCodes,
               ),
-              // The rate field's helper names this code ("what one JPY is worth
-              // in EUR"), so it has to follow what is being typed.
-              onChanged: (_) => setState(() {}),
-              validator: (value) {
-                final code = (value ?? '').trim().toUpperCase();
-                if (code.isEmpty) return l10n.currencyCodeRequired;
-                if (widget.takenCodes.contains(code)) {
-                  return l10n.currencyCodeTaken;
-                }
-                return null;
-              },
+              onSelected: _pickFromCatalog,
+              fieldViewBuilder: (context, controller, focusNode, onSubmit) =>
+                  TextFormField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    autofocus: widget.initial == null,
+                    textCapitalization: TextCapitalization.characters,
+                    inputFormatters: [LengthLimitingTextInputFormatter(8)],
+                    decoration: InputDecoration(
+                      labelText: l10n.currencyCode,
+                      hintText: l10n.currencyCodeSearchHint,
+                      helperText: _codeHelp(l10n),
+                      helperMaxLines: 2,
+                    ),
+                    // The rate field's helper names this code ("what one JPY is
+                    // worth in EUR"), and the helper above says whether its rate
+                    // can be fetched, so both follow what is being typed.
+                    onChanged: (_) => setState(() {}),
+                    onFieldSubmitted: (_) => onSubmit(),
+                    validator: (value) {
+                      final code = (value ?? '').trim().toUpperCase();
+                      if (code.isEmpty) return l10n.currencyCodeRequired;
+                      if (widget.takenCodes.contains(code)) {
+                        return l10n.currencyCodeTaken;
+                      }
+                      return null;
+                    },
+                  ),
+              optionsViewBuilder: (context, onSelected, options) =>
+                  _CatalogOptions(
+                    options: options,
+                    onSelected: onSelected,
+                    localeName: l10n.localeName,
+                  ),
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -572,6 +626,50 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
         ),
         FilledButton(onPressed: _submit, child: Text(l10n.save)),
       ],
+    );
+  }
+}
+
+/// The catalog entries matching the code field, below it: code, name and
+/// symbol, tap to take one.
+class _CatalogOptions extends StatelessWidget {
+  const _CatalogOptions({
+    required this.options,
+    required this.onSelected,
+    required this.localeName,
+  });
+
+  final Iterable<CatalogCurrency> options;
+  final AutocompleteOnSelected<CatalogCurrency> onSelected;
+  final String localeName;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = options.toList();
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      child: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 240),
+          child: ListView.builder(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            itemCount: list.length,
+            itemBuilder: (context, index) {
+              final currency = list[index];
+              return ListTile(
+                dense: true,
+                title: Text(currency.code),
+                subtitle: Text(currency.nameIn(localeName)),
+                trailing: Text(currency.symbol),
+                onTap: () => onSelected(currency),
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

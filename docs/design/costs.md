@@ -40,6 +40,20 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   follows something the user did, and `SECURITY.md` says which. A currency the server lacks
   keeps its rate and is named in the snackbar, and the rates are written only if the base is
   still the one they were asked against.
+- **A currency is picked from a catalog of the ones Frankfurter has rates for**, since a
+  rate is found by the code alone and a made-up or misspelled one gets none.
+  `kCurrencyCatalog` (`features/costs/domain/`) ships with the app rather than being asked
+  for when the dialog opens, which would contact a server without a press; it changes rarely
+  (a new currency, one replaced by the euro), and rebuilding it is one command.
+  `tool/build_currency_catalog.dart` builds it from Frankfurter's `/v2/currencies` (type
+  `currency`: no crypto assets, no metals) and takes names and the suggested symbol from the
+  Unicode CLDR, so no name is translated by hand, Chinese included; the English CLDR symbol
+  is the unambiguous one (`CN¥`, not `¥`). The code field is an autocomplete over code and
+  name, a pick fills in the symbol unless one was typed, and the helper below says whether
+  rates for the code can be fetched. A code typed by hand is still taken. A server set in
+  settings may know a few codes more or fewer; the catalog describes the public one. CLDR's
+  license is shown on the license page (`core/licenses.dart`), as its notice asks to travel
+  with every copy.
 - **The maths stays per-currency; conversion is only ever an extra line.** `core/format/money_format.dart`
   holds the pure `CurrencyInfo` / `CurrencyBook` — a lookup by row id *and* by code, plus the
   base and the display order — that everything printing money reads (`currencyBookProvider`;

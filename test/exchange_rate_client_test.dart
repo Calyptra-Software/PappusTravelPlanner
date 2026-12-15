@@ -77,6 +77,23 @@ void main() {
   });
 
   group('ExchangeRateClient', () {
+    test('makes its own HTTP client when given none, and closes it', () {
+      final client = ExchangeRateClient();
+      expect(client.server, kFrankfurterUrl);
+      client.close();
+    });
+
+    test('an exception says what failed', () {
+      expect(
+        const ExchangeRateException(
+          ExchangeRateFailure.offline,
+          'Connection refused',
+        ).toString(),
+        'ExchangeRateException(ExchangeRateFailure.offline): '
+        'Connection refused',
+      );
+    });
+
     test('asks for every rate against the base, and names itself', () async {
       late http.Request sent;
       final client = ExchangeRateClient(
