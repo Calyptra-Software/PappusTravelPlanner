@@ -1258,6 +1258,16 @@ void main() {
       );
     });
 
+    test('a stop from a feed the router no longer has is unknown', () async {
+      expect(
+        await failureFor(
+          404,
+          '{"error":"unknown feed id \\"de-extra-realtime\\""}',
+        ),
+        TransportSearchFailure.unknownLocation,
+      );
+    });
+
     test('a refusal in other words is an error, not a lost signal', () async {
       expect(
         await failureFor(503, '<html>Service Unavailable</html>'),

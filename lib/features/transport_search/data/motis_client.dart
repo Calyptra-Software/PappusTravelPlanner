@@ -445,7 +445,11 @@ class TransportSearchException implements Exception {
     if (said.contains('outside of loaded timetable window')) {
       return TransportSearchFailure.outsideTimetable;
     }
-    if (said.contains('Could not find timetable location')) {
+    // A stop id is `<feed>_<stop>`, and the router says it two ways: an
+    // unknown stop in a feed it has, or a feed it no longer has at all (a stop
+    // imported from a feed since dropped), which is the same stale end.
+    if (said.contains('Could not find timetable location') ||
+        said.contains('unknown feed id')) {
       return TransportSearchFailure.unknownLocation;
     }
     return TransportSearchFailure.failed;

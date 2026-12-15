@@ -5,6 +5,10 @@ exact commits.
 
 ## Unreleased
 
+- **Stops the connection service no longer knows.** When a journey's stop has disappeared
+  from the connection service, the app now says that it doesn't know one of the places and
+  offers to adjust the search, instead of reporting an error and skipping the remaining
+  journeys.
 - **Fewer downloads when replanning a ski route.** Moving or deleting a waypoint on a ski
   route no longer downloads pistes and lifts again where the route stays within areas
   already loaded, and the app asks the server for one area at a time, so it reports a busy

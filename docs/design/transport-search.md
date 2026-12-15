@@ -262,9 +262,12 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   imported from one server carries its stop and trip ids (`fromPlaceId`, `sourceTripId`),
   which another server need not know: a stop it does not know is a 404 `Could not find
   timetable location`, read as `unknownLocation`, which says so on the form and has the
-  end picked again, and a trip id it does not know falls back to the departure board as
-  for a rotated one. Checked against Transitous on 2026-11-22 with a made-up stop id. The
-  Transitous sources stay linked, since connections imported before were found there.
+  end picked again. A stop whose whole feed has gone is the same stale end in other words,
+  a 404 `unknown feed id` (Transitous dropped `de-extra-realtime`, which a routine's Schlump
+  still carried, found 2026-12-15), and is read the same way. A trip id it does not know
+  falls back to the departure board as for a rotated one. Checked against Transitous on
+  2026-11-22 with a made-up stop id. The Transitous sources stay linked, since connections
+  imported before were found there.
 - **A journey is read the same way before and after it is imported.** A connection found by
   the search and a run of legs the trip already holds are both mapped onto one
   `JourneyView` (`features/transport_search/journey_view.dart`, pure — plus the DB-side
