@@ -3322,6 +3322,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zwischen diesen Punkten wurde keine Route gefunden.';
 
   @override
+  String get routeFailureGaveUp =>
+      'Der Routing-Dienst hat die Suche abgebrochen, weil sie zu lange dauerte. Setz einen Wegpunkt dazwischen oder versuch es später noch einmal.';
+
+  @override
   String get routeFailureFailed =>
       'Der Routing-Dienst hat mit einem Fehler geantwortet.';
 

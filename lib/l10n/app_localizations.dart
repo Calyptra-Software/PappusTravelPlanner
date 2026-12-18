@@ -5455,6 +5455,12 @@ abstract class AppLocalizations {
   /// **'No route found between these points.'**
   String get routeFailureNoRoute;
 
+  /// No description provided for @routeFailureGaveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'The routing service gave up because the search took too long. Add a waypoint in between or try again later.'**
+  String get routeFailureGaveUp;
+
   /// No description provided for @routeFailureFailed.
   ///
   /// In en, this message translates to:

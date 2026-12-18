@@ -64,8 +64,22 @@ answered (*Ski runs*).
   (*Ski runs*, below).
 - **A refusal is told apart by its status**: none is unreachable, 400 is "no way between
   these points" with the server's words kept, 429, 502, 503 and 504 say the server is busy
-  (try again later), anything else is failed. Only one 400 text
-  ("datafile … not found") was observed; the others are assumed to be 400 too.
+  (try again later), anything else is failed. BRouter answers 400 to every error of a
+  search, though, so a search it stopped early is told apart by its text
+  (`RouteEngineFailure.gaveUp`). Observed on brouter.de: "datafile … not found" and
+  "operation killed by thread-priority-watchdog"; the timeout and memory texts are read
+  from its source.
+- **The second pass searches toward the destination** (`profile:pass2coefficient=1.0`).
+  When all its threads are taken, BRouter kills the oldest search once it is about two
+  seconds old, so on the busy public server a long section fails every time and a short
+  one seldom. BRouter's default second pass is a Dijkstra search without a direction. At
+  1.0 it is A* with the bound BRouter already prunes by (a meter costs at least 1), so the
+  way is the same: equal length, time and cost for car, bike, hiking and mountain bike
+  over 20 to 120 km (2026-12-18, one route each). Hamburg to Hoek van Holland by car was
+  then answered 9 times out of 13, against none out of 6 before; the rest is the server's
+  load. Hamburg to Munich by car and 500 km by bike were still killed, tried once each. Leaving the second pass out finds worse ways
+  (9.3 h instead of 6.4 h with the first pass at 2.0), so it stays. BRouter has read the
+  parameter since 1.6.3 at the latest.
 
 ## Ski runs
 

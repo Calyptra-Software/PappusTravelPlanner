@@ -1115,6 +1115,7 @@
   "routePisteExtreme": "Extrem",
   "routeFailureUnreachable": "Der Routing-Dienst ist nicht erreichbar.",
   "routeFailureNoRoute": "Zwischen diesen Punkten wurde keine Route gefunden.",
+  "routeFailureGaveUp": "Der Routing-Dienst hat die Suche abgebrochen, weil sie zu lange dauerte. Setz einen Wegpunkt dazwischen oder versuch es später noch einmal.",
   "routeFailureFailed": "Der Routing-Dienst hat mit einem Fehler geantwortet.",
   "routeFailureBusy": "Der Dienst ist gerade ausgelastet. Versuch es in ein paar Minuten noch einmal.",
   "routeFailureTooLarge": "Dieser Ski-Abschnitt reicht über ein zu großes Gebiet. Benenne einen Wegpunkt darauf, um ihn zu teilen.",

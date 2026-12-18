@@ -75,6 +75,12 @@ class BrouterRouteEngine implements RouteEngine {
         // The turns along the way, for navigating it, in the same answer:
         // `voicehints` (OsmAnd-style, the mode its geojson carries them in).
         'timode': '3',
+        // Let the second, exact pass search toward the destination instead of
+        // in every direction, which is BRouter's default. BRouter already drops
+        // ways on the bound that a meter costs at least 1, and 1.0 asks for no
+        // more than that, so the way found is the same. The default took long
+        // enough that brouter.de gave up on Hamburg to Hoek van Holland by car.
+        'profile:pass2coefficient': '1.0',
       },
     );
     final http.Response response;
