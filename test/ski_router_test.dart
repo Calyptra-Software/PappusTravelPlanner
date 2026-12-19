@@ -320,7 +320,7 @@ void main() {
       expect(
         path.duration,
         Duration(
-          seconds: path.segments!.fold(0, (s, e) => s + e.duration.inSeconds),
+          seconds: path.segments!.fold(0, (s, e) => s + e.duration!.inSeconds),
         ),
       );
     });
@@ -387,7 +387,7 @@ void main() {
       expect(
         path.duration,
         Duration(
-          seconds: chair.duration.inSeconds + gondola.duration.inSeconds,
+          seconds: chair.duration!.inSeconds + gondola.duration!.inSeconds,
         ),
       );
     });
@@ -535,7 +535,7 @@ void main() {
 
       expect(_kinds(path), [SegmentKind.walk, SegmentKind.lift]);
       expect(path.points.first, _at(0, 4));
-      expect(path.segments!.first.duration.inSeconds, closeTo(300 / 0.8, 10));
+      expect(path.segments!.first.duration!.inSeconds, closeTo(300 / 0.8, 10));
     });
 
     test('takes two waypoints or more', () {

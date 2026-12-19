@@ -894,6 +894,7 @@
   "navigationExitLeft": "Links ausfahren",
   "navigationExitRight": "Rechts ausfahren",
   "navigationRideLift": "Lift nehmen",
+  "navigationRideFerry": "Fähre nehmen",
   "navigationRide": "{name} nehmen",
   "navigationDescend": "Abfahren",
   "navigationDescendNamed": "Abfahrt über {name}",
@@ -1067,6 +1068,7 @@
   "routePlanHintEnd": "Tippe in der Karte auf {name}.",
   "routePlanStraightHint": "Wird als gerade Linie zwischen deinen Punkten gezeichnet.",
   "routePlanRouting": "Route wird berechnet …",
+  "routePlanPlusFerry": "+ Fähre",
   "routePlanStartTime": "Startzeit",
   "routePlanStartsAt": "Start {time}",
   "@routePlanStartsAt": {

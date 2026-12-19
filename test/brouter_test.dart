@@ -11,6 +11,7 @@ import 'package:travelplanner/features/route_planner/data/brouter_client.dart';
 import 'package:travelplanner/features/route_planner/data/brouter_parser.dart';
 import 'package:travelplanner/features/route_planner/domain/route_profile.dart';
 import 'package:travelplanner/features/route_planner/domain/route_turn.dart';
+import 'package:travelplanner/features/route_planner/domain/routed_path.dart';
 
 String _fixture(String name) => File('test/fixtures/$name').readAsStringSync();
 
@@ -79,6 +80,95 @@ void main() {
         ),
         throwsFormatException,
       );
+    });
+  });
+
+  group('a way over a ferry', () {
+    // Recorded from brouter.de on 2026-12-19, by car across the Elbe from
+    // Wischhafen to Glückstadt.
+    Map<String, dynamic> answer() =>
+        jsonDecode(_fixture('brouter_ferry_elbe.json')) as Map<String, dynamic>;
+    List<dynamic> messages(Map<String, dynamic> json) =>
+        ((json['features'] as List).first as Map)['properties']['messages']
+            as List;
+
+    test('comes back with the ferry apart from the roads', () {
+      final path = parseBrouterResponse(answer());
+
+      final segments = path.segments!;
+      expect(segments.map((s) => s.kind), [
+        SegmentKind.routed,
+        SegmentKind.ferry,
+        SegmentKind.routed,
+      ]);
+      expect(segments.map((s) => (s.start, s.end)), [
+        (0, 70),
+        (70, 103),
+        (103, 224),
+      ]);
+      expect(segments[1].lengthMeters, 5225);
+      expect(
+        segments.fold(0.0, (sum, s) => sum + s.lengthMeters),
+        path.lengthMeters,
+      );
+    });
+
+    test('is timed on the roads and not on the ferry', () {
+      final path = parseBrouterResponse(answer());
+
+      expect(path.duration, isNull);
+      expect(path.segments!.map((s) => s.duration?.inSeconds), [
+        286,
+        null,
+        2673 - 2180,
+      ]);
+    });
+
+    test('has one ferry where the map data has it in two pieces', () {
+      // By car from Puttgarden to Rødby, recorded the same day.
+      final path = parseBrouterResponse(
+        jsonDecode(_fixture('brouter_ferry_puttgarden.json')),
+      );
+
+      expect(path.segments!.map((s) => s.kind), [
+        SegmentKind.routed,
+        SegmentKind.ferry,
+        SegmentKind.routed,
+      ]);
+      expect(path.segments![1].lengthMeters, 32 + 18943);
+    });
+
+    test('stays one leg where the ferry cannot be placed on the line', () {
+      final json = answer();
+      final ferry = messages(
+        json,
+      ).firstWhere((row) => '${(row as List)[9]}'.contains('route=ferry'));
+      (ferry as List)[0] = '9000000';
+
+      final path = parseBrouterResponse(json);
+
+      expect(path.segments, isNull);
+      expect(path.duration, const Duration(seconds: 2674));
+    });
+
+    test('has no times on the roads where the router gave none', () {
+      final json = answer();
+      for (final row in messages(json)) {
+        (row as List).removeAt(11);
+      }
+
+      final path = parseBrouterResponse(json);
+
+      expect(path.segments, hasLength(3));
+      expect(path.segments!.map((s) => s.duration), everyElement(isNull));
+    });
+
+    test('a way without a ferry is one leg', () {
+      final path = parseBrouterResponse(
+        jsonDecode(_fixture('brouter_hiking_mountain.json')),
+      );
+
+      expect(path.segments, isNull);
     });
   });
 

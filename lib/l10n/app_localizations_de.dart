@@ -2609,6 +2609,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get navigationRideLift => 'Lift nehmen';
 
   @override
+  String get navigationRideFerry => 'Fähre nehmen';
+
+  @override
   String navigationRide(String name) {
     return '$name nehmen';
   }
@@ -3167,6 +3170,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get routePlanRouting => 'Route wird berechnet …';
+
+  @override
+  String get routePlanPlusFerry => '+ Fähre';
 
   @override
   String get routePlanStartTime => 'Startzeit';

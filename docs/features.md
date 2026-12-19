@@ -406,6 +406,11 @@ lifts keep their own time. A drive has no pace. *Straight line* draws a straight
 between your points and leaves the way of travel to you: set it on the entry, for a ski
 tour for instance, and it stays when the route is edited again.
 
+Where the way takes a ferry, the crossing becomes a leg of its own under ferry. How long it
+takes is not known, so the duration reads *+ ferry* and the legs after it get no times.
+Enter the crossing's departure and arrival on its entry, and *Edit route* counts them.
+Long ferries, such as Hoek van Holland to Harwich, are often not found.
+
 *Ski* finds the way over the pistes, lifts and funiculars of a ski area: up by lift, down
 by piste, and on foot for a few steps where a piste ends beside a lift; the few meters of
 piste from one lift to the next count as part of the next ride. *Pistes:* under the chips
@@ -451,8 +456,8 @@ With your location on, it says whether you are ahead of the plan or behind and w
 has you arrive, or that you are off the route.
 
 *Navigate* there follows you along the route on a map that keeps the screen on: the next
-turn, or on a ski day the next lift or descent, with how far it is, and how far there is
-to go. Going back along the route it says to turn
+turn or ferry, or on a ski day the next lift or descent, with how far it is, and how far
+there is to go. Going back along the route it says to turn
 around. Off the route it says so, and *Way back* asks the routing server once for the way
 to the route from where you are. A route saved before
 this version has no turns; opening it with *Edit route* and saving it again gives them.

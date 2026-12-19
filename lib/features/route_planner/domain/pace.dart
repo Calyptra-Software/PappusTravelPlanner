@@ -123,9 +123,10 @@ Duration runningDuration({
 /// - By bike, the router's estimate divided by the factor.
 /// - On a ski run, each descent divided by the factor; a ride, its boarding
 ///   and a walk in ski boots are the lift's and the ground's, not the skier's.
-/// - A drive and a line drawn by hand as they are.
+/// - A drive and a line drawn by hand as they are, and a ferry too: its time
+///   is the timetable's, not the traveler's.
 ///
-/// [segment] is the part of a ski run the path is, where it is one.
+/// [segment] is the part of its run the path is, where it is one.
 Duration? pacedDuration(
   SectionMode mode,
   RoutedPath path,
@@ -135,6 +136,7 @@ Duration? pacedDuration(
   final factor = pace.factor;
   final duration = path.duration;
   return switch (mode) {
+    _ when segment?.kind == SegmentKind.ferry => duration,
     RoutedMode(profile: RouteProfile.foot) => hikingDuration(
       lengthMeters: path.lengthMeters,
       ascentMeters: path.ascentMeters ?? 0,

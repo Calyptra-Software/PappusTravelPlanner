@@ -198,6 +198,10 @@ void main() {
       'Take exit 2 at the roundabout',
     );
     expect(
+      cueText(const RideCue(0, mode: TransportMode.ferry), l10n),
+      'Take the ferry',
+    );
+    expect(
       cueText(const RideCue(0, name: 'Sonnenbahn'), l10n),
       'Take Sonnenbahn',
     );

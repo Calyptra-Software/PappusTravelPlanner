@@ -609,7 +609,7 @@ class SkiGraph {
       points: points,
       lengthMeters: segments.fold(0, (sum, s) => sum + s.lengthMeters),
       duration: Duration(
-        seconds: segments.fold(0, (sum, s) => sum + s.duration.inSeconds),
+        seconds: parts.fold(0, (sum, part) => sum + part.seconds.round()),
       ),
       segments: foldTransfers(segments),
       waypointIndices: _waypointIndices(points, reached),
@@ -650,6 +650,8 @@ class SkiGraph {
       SegmentKind.walk => part.meters < kFoldWalkMeters,
       SegmentKind.descent => part.meters < kFoldDescentMeters,
       SegmentKind.lift => false,
+      // Parts of a routed run, never of a ski run.
+      SegmentKind.routed || SegmentKind.ferry => false,
     };
     var i = 0;
     while (i < parts.length) {

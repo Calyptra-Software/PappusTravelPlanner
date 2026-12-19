@@ -327,9 +327,31 @@ class TourPlannerController extends Notifier<TourPlannerState> {
     final grown = tourRuns(after).firstWhere((r) => r.first == run.first);
     final key = runKey(after, grown);
     if (path != null && key != null) {
-      state = state.copyWith(paths: {...state.paths, key: path});
+      state = state.copyWith(
+        paths: {
+          ...state.paths,
+          key: _withPointAt(path, section - run.first + 1, position),
+        },
+      );
     }
     _setTour(after);
+  }
+
+  /// [path] with one more waypoint, at [position] on its line, as the
+  /// [index]th: a line divided into legs has to know which of them it is in.
+  static RoutedPath _withPointAt(RoutedPath path, int index, LatLng position) {
+    final segments = path.segments;
+    if (segments == null) return path;
+    final reached = path.waypointIndices ?? [0, path.points.length - 1];
+    if (index >= reached.length) return path;
+    return path.inSegments(
+      segments,
+      waypointIndices: [
+        ...reached.take(index),
+        nearestIndex(path.points, position, reached[index - 1], reached[index]),
+        ...reached.skip(index),
+      ],
+    );
   }
 
   /// Routes every ski run of the tour, and the next one, with no piste harder

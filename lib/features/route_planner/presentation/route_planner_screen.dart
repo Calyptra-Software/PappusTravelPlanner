@@ -1047,6 +1047,8 @@ class _PlannerPanel extends StatelessWidget {
                 text:
                     ' ${formatStayDuration(l10n, (duration.inSeconds / 60).ceil())}',
               ),
+              if (totals.withoutFerry)
+                TextSpan(text: ' ${l10n.routePlanPlusFerry}'),
             ],
           ],
         ),

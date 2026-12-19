@@ -143,6 +143,19 @@ void main() {
     expect(back.seconds, 6204);
   });
 
+  test('a ferry keeps the profile of its run, also turned round', () {
+    final encoded = encodeRoutePlan(
+      const RoutePlan(tour: 't1', ferry: 'car', part: 'ferry'),
+    );
+
+    for (final plan in [encoded, reversedRoutePlan(encoded)]) {
+      expect(decodeRoutePlan(plan)!.ferry, 'car');
+      expect(decodeRoutePlan(plan)!.part, 'ferry');
+      // What an app from before ferries were told apart reads.
+      expect(decodeRoutePlan(plan)!.profile, isNull);
+    }
+  });
+
   test('a place keeps its stay, also turned round', () {
     final encoded = encodeRoutePlan(
       const RoutePlan(tour: 't1', stayMinutes: 45),

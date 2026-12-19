@@ -44,6 +44,23 @@ class RoutedPath {
     );
   }
 
+  /// This path divided into [segments], with each waypoint it was asked with
+  /// at [waypointIndices] along it.
+  RoutedPath inSegments(
+    List<PathSegment> segments, {
+    List<int>? waypointIndices,
+  }) => RoutedPath(
+    points: points,
+    lengthMeters: lengthMeters,
+    elevations: elevations,
+    ascentMeters: ascentMeters,
+    descentMeters: descentMeters,
+    duration: duration,
+    segments: segments,
+    waypointIndices: waypointIndices,
+    turns: turns,
+  );
+
   /// The line, in travel order. At least two points.
   final List<LatLng> points;
 
@@ -62,12 +79,14 @@ class RoutedPath {
   final double? descentMeters;
 
   /// How long the router expects the stretch to take. An estimate for a
-  /// traveler it knows nothing about.
+  /// traveler it knows nothing about. Null where a ferry is part of it, whose
+  /// crossing no router here can time ([SegmentKind.ferry]).
   final Duration? duration;
 
   /// The parts of the line that are traveled differently, in order, where the
-  /// router told them apart: a ski day's lift rides, descents and walks. Each
-  /// becomes a leg of its own. Null for a line that is one leg.
+  /// router told them apart: a ski day's lift rides, descents and walks, or a
+  /// ferry and the roads on either side of it. Each becomes a leg of its own.
+  /// Null for a line that is one leg.
   final List<PathSegment>? segments;
 
   /// Where along [points] each waypoint the router was asked with was reached,
@@ -88,15 +107,16 @@ class RoutedPath {
 /// A point shared by two of them is kept once. Lengths and durations add up
 /// (no duration where one has none), heights are kept only when every path
 /// has them, and the climb is counted again over the whole, as for every line
-/// with heights. Where every path has [RoutedPath.segments], so does the
-/// result, and a descent or a walk running across the joint is one; a
-/// transfer that only the joining makes whole is folded ([foldTransfers]).
+/// with heights. Where a path has [RoutedPath.segments], so does the result,
+/// one without them being a single [SegmentKind.routed] one, and what runs
+/// across the joint is one segment, a lift excepted; a transfer that only the
+/// joining makes whole is folded ([foldTransfers]).
 RoutedPath joinPaths(List<RoutedPath> paths) {
   if (paths.length == 1) return paths.single;
   final points = <LatLng>[];
   final elevations = <double>[];
   final withHeights = paths.every((path) => path.elevations != null);
-  final withSegments = paths.every((path) => path.segments != null);
+  final withSegments = paths.any((path) => path.segments != null);
   final segments = <PathSegment>[];
   final turns = <RouteTurn>[];
   final reached = <int>[0];
@@ -124,7 +144,8 @@ RoutedPath joinPaths(List<RoutedPath> paths) {
       }
     }
     if (withSegments) {
-      for (final (index, segment) in path.segments!.indexed) {
+      for (final (index, segment)
+          in (path.segments ?? [_wholeOf(path)]).indexed) {
         final shifted = PathSegment(
           start: index == 0 ? from : segment.start + base,
           end: segment.end + base,
@@ -161,18 +182,11 @@ RoutedPath joinPaths(List<RoutedPath> paths) {
     lengthMeters: meters,
     elevations: withHeights ? elevations : null,
     duration: timed ? Duration(seconds: seconds) : null,
-  );
-  return RoutedPath(
-    points: measured.points,
-    lengthMeters: measured.lengthMeters,
-    elevations: measured.elevations,
-    ascentMeters: measured.ascentMeters,
-    descentMeters: measured.descentMeters,
-    duration: measured.duration,
-    segments: withSegments ? foldTransfers(segments) : null,
-    waypointIndices: withSegments ? reached : null,
     turns: turns,
   );
+  return withSegments
+      ? measured.inSegments(foldTransfers(segments), waypointIndices: reached)
+      : measured;
 }
 
 /// A descent between two lift rides shorter than this is no run but the way
@@ -211,13 +225,26 @@ List<PathSegment> foldTransfers(List<PathSegment> segments) {
         fromName: next.fromName,
         toName: next.toName,
         lengthMeters: segment.lengthMeters + next.lengthMeters,
-        duration: segment.duration + next.duration,
+        duration: _together(segment.duration, next.duration),
       ),
     );
     i++;
   }
   return folded;
 }
+
+/// [path], which is one leg, as the one segment it is.
+PathSegment _wholeOf(RoutedPath path) => PathSegment(
+  start: 0,
+  end: path.points.length - 1,
+  kind: SegmentKind.routed,
+  lengthMeters: path.lengthMeters,
+  duration: path.duration,
+);
+
+/// Both durations together; null where either is not known.
+Duration? _together(Duration? a, Duration? b) =>
+    a == null || b == null ? null : a + b;
 
 /// Within about a meter.
 bool _closeTo(LatLng a, LatLng b) =>
@@ -238,7 +265,7 @@ PathSegment _merged(PathSegment a, PathSegment b) {
     end: b.end,
     kind: a.kind,
     lengthMeters: a.lengthMeters + b.lengthMeters,
-    duration: a.duration + b.duration,
+    duration: _together(a.duration, b.duration),
     name: names.isEmpty ? null : names.join(', '),
     fromName: a.fromName,
     toName: b.toName,
@@ -256,6 +283,13 @@ enum SegmentKind {
 
   /// Walked, between a piste and a lift.
   walk,
+
+  /// Traveled as the run itself is, by its routing profile: the way to a ferry
+  /// and the way on from it.
+  routed,
+
+  /// Crossed by ferry, on a routed run.
+  ferry,
 }
 
 /// One part of a [RoutedPath] that is traveled one way: points [start] to
@@ -280,7 +314,12 @@ class PathSegment {
   final int end;
   final SegmentKind kind;
   final double lengthMeters;
-  final Duration duration;
+
+  /// Null on a [SegmentKind.ferry] segment until somebody gave its entry
+  /// times: the router times a crossing by how it travels otherwise, which
+  /// makes one ferry half an hour by car and a quarter by bike, and knows
+  /// nothing of a timetable or the wait for it.
+  final Duration? duration;
 
   /// The kind of lift, for a [SegmentKind.lift] segment only: one of
   /// [TransportMode.gondola], [TransportMode.chairLift] and
