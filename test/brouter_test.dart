@@ -207,6 +207,8 @@ void main() {
         expect(sent.url.queryParameters['format'], 'geojson');
         // The turns come in the same answer, asked for here.
         expect(sent.url.queryParameters['timode'], '3');
+        // Without it, brouter.de gives up on long sections.
+        expect(sent.url.queryParameters['profile:pass2coefficient'], '1.0');
         expect(sent.headers['User-Agent'], buildUserAgent('1.2.3'));
       },
     );
@@ -265,6 +267,29 @@ void main() {
         ),
       );
     });
+
+    for (final said in [
+      'operation killed by thread-priority-watchdog after 1 seconds',
+      'pass1 timeout after 60 seconds',
+      'memory limit reached',
+    ]) {
+      test('reports "$said" as given up, not as no route', () async {
+        final engine = BrouterRouteEngine(
+          httpClient: MockClient((_) async => http.Response(said, 400)),
+        );
+
+        await expectLater(
+          engine.route(waypoints: waypoints, profile: RouteProfile.car),
+          throwsA(
+            isA<RouteEngineException>().having(
+              (e) => e.failure,
+              'failure',
+              RouteEngineFailure.gaveUp,
+            ),
+          ),
+        );
+      });
+    }
 
     test('reports any other refusal as failed', () async {
       final engine = BrouterRouteEngine(

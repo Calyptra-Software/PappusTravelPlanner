@@ -3304,6 +3304,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routeFailureNoRoute => 'No route found between these points.';
 
   @override
+  String get routeFailureGaveUp =>
+      'The routing service gave up because the search took too long. Add a waypoint in between or try again later.';
+
+  @override
   String get routeFailureFailed =>
       'The routing service answered with an error.';
 

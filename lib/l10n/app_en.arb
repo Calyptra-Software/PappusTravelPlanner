@@ -1842,6 +1842,7 @@
   "routePisteExtreme": "Extreme",
   "routeFailureUnreachable": "Couldn't reach the routing service.",
   "routeFailureNoRoute": "No route found between these points.",
+  "routeFailureGaveUp": "The routing service gave up because the search took too long. Add a waypoint in between or try again later.",
   "routeFailureFailed": "The routing service answered with an error.",
   "routeFailureBusy": "The service is busy. Try again in a few minutes.",
   "routeFailureTooLarge": "This ski section spans too large an area. Name a waypoint along it to split it.",

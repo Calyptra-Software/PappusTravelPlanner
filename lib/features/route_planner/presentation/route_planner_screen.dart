@@ -1232,6 +1232,7 @@ String routeFailureText(RouteEngineFailure failure, AppLocalizations l10n) =>
     switch (failure) {
       RouteEngineFailure.unreachable => l10n.routeFailureUnreachable,
       RouteEngineFailure.noRoute => l10n.routeFailureNoRoute,
+      RouteEngineFailure.gaveUp => l10n.routeFailureGaveUp,
       RouteEngineFailure.busy => l10n.routeFailureBusy,
       RouteEngineFailure.tooLarge => l10n.routeFailureTooLarge,
       RouteEngineFailure.failed => l10n.routeFailureFailed,

@@ -61,9 +61,21 @@ class RouteEngineException implements Exception {
       return RouteEngineFailure.busy;
     }
     if (statusCode == null) return RouteEngineFailure.unreachable;
-    if (statusCode == 400) return RouteEngineFailure.noRoute;
+    if (statusCode == 400) {
+      return _gaveUp.hasMatch(serverMessage ?? '')
+          ? RouteEngineFailure.gaveUp
+          : RouteEngineFailure.noRoute;
+    }
     return RouteEngineFailure.failed;
   }
+
+  /// What BRouter says, also with a 400, when it stopped a search before its
+  /// end: "operation killed by thread-priority-watchdog after 1 seconds" (the
+  /// server was full, and this search the oldest), "pass1 timeout after 60
+  /// seconds" or "memory limit reached".
+  static final _gaveUp = RegExp(
+    r'killed by|timeout after|memory limit reached',
+  );
 
   @override
   String toString() => 'RouteEngineException: $message';
@@ -77,6 +89,11 @@ enum RouteEngineFailure {
   /// The router answered that it has no way between these points: one of them
   /// lies where it has no data or no path within reach.
   noRoute,
+
+  /// The router stopped searching before its end, which says nothing about
+  /// whether there is a way. It happens to long sections first, so a waypoint
+  /// in between helps.
+  gaveUp,
 
   /// The server is overloaded or asks to slow down (429, 502, 503, 504):
   /// trying again later may well work.

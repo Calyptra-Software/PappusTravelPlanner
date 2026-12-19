@@ -8,6 +8,9 @@ exact commits.
 - **Fetch exchange rates.** *Update rates* in the currency settings fetches current
   reference rates from Frankfurter for every currency it knows, and each fetched rate shows
   the day it is from.
+- **Longer routes in the route planner.** Long sections, such as a drive across several
+  hundred kilometers, are now found more often. When the routing service gives up on one,
+  the app says so and suggests a waypoint in between, instead of claiming there is no route.
 - **Pick a currency by name.** When you add a currency, the code field suggests every
   currency whose rates can be fetched, by code or name, and fills in its symbol.
 - **More precise exchange rates.** A rate for a currency worth a small fraction of the base
