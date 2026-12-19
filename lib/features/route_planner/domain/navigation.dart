@@ -22,7 +22,8 @@ class TurnCue extends NavCue {
   final int exit;
 }
 
-/// Getting on a lift, on a ski run: its name and the mode it is filed under.
+/// Getting on a lift, on a ski run, or a ferry: its name and the mode it is
+/// filed under.
 class RideCue extends NavCue {
   const RideCue(super.along, {this.name, this.mode});
 
@@ -53,7 +54,11 @@ enum NavMode {
 
   /// On a ski run: a piste is wide, the line down it is one of many, and a
   /// lift's is the chord between its stations.
-  ski(metersPerSecond: 8, offRouteMeters: 100);
+  ski(metersPerSecond: 8, offRouteMeters: 100),
+
+  /// On a ferry, which keeps no closer to the line drawn for it than wind,
+  /// tide and other ships let it.
+  ferry(metersPerSecond: 8, offRouteMeters: 1000);
 
   const NavMode({required this.metersPerSecond, required this.offRouteMeters});
 
@@ -73,8 +78,8 @@ enum NavMode {
 }
 
 /// One leg of a route as navigation reads it: its line, the turns the router
-/// named on it, how it is traveled, and, for a leg of a ski run, what the leg
-/// is.
+/// named on it, how it is traveled, and, for a leg of a ski run or a ferry, what
+/// the leg is.
 class NavLeg {
   const NavLeg({
     required this.points,
@@ -88,7 +93,7 @@ class NavLeg {
   final List<RouteTurn> turns;
   final NavMode mode;
 
-  /// A lift ride's cue at the leg's start, without its position.
+  /// A lift ride's or a ferry's cue at the leg's start, without its position.
   final ({String? name, TransportMode? mode})? ride;
 
   /// A descent's cue at the leg's start, by the name the leg has.

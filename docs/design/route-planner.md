@@ -299,6 +299,28 @@ answered (*Ski runs*).
   same way; a run ends where the mode changes or at a waypoint that is named or marked as
   a place, since a leg carries names only at its ends. Waypoints inside a run only shape
   the line.
+- **A ferry is a leg of its own.** Every stock profile the app uses takes ferries, and the
+  crossing was filed as driving or cycling, its kilometers with it. BRouter's `messages`
+  (in every answer, a row per stretch of way with its tags) name it by `route=ferry`, so
+  `parseBrouterResponse` divides the path into `PathSegment`s, as a ski run's are, and
+  `tourEntries` lays them out; a path without a ferry has none and stays one leg. The
+  points where the legs meet are the router's (`TourWaypoint.byRouter`), without a name,
+  since BRouter gives none, and two ferries meeting at a pier are one leg for the same
+  reason. A row whose point is not on the line leaves the path undivided.
+- **A crossing has no duration until its entry has times.** BRouter times it as it times
+  the profile on a road: the Elbe ferry at Glückstadt took 32 minutes by car and 15 by
+  bike (2026-12-19). OSM's `duration` tag was not among the tags of the ferries looked at.
+  So `PathSegment.duration` is null there, and entries behind it are untimed like those
+  behind a straight line. Where the user gives the entry both planned times,
+  `savedTourOf` reads the crossing from them, as a place's stay is read. Asking the router
+  again about the run forgets it, and between two time zones it is off by their
+  difference, since entries know no zones.
+- **Long ferries are beyond brouter.de.** Hoek van Holland to Harwich was killed by the
+  watchdog on all 9 tries over six profiles, Dover to Calais on the one made, while
+  Puttgarden to Rødby was answered (2026-12-19). A stretch of the Harwich line alone is
+  answered, so the data has it; the likely reason is the cost a ferry is given, which makes
+  the search spread far over land first. Valhalla on the FOSSGIS server gave Hoek van
+  Holland to Harwich in 0.3 s, with the ferry's name and OSM's duration.
 - **A waypoint marked as a place becomes an entry of its own** between the leg that
   reaches it and the one that leaves it (`tourEntries`). A name alone does not: a car park
   names the ends of two legs without being a stop in the plan.
@@ -341,7 +363,10 @@ answered (*Ski runs*).
   start at the remembered paces. An older app ignores the field, so the `.tpt` version is
   not bumped.
 - **A total is given only when every leg has a figure** (`tourTotals`). A duration that
-  left out the hand-drawn descent would read as the whole tour's.
+  left out the hand-drawn descent would read as the whole tour's. A ferry of unknown
+  duration is the exception, because the total says so (`TourTotals.withoutFerry`, *+
+  ferry*): the time on the road is worth having, and a short ferry on a long ride would
+  otherwise take the whole figure away.
 
 ## Into the itinerary
 
@@ -402,7 +427,12 @@ answered (*Ski runs*).
   with the plan's columns only; its planned times are rewritten only when the tour has a
   start time, and only its *routed* line is replaced, a recording on it staying. A row no
   entry keeps is deleted with the rescue `replaceJourneyLegs` gives (costs and files to
-  the group). The slot, the group and the option are kept. A place is paired with the
+  the group). **A ferry is the exception to position**: it is the same entry while it runs
+  between the same two piers (`SavedTour.ferryItems`), whatever waypoints were set or moved
+  around it, since a booking is for the crossing; a run laid out anew would otherwise
+  replace it with its title, notes and files. The way up to the first ferry counts as a leg
+  split there, so a route saved before ferries were told apart keeps its entry. The slot,
+  the group and the option are kept. A place is paired with the
   waypoint the leg before it ends at, or the first.
 - **A place's name is its `location`**, as in the entry's form, and its title stays the
   user's. The planner once wrote the name as the title; such a place is still read, and
@@ -417,7 +447,10 @@ answered (*Ski runs*).
   the point has no name and the way of travel stays** (`_meetAsLegs`): the planner would
   read them as one leg, and saving would delete the second.
 - **A profile this version does not know cannot be opened** (`savedTourOf` answers null),
-  rather than opened with a section it would save back as something else. The button then
+  rather than opened with a section it would save back as something else. A ferry's plan
+  uses this: it names its profile in `RoutePlan.ferry` and leaves `profile` out, so an app
+  from before ferries were told apart does not open the route, where it would have taken
+  the last leg's line for the whole run's. The `.tpt` version is not bumped. The button then
   says so in a snack bar (`routeEditUnavailable`) instead of doing nothing.
 - **The door is the run's label, beside *Show journey*** (`GroupRunTile.onEditRoute`),
   and the leg itself for a planned leg standing alone (`TimelineTile.onEditRoute`), the
@@ -593,7 +626,8 @@ answered (*Ski runs*).
   profile, a ski run's part, or a drawn line's mode): a cue is said by the seconds it is
   away, not by meters (*Now* some 3 s ahead, at least 10 m), and the room beside the line
   is 35 m on foot, where a street beside is another way, up to 100 m on a ski run, whose
-  line is one of many down a wide piste. The plan's 150 m (`kOnRouteMeters`) is only the
+  line is one of many down a wide piste, and 1 km on a ferry, whose course the map only
+  sketches. The plan's 150 m (`kOnRouteMeters`) is only the
   reach the tracker looks within.
 - **Navigating asks a reading every second** (`PositionDemand.navigation`), registered
   once the mark has its first, so the permission is settled. Android's default for a

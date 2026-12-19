@@ -6,7 +6,6 @@ import '../../../data/database/route_plan.dart';
 import '../../../data/database/tables.dart';
 import '../../../data/database/track_points.dart';
 import '../../itinerary/entry_times.dart';
-import '../../map/elevation.dart';
 import '../../map/map_features.dart';
 import '../domain/pace.dart';
 import '../domain/piste_difficulty.dart';
@@ -30,6 +29,7 @@ class SavedTour {
     this.placeItems = const {},
     this.namedByTitle = const {},
     this.runParts = const {},
+    this.ferryItems = const [],
     this.paces = const {},
     this.adoptedEnds,
     this.nextMode,
@@ -50,10 +50,14 @@ class SavedTour {
   /// times it was saved with, whatever pace was set since.
   final Map<String, Pace> paces;
 
-  /// The legs a ski run was laid out as, in order, by the keys of the run's
-  /// two ends: what each leg is ([RoutePlan.part]), what it was called, and
-  /// its entry. What saving the tour again keeps of a ski run.
+  /// The legs a run was laid out as, where it was several (a ski run, a way
+  /// over a ferry), in order, by the keys of the run's two ends: what each leg
+  /// is ([RoutePlan.part]), what it was called, and its entry. What saving the
+  /// tour again keeps of such a run.
   final Map<(int, int), List<({String? part, String? title, int id})>> runParts;
+
+  /// The entry of each ferry, with the two piers it runs between.
+  final List<({LatLng from, LatLng to, int id})> ferryItems;
 
   /// The leg entry that runs between two of [tour]'s waypoints, by their
   /// `TourWaypoint.key`s, and the place entry that stands at one. What saving
@@ -282,14 +286,14 @@ List<ItineraryItem> tourItemsAround(
 
 /// Whether the legs [before] and [after], which meet with no place between
 /// them, stay two legs when opened as one tour (`tourRuns`): the way of travel
-/// changes, or the point they meet at has a name. The legs of a ski run meet
-/// wherever the router laid them out and are read back as they are.
+/// changes, or the point they meet at has a name. The legs a run was laid out
+/// as meet wherever the router had them meet and are read back as they are.
 bool _meetAsLegs(ItineraryItem before, ItineraryItem after) {
   final from = decodeRoutePlan(before.routePlan)!;
   final to = decodeRoutePlan(after.routePlan)!;
-  if (from.ski != null && to.ski != null) return true;
   final mode = _modeOf(from);
-  return mode == null ||
+  return from.isPart && to.isPart ||
+      mode == null ||
       mode != _modeOf(to) ||
       _nonEmpty(from.waypoints.last.name) != null ||
       _nonEmpty(before.toLocation) != null ||
@@ -343,16 +347,16 @@ SavedTour? savedTourOf(
   final waypoints = <TourWaypoint>[];
   final modes = <SectionMode>[];
   final paces = <String, Pace>{};
-  // The waypoint indices each leg runs between, to find its run again. A leg
-  // of a ski run may start or end at a point the router chose, which is no
-  // waypoint: it is placed at the waypoint before it, and on a ski run only
-  // its start counts.
+  // The waypoint indices each leg runs between, to find its run again. One of
+  // several legs of a run may start or end at a point the router chose, which
+  // is no waypoint: it is placed at the waypoint before it, and only its start
+  // counts.
   final spans = <({int first, int last})>[];
   // Where each leg's ends stand in [waypoints], where they are waypoints.
   final ends = <({int? from, int? to})>[];
   // Where the stretch begins and ends is a waypoint even where the router
-  // chose it: a part of a ski run a decision cut off (a lift moved into an
-  // option, say) begins and ends at stations, and would have no tour without
+  // chose it: a part of a run a decision cut off (a lift or a ferry moved into
+  // an option, say) begins and ends at stations, and would have no tour without
   // them.
   final start = legs.first.plan.waypoints.first;
   final finish = legs.last.plan.waypoints.last;
@@ -387,7 +391,7 @@ SavedTour? savedTourOf(
   final legItems = <(int, int), int>{};
   for (final (index, (:item, :plan)) in legs.indexed) {
     final span = spans[index];
-    if (plan.ski == null) legItems[(span.first, span.last)] = item.id;
+    if (!plan.isPart) legItems[(span.first, span.last)] = item.id;
     if (ends[index].from case final from?) {
       if (_nonEmpty(item.fromLocation) case final name?) names[from] = name;
     }
@@ -432,16 +436,16 @@ SavedTour? savedTourOf(
 
   final paths = <String, RoutedPath>{};
   final runs = tourRuns(tour);
-  // The legs of each ski run, in order, by the run's index.
-  final skiLegs = <int, List<int>>{};
+  // The legs of each run that is several, in order, by the run's index.
+  final partLegs = <int, List<int>>{};
   for (final (index, (:item, :plan)) in legs.indexed) {
     final span = spans[index];
-    if (plan.ski != null) {
+    if (plan.isPart) {
       final run = runs.indexWhere(
         (run) => run.first <= span.first && span.first < run.last,
       );
       if (run < 0) return null;
-      (skiLegs[run] ??= []).add(index);
+      (partLegs[run] ??= []).add(index);
       continue;
     }
     final run = runs
@@ -461,10 +465,10 @@ SavedTour? savedTourOf(
   }
   final runParts =
       <(int, int), List<({String? part, String? title, int id})>>{};
-  for (final MapEntry(key: runIndex, value: legIndices) in skiLegs.entries) {
+  for (final MapEntry(key: runIndex, value: legIndices) in partLegs.entries) {
     final run = runs[runIndex];
     final parts = [for (final index in legIndices) legs[index]];
-    final path = _storedSkiRun(
+    final path = _storedRun(
       parts,
       tracksOf,
       keyed.sublist(run.first, run.last + 1),
@@ -476,6 +480,15 @@ SavedTour? savedTourOf(
         (part: plan.part, title: _nonEmpty(item.title), id: item.id),
     ];
   }
+
+  // By the ends of the line, not the waypoints: one the user set at a pier
+  // stands where it was tapped, a few meters off.
+  final ferryItems = [
+    for (final (:item, :plan) in legs)
+      if (plan.ferry != null)
+        if (_storedPath(tracksOf(item.id), plan)?.points case final line?)
+          (from: line.first, to: line.last, id: item.id),
+  ];
 
   final groups = {for (final item in members) item.groupId};
   return SavedTour(
@@ -489,6 +502,7 @@ SavedTour? savedTourOf(
     placeItems: placeItems,
     namedByTitle: namedByTitle,
     runParts: runParts,
+    ferryItems: ferryItems,
     paces: paces,
   );
 }
@@ -518,6 +532,11 @@ String? _nonEmpty(String? text) {
 /// keeps its row for the first half, which starts where it did. Nothing is
 /// matched by position or by order alone, which would hand one entry's notes
 /// and photographs to another. Each row is kept at most once.
+///
+/// A ferry is the same entry while it runs between the same two piers,
+/// wherever the waypoints around it went: the booking is for the crossing. The
+/// road up to the first ferry counts as a leg split there, so that a route
+/// saved before ferries were told apart keeps its entry too.
 List<int?> keptEntryIds(List<TourEntry> entries, SavedTour saved) {
   final kept = List<int?>.filled(entries.length, null);
   final claimed = <int>{};
@@ -529,6 +548,9 @@ List<int?> keptEntryIds(List<TourEntry> entries, SavedTour saved) {
   for (final (index, entry) in entries.indexed) {
     kept[index] = switch (entry) {
       TourPlace(:final waypoint) => claim(saved.placeItems[waypoint.key]),
+      TourLeg(:final part?, :final path)
+          when part.segment.kind == SegmentKind.ferry =>
+        claim(_keptFerry(path.points.first, path.points.last, saved, claimed)),
       TourLeg(:final part?) => claim(_keptPart(part, saved)),
       TourLeg(:final from, :final to) when from.key != null && to.key != null =>
         claim(saved.legItems[(from.key!, to.key!)]),
@@ -539,16 +561,23 @@ List<int?> keptEntryIds(List<TourEntry> entries, SavedTour saved) {
   // ends at a point that lay inside that leg (a key between its ends, the keys
   // being the saved order) or was set since. A leg that merely starts at the
   // same point after a reorder is not a half of anything.
+  final startedAs = {
+    ...saved.legItems,
+    for (final MapEntry(:key, value: parts) in saved.runParts.entries)
+      if (parts.first case (part: 'routed', title: _, :final id)) key: id,
+  };
   for (final (index, entry) in entries.indexed) {
-    if (kept[index] != null || entry is! TourLeg || entry.part != null) {
-      continue;
-    }
-    final from = entry.from.key;
-    final to = entry.to.key;
+    if (kept[index] != null || entry is! TourLeg) continue;
+    final part = entry.part;
+    final startsRun =
+        part == null ||
+        (part.index == 0 && part.segment.kind == SegmentKind.routed);
+    if (!startsRun) continue;
+    final from = (part?.runFrom ?? entry.from).key;
+    final to = (part?.runTo ?? entry.to).key;
     if (from == null) continue;
-    for (final MapEntry(key: (first, last), value: id)
-        in saved.legItems.entries) {
-      final inside = to == null || (to > first && to < last);
+    for (final MapEntry(key: (first, last), value: id) in startedAs.entries) {
+      final inside = to == null || (to > first && to <= last);
       if (first == from && inside && !claimed.contains(id)) {
         kept[index] = claim(id);
         break;
@@ -558,9 +587,27 @@ List<int?> keptEntryIds(List<TourEntry> entries, SavedTour saved) {
   return kept;
 }
 
-/// The entry a leg of a ski run was saved as, if it is the same entry: its
-/// run runs between the same two waypoints, and the leg is the same ride or
-/// descent at the same place in it, by what it is and what it is called.
+/// The entry of the ferry from the pier at [from] to the one at [to], if the
+/// tour had it: the first of them not yet [claimed], for a ferry taken twice.
+int? _keptFerry(LatLng from, LatLng to, SavedTour saved, Set<int> claimed) {
+  bool same(LatLng a, LatLng b) =>
+      (a.latitude - b.latitude).abs() < 1e-5 &&
+      (a.longitude - b.longitude).abs() < 1e-5;
+  for (final ferry in saved.ferryItems) {
+    if (same(ferry.from, from) &&
+        same(ferry.to, to) &&
+        !claimed.contains(ferry.id)) {
+      return ferry.id;
+    }
+  }
+  return null;
+}
+
+/// The entry a leg of a run laid out as several was saved as, if it is the
+/// same entry: its run runs between the same two waypoints, and the leg is the
+/// same ride or descent at the same place in it, by what it is and what it is
+/// called. A road the router gave no name is told by its place alone, its
+/// title being the user's.
 int? _keptPart(TourLegPart part, SavedTour saved) {
   final from = part.runFrom.key;
   final to = part.runTo.key;
@@ -568,7 +615,9 @@ int? _keptPart(TourLegPart part, SavedTour saved) {
   final old = saved.runParts[(from, to)];
   if (old == null || part.index >= old.length) return null;
   final same = old[part.index];
-  return same.part == routePlanPartOf(part.segment) && same.title == part.title
+  final named = part.segment.kind != SegmentKind.routed;
+  return same.part == routePlanPartOf(part.segment) &&
+          (!named || same.title == part.title)
       ? same.id
       : null;
 }
@@ -616,15 +665,22 @@ SectionMode? _modeOf(RoutePlan plan) {
           .firstOrNull,
     );
   }
-  final profile = RouteProfile.byName(plan.profile);
+  final profile = RouteProfile.byName(plan.profile ?? plan.ferry);
   return profile == null ? null : RoutedMode(profile);
 }
 
-/// The path of a ski run as its legs [parts] still hold it: their lines one
-/// after the other, each a segment, with what each plan kept beside it. A leg
-/// without a stored line was two points, its ends. [waypoints] are the run's,
-/// placed where they lie along the path again.
-RoutedPath? _storedSkiRun(
+/// The path of a run laid out as several legs as its legs [parts] still hold
+/// it: their lines one after the other, each a segment, with what each plan
+/// kept beside it. [waypoints] are the run's, placed where they lie along the
+/// path again.
+///
+/// A leg of a ski run without a stored line was two points, its ends. On a
+/// routed run the line was removed since, or is as old as a leg saved before
+/// turns were asked for: null then, so that the router is asked again.
+///
+/// A ferry takes as long as its entry's planned times say, where the user gave
+/// it both, which is the only way its time is known ([PathSegment.duration]).
+RoutedPath? _storedRun(
   List<({ItineraryItem item, RoutePlan plan})> parts,
   List<Track> Function(int itemId) tracksOf,
   List<TourWaypoint> waypoints,
@@ -634,10 +690,13 @@ RoutedPath? _storedSkiRun(
   // is all or nothing.
   List<double>? elevations = [];
   final segments = <PathSegment>[];
+  final turns = <RouteTurn>[];
   for (final (:item, :plan) in parts) {
     final kind = switch (plan.part) {
       'descent' => SegmentKind.descent,
       'walk' => SegmentKind.walk,
+      'ferry' => SegmentKind.ferry,
+      'routed' => SegmentKind.routed,
       _ => SegmentKind.lift,
     };
     final liftMode = kind == SegmentKind.lift
@@ -645,6 +704,7 @@ RoutedPath? _storedSkiRun(
         : null;
     if (kind == SegmentKind.lift && liftMode == null) return null;
     final stored = _storedPath(tracksOf(item.id), plan);
+    if (plan.ski == null && (stored == null || !plan.turnsAsked)) return null;
     final line =
         stored?.points ??
         [
@@ -657,6 +717,13 @@ RoutedPath? _storedSkiRun(
         ? null
         : [...elevations, ...(points.isEmpty ? heights : heights.skip(1))];
     points.addAll(points.isEmpty ? line : line.skip(1));
+    turns.addAll([
+      for (final turn in stored?.turns ?? const <RouteTurn>[])
+        turn.at(turn.index + start),
+    ]);
+    final seconds = kind == SegmentKind.ferry
+        ? _crossingSeconds(item) ?? plan.seconds
+        : plan.seconds;
     segments.add(
       PathSegment(
         start: start,
@@ -664,8 +731,12 @@ RoutedPath? _storedSkiRun(
         kind: kind,
         liftMode: liftMode,
         lengthMeters: plan.meters ?? lineLength(line),
-        duration: Duration(seconds: plan.seconds ?? 0),
-        name: _nonEmpty(item.title),
+        duration: seconds == null && plan.ski == null
+            ? null
+            : Duration(seconds: seconds ?? 0),
+        // The router names no road and no ferry, so a title there is the
+        // user's and not the line's.
+        name: plan.ski == null ? null : _nonEmpty(item.title),
         fromName: _nonEmpty(item.fromLocation),
         toName: _nonEmpty(item.toLocation),
       ),
@@ -683,30 +754,31 @@ RoutedPath? _storedSkiRun(
       reached.add(points.length - 1);
       continue;
     }
-    var best = reached.last;
-    var bestMeters = double.infinity;
-    for (var i = reached.last; i < points.length; i++) {
-      final meters = lineLength([points[i], waypoint.position]);
-      if (meters < bestMeters) {
-        best = i;
-        bestMeters = meters;
-      }
-    }
-    reached.add(best);
+    reached.add(
+      nearestIndex(points, waypoint.position, reached.last, points.length - 1),
+    );
   }
-  final climb = elevations == null ? null : climbOf(elevations);
-  return RoutedPath(
+  return RoutedPath.measured(
     points: points,
     lengthMeters: segments.fold(0, (sum, s) => sum + s.lengthMeters),
     elevations: elevations,
-    ascentMeters: climb?.ascent,
-    descentMeters: climb?.descent,
-    duration: Duration(
-      seconds: segments.fold(0, (sum, s) => sum + s.duration.inSeconds),
-    ),
-    segments: segments,
-    waypointIndices: reached,
-  );
+    duration: segments.any((s) => s.duration == null)
+        ? null
+        : Duration(
+            seconds: segments.fold(0, (sum, s) => sum + s.duration!.inSeconds),
+          ),
+    turns: turns,
+  ).inSegments(segments, waypointIndices: reached);
+}
+
+/// How long the ferry [item] takes by its planned times, or null where it does
+/// not have both. Read as they stand: an entry says nothing about time zones,
+/// so a crossing between two is off by their difference.
+int? _crossingSeconds(ItineraryItem item) {
+  final EntryTimes(:plannedStart, :plannedEnd) = item.times;
+  return plannedStart != null && plannedEnd != null && plannedEnd > plannedStart
+      ? (plannedEnd - plannedStart) * 60
+      : null;
 }
 
 TourWaypoint _waypoint(RoutePlanPoint point) => TourWaypoint(

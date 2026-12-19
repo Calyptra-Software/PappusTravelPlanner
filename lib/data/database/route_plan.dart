@@ -13,9 +13,9 @@ class RoutePlanPoint {
   final double lat;
   final double lon;
 
-  /// Whether the router chose the point rather than the user: where a ski run
-  /// is laid out as several legs, the lift station one leg ends and the next
-  /// begins at. Not a waypoint of the tour, so opening it again leaves it out.
+  /// Whether the router chose the point rather than the user: where a run is
+  /// laid out as several legs, the lift station or ferry pier one leg ends and
+  /// the next begins at. Not a waypoint of the tour, so opening it again leaves it out.
   final bool byRouter;
 
   /// What the point was called, when it was given a name.
@@ -51,6 +51,7 @@ class RoutePlan {
     this.seconds,
     this.meters,
     this.ski,
+    this.ferry,
     this.part,
     this.pace,
     this.turns = const [],
@@ -83,10 +84,21 @@ class RoutePlan {
   /// routed with; null on every other leg.
   final String? ski;
 
-  /// For a leg of a ski run, which part of the day it is: `descent`, `walk`,
-  /// or the name of the lift's transport mode (`gondola`, `chairLift`,
-  /// `dragLift`, or `train` for a funicular).
+  /// For a ferry on a routed run, the name of the routing profile the run was
+  /// routed with; null on every other leg. [profile] is then null: an app from
+  /// before ferries were told apart would read the crossing as a road and open
+  /// the run with the wrong line, where a leg without a way of travel it knows
+  /// keeps it from opening the route at all.
+  final String? ferry;
+
+  /// For a leg of a run laid out as several, which part of it this is. On a
+  /// ski run: `descent`, `walk`, or the name of the lift's transport mode
+  /// (`gondola`, `chairLift`, `dragLift`, or `train` for a funicular). On a
+  /// routed run over a ferry: `ferry`, or `routed` for the way to and from it.
   final String? part;
+
+  /// Whether the leg is one of several its run was laid out as.
+  bool get isPart => ski != null || part != null;
 
   /// The factor of the pace the tour timed the leg's way of travel at, where
   /// it was not the average one (`Pace` in the route planner). An older app
@@ -122,6 +134,7 @@ class RoutePlan {
     seconds: seconds,
     meters: meters,
     ski: ski,
+    ferry: ferry,
     part: part,
     pace: pace,
     stayMinutes: stayMinutes,
@@ -147,6 +160,7 @@ String encodeRoutePlan(RoutePlan plan) => jsonEncode({
   'seconds': ?plan.seconds,
   'meters': ?plan.meters,
   'ski': ?plan.ski,
+  'ferry': ?plan.ferry,
   'part': ?plan.part,
   'pace': ?plan.pace,
   'stay': ?plan.stayMinutes,
@@ -198,6 +212,7 @@ RoutePlan? decodeRoutePlan(String? encoded) {
   final seconds = json['seconds'];
   final meters = json['meters'];
   final ski = json['ski'];
+  final ferry = json['ferry'];
   final part = json['part'];
   final pace = json['pace'];
   final turns = json['turns'];
@@ -211,6 +226,7 @@ RoutePlan? decodeRoutePlan(String? encoded) {
     seconds: seconds is num ? seconds.round() : null,
     meters: meters is num ? meters.toDouble() : null,
     ski: ski is String ? ski : null,
+    ferry: ferry is String ? ferry : null,
     part: part is String ? part : null,
     pace: pace is num ? pace.toDouble() : null,
     turns: [

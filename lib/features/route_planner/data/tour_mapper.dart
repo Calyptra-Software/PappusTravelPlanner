@@ -47,7 +47,7 @@ class MappedTour {
 /// the plan keeps the router's duration and the pace beside it. A place with a
 /// stay ([TourWaypoint.stayMinutes]) ends when it is over, and the next entry
 /// starts then. The chain stops at the first leg without a duration (a line
-/// drawn by hand) and at midnight: what comes after is left untimed, since a
+/// drawn by hand, a ferry) and at midnight: what comes after is left untimed, since a
 /// time behind an unknown stretch would be invented. A leg or a stay reaching
 /// past midnight keeps its end through `endDayOffset`.
 ///
@@ -182,9 +182,12 @@ RoutePlan _planOf(TourLeg leg, String tourId, Map<String, Pace> paces) {
   final mode = leg.mode;
   final pace = paces[paceKeyOf(mode)];
   final waypoints = leg.waypoints.isEmpty ? [leg.from, leg.to] : leg.waypoints;
+  final profile = mode is RoutedMode ? mode.profile.name : null;
+  final onFerry = leg.part?.segment.kind == SegmentKind.ferry;
   return RoutePlan(
     tour: tourId,
-    profile: mode is RoutedMode ? mode.profile.name : null,
+    profile: onFerry ? null : profile,
+    ferry: onFerry ? profile : null,
     straight: mode is StraightMode,
     straightMode: mode is StraightMode ? mode.transportMode?.name : null,
     ski: mode is SkiMode ? mode.maxDifficulty.name : null,

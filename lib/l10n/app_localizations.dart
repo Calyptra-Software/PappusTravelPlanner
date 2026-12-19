@@ -4279,6 +4279,12 @@ abstract class AppLocalizations {
   /// **'Take the lift'**
   String get navigationRideLift;
 
+  /// No description provided for @navigationRideFerry.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the ferry'**
+  String get navigationRideFerry;
+
   /// No description provided for @navigationRide.
   ///
   /// In en, this message translates to:
@@ -5184,6 +5190,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finding the route…'**
   String get routePlanRouting;
+
+  /// After a route's duration, when it leaves out a ferry whose crossing time is not known: 1 h 35 min + ferry
+  ///
+  /// In en, this message translates to:
+  /// **'+ ferry'**
+  String get routePlanPlusFerry;
 
   /// No description provided for @routePlanStartTime.
   ///

@@ -48,6 +48,9 @@ class _FakeEngine implements RouteEngine {
   /// Whether the answers come with a height for every point.
   bool heights = false;
 
+  /// Whether the second half of each way is a ferry.
+  bool ferry = false;
+
   @override
   Future<RoutedPath> route({
     required List<LatLng> waypoints,
@@ -56,6 +59,32 @@ class _FakeEngine implements RouteEngine {
     asked.add((waypoints, profile));
     await hold?.future;
     if (refusal case final refusal?) throw refusal;
+    if (ferry) {
+      final pier = LatLng(
+        (waypoints.first.latitude + waypoints.last.latitude) / 2,
+        (waypoints.first.longitude + waypoints.last.longitude) / 2,
+      );
+      return RoutedPath(
+        points: [waypoints.first, pier, waypoints.last],
+        lengthMeters: 4200,
+        segments: const [
+          PathSegment(
+            start: 0,
+            end: 1,
+            kind: SegmentKind.routed,
+            lengthMeters: 2100,
+            duration: Duration(minutes: 30),
+          ),
+          PathSegment(
+            start: 1,
+            end: 2,
+            kind: SegmentKind.ferry,
+            lengthMeters: 2100,
+            duration: null,
+          ),
+        ],
+      );
+    }
     return RoutedPath(
       points: waypoints,
       elevations: heights
@@ -260,6 +289,17 @@ void main() {
     expect(find.textContaining('1 h 46 min'), findsOneWidget);
     expect(find.byIcon(Icons.schedule), findsNWidgets(2));
     expect(addButton(tester).onPressed, isNotNull);
+  });
+
+  testWidgets('a total that leaves out a ferry says so', (tester) async {
+    engine.ferry = true;
+    await open(tester);
+
+    await tapMap(tester, const Offset(-150, -100));
+    await tapMap(tester, const Offset(150, 100));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining(' min + ferry'), findsOneWidget);
   });
 
   testWidgets('the pace of the way of travel times the tour at once', (
