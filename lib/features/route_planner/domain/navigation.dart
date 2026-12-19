@@ -175,6 +175,59 @@ class NavRoute {
     }
     return null;
   }
+
+  /// The point of the line [at] meters along, its ends beyond them. The route
+  /// must have a point.
+  LatLng pointAt(double at) {
+    if (at <= 0) return points.first;
+    for (var i = 1; i < points.length; i++) {
+      if (along[i] < at) continue;
+      final length = along[i] - along[i - 1];
+      final t = length == 0 ? 0.0 : (at - along[i - 1]) / length;
+      final (a, b) = (points[i - 1], points[i]);
+      return LatLng(
+        a.latitude + t * (b.latitude - a.latitude),
+        a.longitude + t * (b.longitude - a.longitude),
+      );
+    }
+    return points.last;
+  }
+
+  /// The line from [from] to [to] meters along, cut off at the route's ends.
+  List<LatLng> between(double from, double to) => [
+    pointAt(from),
+    for (final (i, point) in points.indexed)
+      if (along[i] > from && along[i] < to) point,
+    pointAt(to),
+  ];
+}
+
+/// How far before a turn its arrow on the map starts, in meters.
+const double kTurnArrowBefore = 15;
+
+/// How far past a turn its arrow on the map reaches, in meters: enough to show
+/// which way it goes.
+const double kTurnArrowAfter = 25;
+
+/// How much farther the arrow reaches for each exit of a roundabout, in
+/// meters. The router names a roundabout where it is entered, so the arrow has
+/// to go round it: about a quarter of a common one's circle per exit.
+const double kTurnArrowPerExit = 25;
+
+/// The stretch of [route] the arrow of [cue] is drawn along on the map, from
+/// shortly before the turn to past it, the way it is traveled. Null for what
+/// an arrow along the line does not show: a cue that is no turn, and a turn
+/// around, whose way there and back lie on each other.
+List<LatLng>? turnArrowOf(NavRoute route, NavCue cue) {
+  if (cue is! TurnCue) return null;
+  final after = switch (cue.kind) {
+    TurnKind.uTurn || TurnKind.uTurnLeft || TurnKind.uTurnRight => null,
+    TurnKind.roundabout || TurnKind.roundaboutLeft =>
+      kTurnArrowAfter + kTurnArrowPerExit * math.max(1, cue.exit.abs()),
+    _ => kTurnArrowAfter,
+  };
+  if (after == null) return null;
+  return route.between(cue.along - kTurnArrowBefore, cue.along + after);
 }
 
 /// Where a position stands on a [NavRoute]: how far along, and how far off

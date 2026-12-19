@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
@@ -207,6 +208,17 @@ void main() {
     );
   });
 
+  test('an arrow points where its line ends, whatever its last segment', () {
+    expect(headingOf([_at(0), _at(20)]), closeTo(0, 0.01));
+    expect(headingOf([_at(20), _at(0)]).abs(), closeTo(math.pi, 0.01));
+    expect(headingOf([_at(0), _at(0, 20)]), closeTo(math.pi / 2, 0.01));
+    expect(
+      headingOf([_at(0), _at(0, 20), _at(0.01, 20)]),
+      closeTo(math.pi / 2, 0.01),
+    );
+    expect(headingOf([_at(0), _at(0)]).isFinite, isTrue);
+  });
+
   group('the screen', () {
     late _Location location;
     late _Router router;
@@ -292,6 +304,47 @@ void main() {
       location.at(_at(520));
       await tester.pump();
       expect(find.text('Destination'), findsOneWidget);
+      await settleTiles(tester);
+    });
+
+    testWidgets('shows the next cue, and only that, at its place on the map', (
+      tester,
+    ) async {
+      await pump(tester, [turning]);
+      expect(find.byType(NavCueLayer), findsNothing);
+
+      location.at(_at(400));
+      await tester.pump();
+      var layer = tester.widget<NavCueLayer>(find.byType(NavCueLayer));
+      expect((layer.cue as TurnCue).kind, TurnKind.left);
+      // An arrow along the line, as the icon is right only heading north.
+      expect(
+        find.descendant(
+          of: find.byType(NavCueLayer),
+          matching: find.byType(Icon),
+        ),
+        findsNothing,
+      );
+
+      // Past the turn, the destination by its icon.
+      location.at(_at(950));
+      await tester.pump();
+      layer = tester.widget<NavCueLayer>(find.byType(NavCueLayer));
+      expect(layer.cue, isA<ArriveCue>());
+      expect(
+        find.descendant(
+          of: find.byType(NavCueLayer),
+          matching: find.byIcon(Icons.flag),
+        ),
+        findsOneWidget,
+      );
+
+      // Off the route there is none, as none is said.
+      for (var i = 0; i < 3; i++) {
+        location.at(_at(950, 400));
+        await tester.pump();
+      }
+      expect(find.byType(NavCueLayer), findsNothing);
       await settleTiles(tester);
     });
 

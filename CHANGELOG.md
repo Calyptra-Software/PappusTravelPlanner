@@ -5,6 +5,8 @@ exact commits.
 
 ## Unreleased
 
+- **The next turn on the map.** *Navigate* now also shows the next turn on the map, as an
+  arrow along the route, and the next lift, ferry, descent or the destination by its icon.
 - **Fetch exchange rates.** *Update rates* in the currency settings fetches current
   reference rates from Frankfurter for every currency it knows, and each fetched rate shows
   the day it is from.
