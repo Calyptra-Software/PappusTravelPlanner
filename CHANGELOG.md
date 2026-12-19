@@ -11,6 +11,10 @@ exact commits.
 - **Longer routes in the route planner.** Long sections, such as a drive across several
   hundred kilometers, are now found more often. When the routing service gives up on one,
   the app says so and suggests a waypoint in between, instead of claiming there is no route.
+- **Ferries on planned routes.** When a route from the route planner takes a ferry, the
+  crossing is now an entry of its own under ferry, instead of counting as driving or
+  cycling. Its duration is left for you to fill in, and the route's total says when it
+  leaves a ferry out.
 - **Pick a currency by name.** When you add a currency, the code field suggests every
   currency whose rates can be fetched, by code or name, and fills in its symbol.
 - **More precise exchange rates.** A rate for a currency worth a small fraction of the base

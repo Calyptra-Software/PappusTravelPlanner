@@ -25,15 +25,16 @@ class TourLeg extends TourEntry {
     this.part,
   }) : waypoints = waypoints ?? const [];
 
-  /// Where the run is laid out as several legs (a ski day), which of them
-  /// this is; null for a leg that is its run.
+  /// Where the run is laid out as several legs (a ski day, a way over a
+  /// ferry), which of them this is; null for a leg that is its run.
   final TourLegPart? part;
 
   /// The built-in mode the leg is filed under: a lift's own for a ride, ski
-  /// for a descent, walking for a walk; the run's mode where the leg is its
-  /// run.
+  /// for a descent, walking for a walk, the ferry for a crossing; the run's
+  /// mode for the way to and from a ferry and where the leg is its run.
   TransportMode? get transportMode => switch (part?.segment) {
-    null => mode.transportMode,
+    null || PathSegment(kind: SegmentKind.routed) => mode.transportMode,
+    PathSegment(kind: SegmentKind.ferry) => TransportMode.ferry,
     PathSegment(kind: SegmentKind.lift, :final liftMode) => liftMode,
     PathSegment(kind: SegmentKind.descent) => TransportMode.ski,
     PathSegment(kind: SegmentKind.walk) => TransportMode.walk,
@@ -145,6 +146,20 @@ List<TourEntry>? tourEntries(Tour tour, Map<int, RoutedPath> paths) {
   return entries;
 }
 
+/// Which of [points], from index [from] to [to], lies nearest [position].
+int nearestIndex(List<LatLng> points, LatLng position, int from, int to) {
+  var best = from;
+  var bestMeters = double.infinity;
+  for (var i = from; i <= to; i++) {
+    final meters = lineLength([points[i], position]);
+    if (meters < bestMeters) {
+      best = i;
+      bestMeters = meters;
+    }
+  }
+  return best;
+}
+
 /// The legs a run of [waypoints] is laid out as, one per segment of its
 /// [path].
 ///
@@ -208,6 +223,13 @@ List<TourLeg> _partsOf(
           elevations: path.elevations?.sublist(segment.start, segment.end + 1),
           lengthMeters: segment.lengthMeters,
           duration: segment.duration,
+          // Nothing turns on a ferry, whatever the line at sea does.
+          turns: [
+            if (segment.kind != SegmentKind.ferry)
+              for (final turn in path.turns)
+                if (turn.index >= segment.start && turn.index < segment.end)
+                  turn.at(turn.index - segment.start),
+          ],
         ),
         waypoints: [from, ...inside[index], to],
         part: TourLegPart(
@@ -239,9 +261,14 @@ class TourTotals {
     this.ascentMeters,
     this.descentMeters,
     this.duration,
+    this.withoutFerry = false,
   });
 
   final double lengthMeters;
+
+  /// Whether [duration] leaves out a ferry whose crossing time is not known.
+  /// The one leg it may leave out, since it says so.
+  final bool withoutFerry;
 
   /// Null unless **every** leg has a figure: a climb or a duration that left a
   /// leg out would read as the whole tour's and be short by that leg.
@@ -267,11 +294,22 @@ TourTotals tourTotals(
     return legs.isEmpty ? null : total;
   }
 
-  final seconds = sum((leg) => leg.durationAt(paces)?.inSeconds.toDouble());
+  bool untimedFerry(TourLeg leg) =>
+      leg.part?.segment.kind == SegmentKind.ferry && leg.path.duration == null;
+  final withoutFerry = legs.any(untimedFerry);
+  // A tour that is a ferry and nothing else has no time to show.
+  final seconds = legs.every(untimedFerry)
+      ? null
+      : sum(
+          (leg) => untimedFerry(leg)
+              ? 0
+              : leg.durationAt(paces)?.inSeconds.toDouble(),
+        );
   return TourTotals(
     lengthMeters: sum((leg) => leg.path.lengthMeters) ?? 0,
     ascentMeters: sum((leg) => leg.path.ascentMeters),
     descentMeters: sum((leg) => leg.path.descentMeters),
     duration: seconds == null ? null : Duration(seconds: seconds.round()),
+    withoutFerry: seconds != null && withoutFerry,
   );
 }

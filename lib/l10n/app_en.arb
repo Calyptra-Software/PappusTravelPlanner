@@ -1516,6 +1516,7 @@
   "navigationExitLeft": "Take the exit on the left",
   "navigationExitRight": "Take the exit on the right",
   "navigationRideLift": "Take the lift",
+  "navigationRideFerry": "Take the ferry",
   "navigationRide": "Take {name}",
   "@navigationRide": {
     "placeholders": {
@@ -1751,6 +1752,10 @@
   },
   "routePlanStraightHint": "Drawn as a straight line between your points.",
   "routePlanRouting": "Finding the route…",
+  "routePlanPlusFerry": "+ ferry",
+  "@routePlanPlusFerry": {
+    "description": "After a route's duration, when it leaves out a ferry whose crossing time is not known: 1 h 35 min + ferry"
+  },
   "routePlanStartTime": "Start time",
   "routePlanStartsAt": "Start {time}",
   "@routePlanStartsAt": {

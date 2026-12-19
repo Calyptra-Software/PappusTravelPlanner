@@ -57,7 +57,7 @@ List<NavLeg> navLegsOf(
                 : const [],
             mode: _navModeOf(plan),
             ride: switch (plan.part) {
-              null || 'descent' || 'walk' => null,
+              null || 'descent' || 'walk' || 'routed' => null,
               final lift => (
                 name: leg.title,
                 mode: TransportMode.values.asNameMap()[lift],
@@ -68,10 +68,11 @@ List<NavLeg> navLegsOf(
 ];
 
 /// How a planned leg is traveled: by its routing profile, a ski run's leg
-/// by its part, a line drawn by hand by the mode it was given; on foot where
+/// and a ferry by its part, a line drawn by hand by the mode it was given; on foot where
 /// nothing says otherwise.
 NavMode _navModeOf(RoutePlan plan) {
   if (plan.ski != null) return plan.part == 'walk' ? NavMode.foot : NavMode.ski;
+  if (plan.ferry != null) return NavMode.ferry;
   final mode = plan.straight
       ? TransportMode.values.asNameMap()[plan.straightMode]
       : RouteProfile.byName(plan.profile)?.transportMode;
@@ -654,9 +655,11 @@ String cueText(NavCue cue, AppLocalizations l10n) => switch (cue) {
     TurnKind.exitLeft => l10n.navigationExitLeft,
     TurnKind.exitRight => l10n.navigationExitRight,
   },
-  RideCue(:final name) =>
+  RideCue(:final name, :final mode) =>
     name == null || name.isEmpty
-        ? l10n.navigationRideLift
+        ? mode == TransportMode.ferry
+              ? l10n.navigationRideFerry
+              : l10n.navigationRideLift
         : l10n.navigationRide(name),
   DescentCue(:final name) =>
     name == null || name.isEmpty
@@ -684,6 +687,7 @@ IconData cueIcon(NavCue cue) => switch (cue) {
     TurnKind.exitLeft => Icons.ramp_left,
     TurnKind.exitRight => Icons.ramp_right,
   },
+  RideCue(mode: TransportMode.ferry) => Icons.directions_boat,
   RideCue() => Icons.airline_seat_recline_normal,
   DescentCue() => Icons.downhill_skiing,
   ArriveCue() => Icons.flag,
