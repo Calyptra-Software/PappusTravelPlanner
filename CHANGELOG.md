@@ -5,6 +5,9 @@ exact commits.
 
 ## Unreleased
 
+- **Time to go while navigating.** Beside the distance left, *Navigate* now shows how long
+  the rest of the route takes by its plan, including planned stays. The arrival shown there
+  is now also right on a way out and back, where it could be too early when running late.
 - **The next turn on the map.** *Navigate* now also shows the next turn on the map, as an
   arrow along the route, and the next lift, ferry, descent or the destination by its icon.
 - **Fetch exchange rates.** *Update rates* in the currency settings fetches current

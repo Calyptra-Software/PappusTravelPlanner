@@ -632,6 +632,15 @@ answered (*Ski runs*).
   arrow reaches farther there by the number of the exit; how far is a guess at a common
   circle's size. White with a dark edge, as the route's color is the user's choice and red
   is taken.
+- **The time to go and the arrival are read off the place the traveler was followed to**
+  (`NavRoute.plannedAt`, `timeLeft`), as the distance to go is, not off the one that fits
+  the time best, as on the journey screen (`progressAgainstPlan`), which has no readings
+  before this one to go by. On a way out and back and two hours late, that one takes the
+  traveler to be on the way back already, and would say half an hour beside ten kilometers.
+  The time to go is the plan's from there to the end, stays included, so it is shown before
+  the planned start too. At a place with a stay (`kStayMeters`) any time of the stay is on
+  plan. A leg without times, such as a ferry, leaves everything behind it untimed, so then
+  no time is said.
 - **What near means depends on how a leg is traveled** (`NavMode`, from the leg's
   profile, a ski run's part, or a drawn line's mode): a cue is said by the seconds it is
   away, not by meters (*Now* some 3 s ahead, at least 10 m), and the room beside the line

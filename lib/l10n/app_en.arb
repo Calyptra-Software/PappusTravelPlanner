@@ -1491,6 +1491,7 @@
   "navigationFollow": "Follow my position",
   "navigationRemaining": "{distance} to go",
   "@navigationRemaining": {
+    "description": "How much of the route is left: the distance, followed by the time where the plan has one, as in 12 km · 3 h 10 min.",
     "placeholders": {
       "distance": {"type": "String"}
     }

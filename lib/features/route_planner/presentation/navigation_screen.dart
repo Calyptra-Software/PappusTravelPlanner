@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart' hide Path;
@@ -19,6 +21,7 @@ import '../../map/location/position_feed.dart';
 import '../../map/map_features.dart';
 import '../../map/widgets/device_location_overlay.dart';
 import '../../map/widgets/map_overlays.dart';
+import '../../transport_search/presentation/journey_formats.dart';
 import '../application/route_engine.dart';
 import '../application/route_planner_providers.dart';
 import '../domain/navigation.dart';
@@ -43,7 +46,8 @@ List<NavLeg> navLegsOf(
   for (final leg in legs)
     if (leg.kind == ItemKind.transport)
       if (decodeRoutePlan(leg.routePlan) case final plan? when plan.isLeg)
-        if (_lineOf(leg, tracks[leg.id] ?? const []) case final points?)
+        if (_lineOf(leg, tracks[leg.id] ?? const [])
+            case (:final points, :final elevations)?)
           NavLeg(
             points: points,
             // Named by point of the stored line, so only on it.
@@ -64,6 +68,7 @@ List<NavLeg> navLegsOf(
               ),
             },
             descent: plan.part == 'descent' ? (name: leg.title) : null,
+            plan: plannedStretchOf(leg, points, elevations),
           ),
 ];
 
@@ -88,12 +93,15 @@ NavMode _navModeOf(RoutePlan plan) {
 }
 
 /// The line a planned leg is navigated along: its stored routed or drawn
-/// line, else the chord between its ends. Null without either.
-List<LatLng>? _lineOf(ItineraryItem leg, List<TrackLine> tracks) {
+/// line with its heights, else the chord between its ends. Null without either.
+({List<LatLng> points, List<double>? elevations})? _lineOf(
+  ItineraryItem leg,
+  List<TrackLine> tracks,
+) {
   for (final source in [TrackSource.routed, TrackSource.drawn]) {
     for (final track in tracks) {
       if (track.source == source && track.points.length > 1) {
-        return track.points;
+        return (points: track.points, elevations: track.elevations);
       }
     }
   }
@@ -103,7 +111,13 @@ List<LatLng>? _lineOf(ItineraryItem leg, List<TrackLine> tracks) {
       leg.toLon == null) {
     return null;
   }
-  return [LatLng(leg.fromLat!, leg.fromLon!), LatLng(leg.toLat!, leg.toLon!)];
+  return (
+    points: [
+      LatLng(leg.fromLat!, leg.fromLon!),
+      LatLng(leg.toLat!, leg.toLon!),
+    ],
+    elevations: null,
+  );
 }
 
 /// The profile the way back to the route is asked with: the one the route's
@@ -315,6 +329,30 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
     return null;
   }
 
+  /// Where the traveler stands at [now] against the plan of [route], which has
+  /// them where they are at [planned] and [left] to go from there: nothing
+  /// before it starts or once arrived, as on the journey screen
+  /// (`planStatusText`), but by the place they were followed to rather than the
+  /// one that fits the time best, so that the arrival agrees with the way and
+  /// the time left.
+  static String? _standing(
+    AppLocalizations l10n,
+    NavRoute route,
+    DateTime planned,
+    Duration? left,
+    DateTime now,
+  ) {
+    if (route.plannedStart case final start? when now.isBefore(start)) {
+      return null;
+    }
+    if (left == Duration.zero) return null;
+    return standingText(
+      l10n,
+      now.difference(planned),
+      left == null ? null : now.add(left),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -341,12 +379,21 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
     final next = placed ? _next(route) : null;
 
     final profile = navigationProfileOf(legs);
-    final stretches = plannedStretches(legs, tracks);
+    // Where the traveler is followed to, while on the route.
+    final along = placed && !offRoute ? _onRoute.along : null;
+    final planned = along == null || now == null
+        ? null
+        : route.plannedAt(along, now);
+    final left = along == null || now == null
+        ? null
+        : route.timeLeft(along, now);
     final status = now == null
         ? null
+        : planned != null
+        ? _standing(l10n, route, planned, left, now)
         : planStatusText(
             l10n,
-            stretches,
+            plannedStretches(legs, tracks),
             now,
             fix?.position,
             accuracyMeters: fix?.accuracyMeters ?? 0,
@@ -446,10 +493,8 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
           ),
           MapAttributionBar(basemap: basemap, overlays: overlays),
           _NavigationFooter(
-            remaining: switch (_onRoute.along) {
-              final along? when placed && !offRoute => route.length - along,
-              _ => null,
-            },
+            remaining: along == null ? null : route.length - along,
+            timeLeft: left,
             status: status,
             noTurns: legs.any(savedWithoutTurns),
           ),
@@ -733,16 +778,20 @@ class _CueBanner extends StatelessWidget {
   }
 }
 
-/// How much of the route is left, where the plan has the traveler, and why
-/// there are no turns where a route was saved without them.
+/// How much of the route is left and how long it takes, where the plan has the
+/// traveler, and why there are no turns where a route was saved without them.
 class _NavigationFooter extends StatelessWidget {
   const _NavigationFooter({
     required this.remaining,
+    required this.timeLeft,
     required this.status,
     required this.noTurns,
   });
 
   final double? remaining;
+
+  /// Null where the plan has no times to tell it by.
+  final Duration? timeLeft;
   final String? status;
   final bool noTurns;
 
@@ -752,7 +801,17 @@ class _NavigationFooter extends StatelessWidget {
     final theme = Theme.of(context);
     final lines = [
       if (remaining case final meters?)
-        l10n.navigationRemaining(formatDistance(meters)),
+        l10n.navigationRemaining(
+          [
+            formatDistance(meters),
+            if (timeLeft case final left? when left > Duration.zero)
+              // Not "0 min" in the last half minute.
+              formatStayDuration(
+                l10n,
+                math.max(1, (left.inSeconds / 60).round()),
+              ),
+          ].join(' · '),
+        ),
       ?status,
       if (noTurns) l10n.navigationNoTurns,
     ];

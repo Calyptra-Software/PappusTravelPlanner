@@ -92,6 +92,8 @@ ItineraryItem _leg({
   String? routePlan,
   String? title,
   bool ends = true,
+  int? startMinutes,
+  int? endMinutes,
 }) => ItineraryItem(
   id: id,
   tripId: 7,
@@ -101,6 +103,8 @@ ItineraryItem _leg({
   endDayOffset: 0,
   chordDisplay: TrackDisplay.auto,
   title: title,
+  startMinutes: startMinutes,
+  endMinutes: endMinutes,
   routePlan: routePlan,
   fromLat: ends ? _at(0).latitude : null,
   fromLon: ends ? 11 : null,
@@ -304,6 +308,51 @@ void main() {
       location.at(_at(520));
       await tester.pump();
       expect(find.text('Destination'), findsOneWidget);
+      await settleTiles(tester);
+    });
+
+    testWidgets('says how long is left by the plan, and the arrival with it', (
+      tester,
+    ) async {
+      // A kilometer planned from 9:00 to 10:00; it is 9:30.
+      await pump(tester, [
+        _leg(
+          routePlan: _plan(asked: true),
+          startMinutes: 9 * 60,
+          endMinutes: 10 * 60,
+        ),
+      ]);
+      location.at(_at(250));
+      await tester.pump();
+
+      expect(find.text('750 m · 45 min to go'), findsOneWidget);
+      expect(
+        find.text('15 min behind the plan · arriving about 10:15'),
+        findsOneWidget,
+      );
+
+      // The last meters are a minute, not none.
+      location.at(_at(995));
+      await tester.pump();
+      expect(find.textContaining('· 1 min to go'), findsOneWidget);
+      await settleTiles(tester);
+    });
+
+    testWidgets('before the planned start says how long, but no arrival', (
+      tester,
+    ) async {
+      await pump(tester, [
+        _leg(
+          routePlan: _plan(asked: true),
+          startMinutes: 12 * 60,
+          endMinutes: 13 * 60,
+        ),
+      ]);
+      location.at(_at(0));
+      await tester.pump();
+
+      expect(find.textContaining(' · 1 h to go'), findsOneWidget);
+      expect(find.textContaining('arriving'), findsNothing);
       await settleTiles(tester);
     });
 
