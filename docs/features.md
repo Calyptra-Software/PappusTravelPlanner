@@ -463,6 +463,13 @@ icon. Going back along the route it says to turn around. Off the route it says s
 back* asks the routing server once for the way to the route from where you are. A route
 saved before this version has no turns; opening it with *Edit route* and saving it again
 gives them.
+
+On Android, the speaker button in *Navigate* says the cues out loud: each once ahead, with
+how far it is, and once when it is due, and when you leave the route or go the wrong way.
+It is off until you switch it on, and remembered. The voice is that of the text-to-speech
+app set on the device, and only an offline voice is used. A device without such an app, as
+one without Google's apps may be, needs one installed, such as SherpaTTS or eSpeak.
+
 In a group that holds a choice, the journey and *Navigate* follow the chosen option.
 
 *Plan route* in the form of a walk, ride, drive or ski entry typed in by hand saves the

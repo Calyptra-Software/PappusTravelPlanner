@@ -678,6 +678,25 @@ answered (*Ski runs*).
   offered on a ski run or a line drawn by hand, whose way back no router knows. The answer
   is drawn dashed and followed with its own turns until the route is reached again. No
   request is sent without the press, by the router's policy.
+- **The cues are said out loud on Android, once the speaker button is pressed**
+  (`Speech.kt`, `navigationVoiceProvider`): through the device's own `TextToSpeech` on a
+  channel, as `ScreenAwake`, with no permission and no dependency, only `TTS_SERVICE` under
+  `<queries>`, without which Android 11 and later hide the engines. Off until switched on:
+  a phone that starts talking unasked is worse than one that has to be told to. The engine
+  is another app, so only a voice it declares to work offline
+  (`isNetworkConnectionRequired`) is used (`SECURITY.md`). Without an engine, as on a ROM
+  without Google's apps, or without such a voice, the button goes off again and says why.
+- **What is said is decided apart from what is shown** (`NavAnnouncer`): the banner changes
+  with every reading, a voice has to say a thing once. A cue is said some 30 s ahead
+  (`NavMode.aheadMeters`) and when it is due, 5 s ahead (`dueMeters`) rather than the
+  banner's 3, as saying it takes time; one that follows too soon for its own announcement
+  ahead is said with the one before it. The seconds are by the mode's usual speed, so on a
+  motorway they are fewer. Leaving the route is not said again for 30 s, as at the edge of
+  the room the readings go back and forth, and not after the arrival. A first reading near
+  the route's end is no arrival, as on a round trip the start may be put there.
+- **The spoken texts come in one language** (`navigationVoiceLanguage`), which picks the
+  voice too: a translation without them is spoken to in English, rather than in English
+  sentences around translated turns by a voice for neither.
 
 ## Not built, on purpose
 
@@ -691,9 +710,10 @@ answered (*Ski runs*).
 ## Not built yet
 
 - Navigating with the screen off: a foreground service (the recording's) with the next
-  cue in its notification, a permission for `SECURITY.md`; and spoken cues, on Android
-  only (decided 2026-12-05): its own `TextToSpeech` through a channel, as `ScreenAwake`,
-  which needs no permission and no dependency, in place of the vibration.
+  cue in its notification or said out loud. Its permissions are declared for the recording,
+  and `SECURITY.md` says they are used for nothing else. Whether the cues are said on time
+  without a wake lock is untested, and since Android 15 an app behind others gets the audio
+  focus only from a foreground service.
 
 - The door from the overview, for a route planned before there is a trip: where it is
   saved (a trip picked as for a connection, or a new routine) is still to decide.

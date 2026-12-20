@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/clock.dart';
 import '../../../core/format/distance_format.dart';
 import '../../../core/platform/screen_awake.dart';
+import '../../../core/platform/speech.dart';
 import '../../../core/providers.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/route_plan.dart';
@@ -22,9 +23,11 @@ import '../../map/map_features.dart';
 import '../../map/widgets/device_location_overlay.dart';
 import '../../map/widgets/map_overlays.dart';
 import '../../transport_search/presentation/journey_formats.dart';
+import '../application/navigation_voice_provider.dart';
 import '../application/route_engine.dart';
 import '../application/route_planner_providers.dart';
 import '../domain/navigation.dart';
+import '../domain/navigation_announcer.dart';
 import '../domain/route_profile.dart';
 import '../domain/route_turn.dart';
 import 'plan_status.dart';
@@ -187,6 +190,11 @@ class NavigationScreen extends ConsumerStatefulWidget {
 class _NavigationScreenState extends ConsumerState<NavigationScreen> {
   final MapController _controller = MapController();
   final ScreenAwake _awake = const ScreenAwake();
+  final Speech _speech = const Speech();
+
+  /// Picks what is said out loud, and the language it is said in; null while
+  /// the voice is off or not ready yet.
+  ({NavAnnouncer announcer, AppLocalizations l10n})? _voice;
 
   /// The traveler on the route, and on the way back to it while there is one.
   final NavFollower _onRoute = NavFollower();
@@ -218,15 +226,92 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
     });
     // The press that opened navigation is a press for the position too.
     Future.microtask(() {
-      if (mounted) ref.read(deviceLocationProvider.notifier).start();
+      if (!mounted) return;
+      ref.read(deviceLocationProvider.notifier).start();
+      if (Speech.supported && ref.read(navigationVoiceProvider)) _startVoice();
     });
   }
 
   @override
   void dispose() {
     _awake.set(false);
+    _speech.close();
     _often?.cancel();
     super.dispose();
+  }
+
+  /// Starts the device's text-to-speech app; where it cannot say the cues, the
+  /// voice is switched off again and the reason shown.
+  Future<void> _startVoice() async {
+    final l10n = AppLocalizations.of(context);
+    // Not the app's language where the spoken texts are not translated.
+    final language = l10n.navigationVoiceLanguage;
+    final status = await _speech.open(language);
+    if (!mounted || !ref.read(navigationVoiceProvider)) return;
+    switch (status) {
+      case SpeechStatus.closed:
+        return;
+      case SpeechStatus.ready:
+        _voice = (
+          announcer: NavAnnouncer(),
+          l10n: lookupAppLocalizations(Locale(language)),
+        );
+      case SpeechStatus.noEngine || SpeechStatus.noVoice:
+        ref.read(navigationVoiceProvider.notifier).set(false);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                status == SpeechStatus.noEngine
+                    ? l10n.navigationVoiceNoEngine
+                    : l10n.navigationVoiceNoVoice,
+              ),
+              duration: const Duration(seconds: 10),
+              persist: false,
+              action: SnackBarAction(
+                label: l10n.mapLocationOpenSettings,
+                onPressed: _speech.openSettings,
+              ),
+            ),
+          );
+    }
+  }
+
+  void _setVoice(bool on) {
+    ref.read(navigationVoiceProvider.notifier).set(on);
+    if (on) {
+      _startVoice();
+    } else {
+      _voice = null;
+      _speech.close();
+    }
+  }
+
+  /// Says what the reading just placed on [route] calls for, if anything.
+  Future<void> _announce(NavRoute route) async {
+    final voice = _voice;
+    // A reading too poor to place says nothing.
+    if (voice == null || _onRoute.poor) return;
+    final wayBack = _onRoute.off && _back != null && !_onBack.off;
+    final announcement = voice.announcer.update(
+      place: wayBack
+          ? NavPlace.wayBack
+          : _onRoute.off
+          ? NavPlace.off
+          : NavPlace.route,
+      wrongWay: wayBack ? _onBack.wrongWay : _onRoute.wrongWay,
+      next: _next(route),
+      now: DateTime.now(),
+    );
+    if (announcement == null) return;
+    final said = await _speech.speak(
+      announcementText(announcement, voice.l10n),
+    );
+    if (said || !mounted || _voice != voice) return;
+    // The text-to-speech app is gone, as after its update.
+    _voice = null;
+    _startVoice();
   }
 
   static bool _byHand(MapEvent event) => switch (event.source) {
@@ -312,6 +397,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
       }
     });
     if (_following) _controller.move(fix.position, kNavigationZoom);
+    _announce(route);
   }
 
   /// The next cue on the route, else on the way back while on it.
@@ -365,6 +451,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
     final basemap = ref.watch(basemapProvider);
     final overlays = ref.watch(mapOverlaysProvider);
     final color = widget.color ?? theme.colorScheme.primary;
+    final voice = ref.watch(navigationVoiceProvider);
 
     final legs = [
       for (final id in widget.legIds)
@@ -400,7 +487,17 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
           );
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.navigationTitle)),
+      appBar: AppBar(
+        title: Text(l10n.navigationTitle),
+        actions: [
+          if (Speech.supported)
+            IconButton(
+              icon: Icon(voice ? Icons.volume_up : Icons.volume_off),
+              tooltip: voice ? l10n.navigationVoiceOff : l10n.navigationVoiceOn,
+              onPressed: () => _setVoice(!voice),
+            ),
+        ],
+      ),
       body: Column(
         children: [
           _CueBanner(
@@ -866,6 +963,27 @@ String cueText(NavCue cue, AppLocalizations l10n) => switch (cue) {
         : l10n.navigationDescendNamed(name),
   ArriveCue() => l10n.navigationArrive,
 };
+
+/// What [announcement] is said as out loud.
+String announcementText(NavAnnouncement announcement, AppLocalizations l10n) =>
+    switch (announcement) {
+      CueAnnouncement(cue: ArriveCue(), :final ahead) =>
+        ahead == null
+            ? l10n.navigationSpokenArrive
+            : l10n.navigationSpokenArriveAhead(ahead),
+      CueAnnouncement(:final cue, :final ahead?) => l10n.navigationSpokenAhead(
+        ahead,
+        cueText(cue, l10n),
+      ),
+      CueAnnouncement(:final cue, :final then?) => l10n.navigationSpokenThen(
+        cueText(cue, l10n),
+        cueText(then, l10n),
+      ),
+      CueAnnouncement(:final cue) => cueText(cue, l10n),
+      OffRouteAnnouncement() => l10n.routeProgressOffRoute,
+      WrongWayAnnouncement() =>
+        '${l10n.navigationWrongWay}. ${l10n.navigationUTurn}.',
+    };
 
 /// The icon [cue] is shown with.
 IconData cueIcon(NavCue cue) => switch (cue) {

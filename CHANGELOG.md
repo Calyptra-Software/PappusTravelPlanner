@@ -5,6 +5,9 @@ exact commits.
 
 ## Unreleased
 
+- **Spoken directions.** On Android, the speaker button in *Navigate* has the turns, lifts,
+  ferries and the destination said out loud, and when you leave the route. It uses the
+  text-to-speech app on your device, with offline voices only, and needs no new permission.
 - **Time to go while navigating.** Beside the distance left, *Navigate* now shows how long
   the rest of the route takes by its plan, including planned stays. The arrival shown there
   is now also right on a way out and back, where it could be too early when running late.

@@ -1535,6 +1535,41 @@
   "navigationNow": "Now",
   "navigationInaccurate": "Position too inaccurate",
   "navigationWrongWay": "Wrong way",
+  "navigationVoiceLanguage": "en",
+  "@navigationVoiceLanguage": {
+    "description": "Not shown: the ISO 639-1 code of the language the spoken cues are in, which the voice is picked by. Set it to this file's language only once every navigation… text here is translated; left out, the cues are spoken in English."
+  },
+  "navigationVoiceOn": "Turn voice on",
+  "navigationVoiceOff": "Turn voice off",
+  "navigationVoiceNoEngine": "No text-to-speech app available. Install one, such as SherpaTTS or eSpeak, and choose it in the settings.",
+  "navigationVoiceNoVoice": "Your text-to-speech app has no offline voice for English. Install one in the settings.",
+  "navigationSpokenAhead": "In {meters} meters, {cue}",
+  "@navigationSpokenAhead": {
+    "description": "Spoken, not shown: a cue ahead, as in: In 300 meters, Turn left.",
+    "placeholders": {
+      "meters": {"type": "int"},
+      "cue": {"type": "String"}
+    }
+  },
+  "navigationSpokenThen": "{cue}, then {next}",
+  "@navigationSpokenThen": {
+    "description": "Spoken, not shown: two cues right after each other, as in: Turn left, then Turn right.",
+    "placeholders": {
+      "cue": {"type": "String"},
+      "next": {"type": "String"}
+    }
+  },
+  "navigationSpokenArriveAhead": "In {meters} meters, you will reach your destination",
+  "@navigationSpokenArriveAhead": {
+    "description": "Spoken, not shown.",
+    "placeholders": {
+      "meters": {"type": "int"}
+    }
+  },
+  "navigationSpokenArrive": "You have reached your destination",
+  "@navigationSpokenArrive": {
+    "description": "Spoken, not shown."
+  },
   "journeyVehicleEstimated": "Estimated position of the vehicle",
   "@journeyVehicleEstimated": {
     "description": "Accessibility label of the vehicle icon placed on a journey's line and map, estimated from its timetable and last known delays."

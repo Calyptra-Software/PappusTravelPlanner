@@ -216,5 +216,11 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- The text-to-speech engines, for navigation's spoken cues
+             (Speech.kt). Not a permission: Android 11 and later hide other
+             apps' services from an app that does not name them here. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
     </queries>
 </manifest>

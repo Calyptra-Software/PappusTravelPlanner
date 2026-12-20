@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,7 @@ import 'package:travelplanner/features/map/map_features.dart';
 import 'package:travelplanner/features/route_planner/application/route_engine.dart';
 import 'package:travelplanner/features/route_planner/application/route_planner_providers.dart';
 import 'package:travelplanner/features/route_planner/domain/navigation.dart';
+import 'package:travelplanner/features/route_planner/domain/navigation_announcer.dart';
 import 'package:travelplanner/features/route_planner/domain/route_profile.dart';
 import 'package:travelplanner/features/route_planner/domain/route_turn.dart';
 import 'package:travelplanner/features/route_planner/domain/routed_path.dart';
@@ -212,6 +214,61 @@ void main() {
     );
   });
 
+  test('what is said out loud, in both languages', () {
+    final en = lookupAppLocalizations(const Locale('en'));
+    final de = lookupAppLocalizations(const Locale('de'));
+    const left = TurnCue(0, TurnKind.left);
+    const right = TurnCue(0, TurnKind.right);
+    for (final (announcement, english, german) in [
+      (
+        const CueAnnouncement(left, ahead: 300),
+        'In 300 meters, Turn left',
+        'In 300 Metern Links abbiegen',
+      ),
+      (const CueAnnouncement(left), 'Turn left', 'Links abbiegen'),
+      (
+        const CueAnnouncement(left, then: right),
+        'Turn left, then Turn right',
+        'Links abbiegen, dann Rechts abbiegen',
+      ),
+      (
+        const CueAnnouncement(ArriveCue(0), ahead: 50),
+        'In 50 meters, you will reach your destination',
+        'In 50 Metern erreichst du dein Ziel',
+      ),
+      (
+        const CueAnnouncement(ArriveCue(0)),
+        'You have reached your destination',
+        'Du hast dein Ziel erreicht',
+      ),
+      (
+        const OffRouteAnnouncement(),
+        'Not on the planned route',
+        de.routeProgressOffRoute,
+      ),
+      (
+        const WrongWayAnnouncement(),
+        'Wrong way. Turn around.',
+        'Falsche Richtung. Wenden.',
+      ),
+    ]) {
+      expect(announcementText(announcement, en), english);
+      expect(announcementText(announcement, de), german);
+    }
+  });
+
+  test('a language without the spoken texts is spoken to in English', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      final l10n = lookupAppLocalizations(locale);
+      final spoken = lookupAppLocalizations(
+        Locale(l10n.navigationVoiceLanguage),
+      );
+      expect(spoken.navigationVoiceLanguage, l10n.navigationVoiceLanguage);
+      if (l10n.navigationVoiceLanguage == locale.languageCode) continue;
+      expect(l10n.navigationVoiceLanguage, 'en');
+    }
+  });
+
   test('an arrow points where its line ends, whatever its last segment', () {
     expect(headingOf([_at(0), _at(20)]), closeTo(0, 0.01));
     expect(headingOf([_at(20), _at(0)]).abs(), closeTo(math.pi, 0.01));
@@ -228,8 +285,14 @@ void main() {
     late _Router router;
     late PositionFeed feed;
 
-    Future<void> pump(WidgetTester tester, List<ItineraryItem> legs) async {
-      SharedPreferences.setMockInitialValues({});
+    Future<void> pump(
+      WidgetTester tester,
+      List<ItineraryItem> legs, {
+      bool voice = false,
+    }) async {
+      SharedPreferences.setMockInitialValues({
+        if (voice) 'navigation_voice': true,
+      });
       final prefs = await SharedPreferences.getInstance();
       location = _Location();
       router = _Router();
@@ -463,6 +526,103 @@ void main() {
       expect(find.text('On the way back to the route'), findsNothing);
       expect(find.text('Destination'), findsOneWidget);
       await settleTiles(tester);
+    });
+
+    group('the voice', () {
+      const channel = MethodChannel('dev.calyptra.pappus/speech');
+      late List<String> calls;
+
+      void answer(WidgetTester tester, String Function() status) {
+        calls = [];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          (call) async {
+            calls.add([call.method, ?call.arguments].join(' '));
+            return switch (call.method) {
+              'open' => status(),
+              'speak' => true,
+              _ => null,
+            };
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            channel,
+            null,
+          ),
+        );
+      }
+
+      testWidgets('is off until switched on, and says the cues from then', (
+        tester,
+      ) async {
+        answer(tester, () => 'ready');
+        await pump(tester, [turning]);
+        location.at(_at(455));
+        await tester.pump();
+        expect(calls, isEmpty);
+
+        await tester.tap(find.byTooltip('Turn voice on'));
+        await tester.pump();
+        expect(calls, ['open en']);
+        location.at(_at(456));
+        await tester.pump();
+        location.at(_at(490));
+        await tester.pump();
+        location.at(_at(491));
+        await tester.pump();
+        expect(calls.skip(1), [
+          'speak In 40 meters, Turn left',
+          'speak Turn left',
+        ]);
+
+        await tester.tap(find.byTooltip('Turn voice off'));
+        await tester.pump();
+        location.at(_at(960));
+        await tester.pump();
+        expect(calls.skip(3), ['close']);
+        await settleTiles(tester);
+      });
+
+      testWidgets('once on, it is on the next time, and ends with the screen', (
+        tester,
+      ) async {
+        answer(tester, () => 'ready');
+        await pump(tester, [turning], voice: true);
+        await tester.pump();
+        expect(calls, ['open en']);
+
+        // Too poor to place: nothing is said.
+        location.at(_at(490), accuracy: 80);
+        await tester.pump();
+        expect(calls, ['open en']);
+        await settleTiles(tester);
+
+        await tester.pumpWidget(const SizedBox());
+        expect(calls, ['open en', 'close']);
+      });
+
+      testWidgets('says why it cannot speak, and is off again', (tester) async {
+        answer(tester, () => 'noEngine');
+        await pump(tester, [turning]);
+        location.at(_at(200));
+        await tester.pump();
+
+        await tester.tap(find.byTooltip('Turn voice on'));
+        await tester.pump();
+        await tester.pump();
+
+        expect(
+          find.textContaining('No text-to-speech app available'),
+          findsOneWidget,
+        );
+        expect(find.byTooltip('Turn voice on'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.tap(find.text('Settings'));
+        await tester.pump();
+        expect(calls, ['open en', 'openSettings']);
+        await settleTiles(tester);
+      });
     });
 
     testWidgets('a leg saved without turns says how to get them', (

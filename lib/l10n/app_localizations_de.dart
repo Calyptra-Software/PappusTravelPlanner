@@ -2637,6 +2637,41 @@ class AppLocalizationsDe extends AppLocalizations {
   String get navigationWrongWay => 'Falsche Richtung';
 
   @override
+  String get navigationVoiceLanguage => 'de';
+
+  @override
+  String get navigationVoiceOn => 'Sprachansagen einschalten';
+
+  @override
+  String get navigationVoiceOff => 'Sprachansagen ausschalten';
+
+  @override
+  String get navigationVoiceNoEngine =>
+      'Keine App für Sprachausgabe verfügbar. Installiere eine, z. B. SherpaTTS oder eSpeak, und wähle sie in den Einstellungen aus.';
+
+  @override
+  String get navigationVoiceNoVoice =>
+      'Deine App für Sprachausgabe hat keine Offline-Stimme für Deutsch. Installiere eine in den Einstellungen.';
+
+  @override
+  String navigationSpokenAhead(int meters, String cue) {
+    return 'In $meters Metern $cue';
+  }
+
+  @override
+  String navigationSpokenThen(String cue, String next) {
+    return '$cue, dann $next';
+  }
+
+  @override
+  String navigationSpokenArriveAhead(int meters) {
+    return 'In $meters Metern erreichst du dein Ziel';
+  }
+
+  @override
+  String get navigationSpokenArrive => 'Du hast dein Ziel erreicht';
+
+  @override
   String get journeyVehicleEstimated => 'Geschätzte Position des Fahrzeugs';
 
   @override

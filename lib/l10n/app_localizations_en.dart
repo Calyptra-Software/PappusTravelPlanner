@@ -2623,6 +2623,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navigationWrongWay => 'Wrong way';
 
   @override
+  String get navigationVoiceLanguage => 'en';
+
+  @override
+  String get navigationVoiceOn => 'Turn voice on';
+
+  @override
+  String get navigationVoiceOff => 'Turn voice off';
+
+  @override
+  String get navigationVoiceNoEngine =>
+      'No text-to-speech app available. Install one, such as SherpaTTS or eSpeak, and choose it in the settings.';
+
+  @override
+  String get navigationVoiceNoVoice =>
+      'Your text-to-speech app has no offline voice for English. Install one in the settings.';
+
+  @override
+  String navigationSpokenAhead(int meters, String cue) {
+    return 'In $meters meters, $cue';
+  }
+
+  @override
+  String navigationSpokenThen(String cue, String next) {
+    return '$cue, then $next';
+  }
+
+  @override
+  String navigationSpokenArriveAhead(int meters) {
+    return 'In $meters meters, you will reach your destination';
+  }
+
+  @override
+  String get navigationSpokenArrive => 'You have reached your destination';
+
+  @override
   String get journeyVehicleEstimated => 'Estimated position of the vehicle';
 
   @override
