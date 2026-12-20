@@ -622,6 +622,16 @@ answered (*Ski runs*).
   (`savedWithoutTurns`) says so in the footer, and how to get them. *Go straight on* is
   no cue: BRouter says it at every junction crossed, where nothing is to be done, and the
   first tests on the street showed little else.
+- **The next cue is shown at its place on the map** (`NavCueLayer`), only the one the
+  banner says, since every turn at once would crowd the map. A turn is an arrow along the
+  route's own line (`turnArrowOf`), not the banner's icon: the map is north up, and a left
+  turn's icon would point the wrong way for everyone not heading north. A lift, a ferry, a
+  descent and the destination are no direction and are shown by their icon, and so is a
+  turn around, whose way there and back lie on each other. BRouter names a roundabout
+  where it is entered (`VoiceHintProcessor`, which reads the track from its end), so the
+  arrow reaches farther there by the number of the exit; how far is a guess at a common
+  circle's size. White with a dark edge, as the route's color is the user's choice and red
+  is taken.
 - **What near means depends on how a leg is traveled** (`NavMode`, from the leg's
   profile, a ski run's part, or a drawn line's mode): a cue is said by the seconds it is
   away, not by meters (*Now* some 3 s ahead, at least 10 m), and the room beside the line

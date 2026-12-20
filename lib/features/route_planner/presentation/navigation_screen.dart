@@ -1,6 +1,6 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' hide Path;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/clock.dart';
@@ -129,6 +129,10 @@ bool savedWithoutTurns(ItineraryItem leg) =>
         plan.isLeg && !plan.straight && plan.ski == null && !plan.turnsAsked,
       null => false,
     };
+
+/// The next cue: how far it is, how the traveler goes there, and the [line] it
+/// is on, the route or the way back to it.
+typedef _NextCue = ({NavCue cue, double meters, NavMode mode, NavRoute line});
 
 /// Opens navigation along the route the trip's entries [legIds] are.
 Future<void> openNavigation(
@@ -296,9 +300,8 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
     if (_following) _controller.move(fix.position, kNavigationZoom);
   }
 
-  /// The next cue, with how far it is and how the traveler goes there: on the
-  /// route, else on the way back while on it.
-  ({NavCue cue, double meters, NavMode mode})? _next(NavRoute route) {
+  /// The next cue on the route, else on the way back while on it.
+  _NextCue? _next(NavRoute route) {
     final (follower, line) = switch ((_onRoute, _back)) {
       (NavFollower(off: false), _) => (_onRoute, route),
       (_, final back?) when !_onBack.off => (_onBack, back),
@@ -306,7 +309,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
     };
     if (follower?.along case final along?) {
       if (line!.nextCue(along) case (:final cue, :final meters)) {
-        return (cue: cue, meters: meters, mode: line.modeAt(along));
+        return (cue: cue, meters: meters, mode: line.modeAt(along), line: line);
       }
     }
     return null;
@@ -420,6 +423,8 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
                           ),
                       ],
                     ),
+                    if (next case (:final cue, :final line, meters: _, mode: _))
+                      NavCueLayer(cue: cue, line: line),
                     const DeviceLocationLayer(),
                   ],
                 ),
@@ -454,6 +459,141 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
   }
 }
 
+/// The next cue at its place on the map: a turn as an arrow along [line], the
+/// way the route goes there, anything else by its icon.
+///
+/// A turn is not shown by its icon, since the map is north up: a left turn's
+/// arrow would point the wrong way for everyone not heading north. The colors
+/// are fixed, as the route's is the user's choice and the tiles under it are
+/// the same in light and dark.
+class NavCueLayer extends StatelessWidget {
+  const NavCueLayer({super.key, required this.cue, required this.line});
+
+  final NavCue cue;
+  final NavRoute line;
+
+  static const _fill = Colors.white;
+  static const _edge = Color(0xFF202124);
+  static const double _shaft = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final arrow = turnArrowOf(line, cue);
+    if (arrow == null) {
+      return MarkerLayer(
+        markers: [
+          Marker(
+            point: line.pointAt(cue.along),
+            width: 32,
+            height: 32,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: _fill,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _edge, width: 2),
+                ),
+                child: Icon(cueIcon(cue), size: 20, color: _edge),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return Stack(
+      children: [
+        PolylineLayer(
+          polylines: [
+            Polyline(
+              points: arrow,
+              strokeWidth: _shaft,
+              color: _fill,
+              borderStrokeWidth: 4,
+              borderColor: _edge,
+            ),
+          ],
+        ),
+        MarkerLayer(
+          markers: [
+            Marker(
+              point: arrow.last,
+              width: 32,
+              height: 32,
+              child: IgnorePointer(
+                child: Transform.rotate(
+                  angle: headingOf(arrow),
+                  child: const CustomPaint(
+                    painter: _ArrowHeadPainter(
+                      fill: _fill,
+                      edge: _edge,
+                      shaft: _shaft,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The direction [line] ends in, in radians clockwise from north, read over its
+/// last few meters: the last segment alone may be a centimeter long.
+double headingOf(List<LatLng> line) {
+  const distance = Distance(calculator: Haversine());
+  final end = line.last;
+  final from = line.lastWhere(
+    (point) => distance.distance(point, end) >= 5,
+    orElse: () => line.first,
+  );
+  return degToRadian(distance.bearing(from, end));
+}
+
+/// An arrow's head pointing up, its base in the middle, where the shaft ends.
+class _ArrowHeadPainter extends CustomPainter {
+  const _ArrowHeadPainter({
+    required this.fill,
+    required this.edge,
+    required this.shaft,
+  });
+
+  final Color fill;
+  final Color edge;
+  final double shaft;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final base = size.center(Offset.zero);
+    final head = Path()
+      ..moveTo(base.dx - 10, base.dy)
+      ..lineTo(base.dx, base.dy - 13)
+      ..lineTo(base.dx + 10, base.dy)
+      ..close();
+    final filled = Paint()..color = fill;
+    canvas
+      ..drawPath(
+        head,
+        Paint()
+          ..color = edge
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..drawPath(head, filled)
+      // The shaft runs into the head: no edge between the two.
+      ..drawRect(
+        Rect.fromCenter(center: base, width: shaft, height: 8),
+        filled,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_ArrowHeadPainter old) =>
+      old.fill != fill || old.edge != edge || old.shaft != shaft;
+}
+
 /// The next cue, large, with how far it is; or off the route, with the way
 /// back on a press; or waiting for a position.
 class _CueBanner extends StatelessWidget {
@@ -471,7 +611,7 @@ class _CueBanner extends StatelessWidget {
 
   final DeviceFix? fix;
   final bool poor;
-  final ({NavCue cue, double meters, NavMode mode})? next;
+  final _NextCue? next;
   final bool offRoute;
   final bool wrongWay;
   final bool onBack;
@@ -553,7 +693,7 @@ class _CueBanner extends StatelessWidget {
           ),
         ],
       );
-    } else if (next case (:final cue, :final meters, :final mode)) {
+    } else if (next case (:final cue, :final meters, :final mode, line: _)) {
       content = Row(
         children: [
           Icon(cueIcon(cue), size: 40, color: scheme.primary),

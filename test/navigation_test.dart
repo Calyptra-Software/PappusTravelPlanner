@@ -101,6 +101,56 @@ void main() {
     );
   });
 
+  group('turnArrowOf', () {
+    // North for 100 m, then east.
+    final route = NavRoute([
+      NavLeg(points: [_north(0), _north(100), _at(100, 300)]),
+    ]);
+
+    void expectNear(LatLng point, LatLng expected) => expect(
+      const Distance(
+        roundResult: false,
+        calculator: Haversine(),
+      ).distance(point, expected),
+      lessThan(0.5),
+    );
+
+    test('runs along the line, from before the turn to past it', () {
+      final arrow = turnArrowOf(route, const TurnCue(100, TurnKind.right))!;
+
+      expect(arrow, hasLength(3));
+      expectNear(arrow[0], _north(100 - kTurnArrowBefore));
+      expectNear(arrow[1], _north(100));
+      expectNear(arrow[2], _at(100, kTurnArrowAfter));
+    });
+
+    test('is cut off at the ends of the route', () {
+      final start = turnArrowOf(route, const TurnCue(5, TurnKind.left))!;
+      final end = turnArrowOf(route, TurnCue(route.length, TurnKind.left))!;
+
+      expect(start.first, route.points.first);
+      expect(end.last, route.points.last);
+    });
+
+    test('goes round a roundabout as far as its exit, on either side', () {
+      double reach(TurnKind kind, int exit) =>
+          const Distance(calculator: Haversine()).distance(
+            _north(100),
+            turnArrowOf(route, TurnCue(100, kind, exit: exit))!.last,
+          );
+
+      expect(reach(TurnKind.roundabout, 3), 100);
+      expect(reach(TurnKind.roundaboutLeft, -3), 100);
+      expect(reach(TurnKind.roundabout, 0), 50);
+    });
+
+    test('there is none for a turn around, nor for what is no turn', () {
+      expect(turnArrowOf(route, const TurnCue(100, TurnKind.uTurn)), isNull);
+      expect(turnArrowOf(route, const RideCue(100)), isNull);
+      expect(turnArrowOf(route, ArriveCue(route.length)), isNull);
+    });
+  });
+
   group('trackOnRoute', () {
     final straight = NavRoute([
       NavLeg(points: [_north(0), _north(1000)]),
