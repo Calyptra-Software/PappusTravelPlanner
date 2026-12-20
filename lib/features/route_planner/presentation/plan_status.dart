@@ -33,18 +33,6 @@ List<PlannedStretch> plannedStretches(
   final stretches = <PlannedStretch>[];
   for (final leg in legs) {
     if (leg.kind != ItemKind.transport) continue;
-    final plan = decodeRoutePlan(leg.routePlan);
-    if (plan == null || !plan.isLeg) continue;
-    final calls = legCalls(leg);
-    final start = calls
-        .where((call) => call.part == CallPart.board)
-        .firstOrNull
-        ?.departure;
-    final end = calls
-        .where((call) => call.part == CallPart.alight)
-        .firstOrNull
-        ?.arrival;
-    if (start == null || end == null || end.isBefore(start)) continue;
     final line = drawnRouteLine(tracks[leg.id] ?? const []);
     final points =
         line?.points ??
@@ -54,21 +42,39 @@ List<PlannedStretch> plannedStretches(
           if (leg.toLat != null && leg.toLon != null)
             LatLng(leg.toLat!, leg.toLon!),
         ];
-    if (points.length < 2) continue;
-    stretches.add(
-      PlannedStretch(
-        points: points,
-        effort: effortAlong(
-          RouteProfile.byName(plan.profile),
-          points,
-          line?.elevations,
-        ),
-        start: start,
-        end: end,
-      ),
-    );
+    if (plannedStretchOf(leg, points, line?.elevations) case final stretch?) {
+      stretches.add(stretch);
+    }
   }
   return stretches;
+}
+
+/// The times of [leg], actual where set, spread along [points], the line it is
+/// followed on, with its [elevations] where it has any. Null for a leg the
+/// route planner did not lay out, and without times or a line.
+PlannedStretch? plannedStretchOf(
+  ItineraryItem leg,
+  List<LatLng> points,
+  List<double>? elevations,
+) {
+  final plan = decodeRoutePlan(leg.routePlan);
+  if (plan == null || !plan.isLeg || points.length < 2) return null;
+  final calls = legCalls(leg);
+  final start = calls
+      .where((call) => call.part == CallPart.board)
+      .firstOrNull
+      ?.departure;
+  final end = calls
+      .where((call) => call.part == CallPart.alight)
+      .firstOrNull
+      ?.arrival;
+  if (start == null || end == null || end.isBefore(start)) return null;
+  return PlannedStretch(
+    points: points,
+    effort: effortAlong(RouteProfile.byName(plan.profile), points, elevations),
+    start: start,
+    end: end,
+  );
 }
 
 /// One line on the journey screen saying where the traveler stands against
@@ -156,16 +162,23 @@ String? planStatusText(
     case OnRoute(:final behind, :final arrival):
       // Standing at the end, the arrival is now: arrived.
       if (!arrival.isAfter(now)) return null;
-      final minutes = (behind.inSeconds.abs() / 60).round();
-      final status = behind.abs() < kOnPlan
-          ? l10n.routeProgressOnPlan
-          : behind.isNegative
-          ? l10n.routeProgressAhead(formatStayDuration(l10n, minutes))
-          : l10n.routeProgressBehind(formatStayDuration(l10n, minutes));
-      final local = arrival.toLocal();
-      return l10n.routeProgressArrival(
-        status,
-        formatMinutes(local.hour * 60 + local.minute),
-      );
+      return standingText(l10n, behind, arrival);
   }
+}
+
+/// How far [behind] the plan the traveler is, or ahead of it, and when that
+/// has them arrive; without an [arrival] only the first.
+String standingText(AppLocalizations l10n, Duration behind, DateTime? arrival) {
+  final minutes = (behind.inSeconds.abs() / 60).round();
+  final status = behind.abs() < kOnPlan
+      ? l10n.routeProgressOnPlan
+      : behind.isNegative
+      ? l10n.routeProgressAhead(formatStayDuration(l10n, minutes))
+      : l10n.routeProgressBehind(formatStayDuration(l10n, minutes));
+  if (arrival == null) return status;
+  final local = arrival.toLocal();
+  return l10n.routeProgressArrival(
+    status,
+    formatMinutes(local.hour * 60 + local.minute),
+  );
 }

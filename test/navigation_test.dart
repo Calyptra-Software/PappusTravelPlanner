@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/features/route_planner/domain/navigation.dart';
+import 'package:travelplanner/features/route_planner/domain/pace.dart';
+import 'package:travelplanner/features/route_planner/domain/route_progress.dart';
 import 'package:travelplanner/features/route_planner/domain/route_turn.dart';
 
 /// A point [meters] north of 47° N, 11° E.
@@ -99,6 +101,79 @@ void main() {
         expect(route.nextCue(150)!.cue, isA<ArriveCue>());
       },
     );
+  });
+
+  group('the plan along the route', () {
+    DateTime time(int hour, [int minute = 0]) =>
+        DateTime(2026, 7, 27, hour, minute);
+
+    NavLeg leg(List<LatLng> points, [DateTime? start, DateTime? end]) => NavLeg(
+      points: points,
+      plan: start == null
+          ? null
+          : PlannedStretch(
+              points: points,
+              effort: effortAlong(null, points, null),
+              start: start,
+              end: end!,
+            ),
+    );
+
+    void expectMinutes(Duration? actual, num minutes) =>
+        expect(actual!.inSeconds / 60, closeTo(minutes, 0.2));
+
+    test('the time left is the plan\'s from there, however late', () {
+      // 1 km out and the same way back, from 9 to 11.
+      final route = NavRoute([
+        leg([_north(0), _north(500), _north(1000)], time(9), time(10)),
+        leg([_north(1000), _north(500), _north(0)], time(10), time(11)),
+      ]);
+
+      expect(route.plannedStart, time(9));
+      for (final now in [time(8), time(9, 30), time(10, 30), time(15)]) {
+        expectMinutes(route.timeLeft(0, now), 120);
+        expectMinutes(route.timeLeft(500, now), 90);
+        expectMinutes(route.timeLeft(1500, now), 30);
+        expectMinutes(route.timeLeft(route.length, now), 0);
+      }
+    });
+
+    test('at a stay any time of it is on plan, and the rest of it is left', () {
+      final route = NavRoute([
+        leg([_north(0), _north(1000)], time(9), time(10)),
+        leg([_north(1000), _north(2000)], time(11), time(12)),
+      ]);
+
+      // On the way there the whole stay is still to come.
+      expectMinutes(route.timeLeft(500, time(9, 30)), 150);
+      // Either side of the place, where a reading may lie.
+      for (final at in <double>[990, 1010]) {
+        expect(route.plannedAt(at, time(9, 50)), time(10));
+        expect(route.plannedAt(at, time(10, 20)), time(10, 20));
+        expect(route.plannedAt(at, time(11, 30)), time(11));
+        expectMinutes(route.timeLeft(at, time(10, 20)), 100);
+      }
+      expectMinutes(route.timeLeft(1500, time(11, 30)), 30);
+    });
+
+    test('is unknown on a leg without times, and where the end has none', () {
+      final first = leg([_north(0), _north(1000)], time(9), time(10));
+      final untimed = leg([_north(1000), _north(2000)]);
+      final last = leg([_north(2000), _north(3000)], time(11), time(12));
+
+      final ending = NavRoute([first, untimed]);
+      expect(ending.plannedAt(500, time(9, 30)), isNotNull);
+      expect(ending.timeLeft(500, time(9, 30)), isNull);
+
+      final through = NavRoute([first, untimed, last]);
+      expectMinutes(through.timeLeft(500, time(9, 30)), 150);
+      expect(through.timeLeft(1500, time(10, 30)), isNull);
+
+      final none = NavRoute([untimed]);
+      expect(none.plannedStart, isNull);
+      expect(none.timeLeft(0, time(9)), isNull);
+      expect(NavRoute(const []).timeLeft(0, time(9)), isNull);
+    });
   });
 
   group('turnArrowOf', () {

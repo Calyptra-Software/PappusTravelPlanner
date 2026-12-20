@@ -4177,7 +4177,7 @@ abstract class AppLocalizations {
   /// **'Follow my position'**
   String get navigationFollow;
 
-  /// No description provided for @navigationRemaining.
+  /// How much of the route is left: the distance, followed by the time where the plan has one, as in 12 km · 3 h 10 min.
   ///
   /// In en, this message translates to:
   /// **'{distance} to go'**

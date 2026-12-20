@@ -457,11 +457,12 @@ has you arrive, or that you are off the route.
 
 *Navigate* there follows you along the route on a map that keeps the screen on: the next
 turn or ferry, or on a ski day the next lift or descent, with how far it is, and how far
-there is to go. The map shows the next turn as an arrow along the route, and a lift, ferry,
-descent or the destination by its icon. Going back along the route it says to turn
-around. Off the route it says so, and *Way back* asks the routing server once for the way
-to the route from where you are. A route saved before
-this version has no turns; opening it with *Edit route* and saving it again gives them.
+there is to go and how long that takes by the plan, its stays included. The map shows the
+next turn as an arrow along the route, and a lift, ferry, descent or the destination by its
+icon. Going back along the route it says to turn around. Off the route it says so, and *Way
+back* asks the routing server once for the way to the route from where you are. A route
+saved before this version has no turns; opening it with *Edit route* and saving it again
+gives them.
 In a group that holds a choice, the journey and *Navigate* follow the chosen option.
 
 *Plan route* in the form of a walk, ride, drive or ski entry typed in by hand saves the

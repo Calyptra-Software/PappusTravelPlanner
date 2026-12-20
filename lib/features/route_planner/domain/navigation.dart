@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:latlong2/latlong.dart';
 
 import '../../../data/database/tables.dart';
-import 'route_progress.dart' show kOnRouteMeters;
+import 'route_progress.dart' show PlannedStretch, kOnRouteMeters;
 import 'route_turn.dart';
 
 /// What a traveler is told to do at a point of a route.
@@ -87,6 +87,7 @@ class NavLeg {
     this.mode = NavMode.foot,
     this.ride,
     this.descent,
+    this.plan,
   });
 
   final List<LatLng> points;
@@ -98,21 +99,38 @@ class NavLeg {
 
   /// A descent's cue at the leg's start, by the name the leg has.
   final ({String? name})? descent;
+
+  /// When the plan has its traveler where along [points], which are its own.
+  /// Null for a leg without times.
+  final PlannedStretch? plan;
 }
+
+/// How near the place where one leg ends and the next starts later a traveler
+/// is taken to be staying there, in meters.
+const double kStayMeters = 50;
+
+/// A leg within a [NavRoute]: where it starts, in meters along and as a point
+/// of the route's line, how it is traveled, and its plan.
+typedef _LegStart = ({
+  double from,
+  int base,
+  NavMode mode,
+  PlannedStretch? plan,
+});
 
 /// A route laid out for navigating: its legs' lines one after the other as one
 /// line, how far along it each point is, and the cues along it in order, the
 /// arrival last. "Go straight on" is no cue: the router says it at every
 /// junction passed straight across, where nothing is to be done.
 class NavRoute {
-  NavRoute._(this.points, this.along, this.cues, this._modes);
+  NavRoute._(this.points, this.along, this.cues, this._legs);
 
   /// Joins [legs] in order; a point shared by two legs is kept once.
   factory NavRoute(List<NavLeg> legs) {
     final points = <LatLng>[];
     final cues = <NavCue>[];
     final along = <double>[];
-    final modes = <({double from, NavMode mode})>[];
+    final starts = <_LegStart>[];
     for (final leg in legs) {
       if (leg.points.isEmpty) continue;
       final shared = points.isNotEmpty && points.last == leg.points.first;
@@ -124,7 +142,12 @@ class NavRoute {
         );
         points.add(point);
       }
-      modes.add((from: along[base], mode: leg.mode));
+      starts.add((
+        from: along[base],
+        base: base,
+        mode: leg.mode,
+        plan: leg.plan,
+      ));
       if (leg.ride case (:final name, :final mode)) {
         cues.add(RideCue(along[base], name: name, mode: mode));
       }
@@ -140,25 +163,67 @@ class NavRoute {
     }
     if (points.isNotEmpty) cues.add(ArriveCue(along.last));
     cues.sort((a, b) => a.along.compareTo(b.along));
-    return NavRoute._(points, along, cues, modes);
+    return NavRoute._(points, along, cues, starts);
   }
 
   final List<LatLng> points;
   final List<double> along;
   final List<NavCue> cues;
 
-  /// Where each leg starts, in meters along, and how it is traveled.
-  final List<({double from, NavMode mode})> _modes;
+  final List<_LegStart> _legs;
 
   /// How the leg [at] meters along is traveled; where two legs meet, the one
   /// that starts there.
-  NavMode modeAt(double at) {
-    var mode = _modes.firstOrNull?.mode ?? NavMode.foot;
-    for (final leg in _modes) {
+  NavMode modeAt(double at) => _legAt(at)?.mode ?? NavMode.foot;
+
+  _LegStart? _legAt(double at) {
+    var found = _legs.firstOrNull;
+    for (final leg in _legs) {
       if (leg.from > at) break;
-      mode = leg.mode;
+      found = leg;
     }
-    return mode;
+    return found;
+  }
+
+  /// When the plan sets off, or null where no leg has times.
+  DateTime? get plannedStart =>
+      _legs.map((leg) => leg.plan).nonNulls.firstOrNull?.start;
+
+  /// When the plan has its traveler [at] meters along, or null on a leg
+  /// without times. At a place the plan stays at, any time of the stay is on
+  /// plan: the one nearest to [now].
+  DateTime? plannedAt(double at, DateTime now) {
+    for (var i = 1; i < _legs.length; i++) {
+      final arrival = _legs[i - 1].plan?.end;
+      final departure = _legs[i].plan?.start;
+      if (arrival == null || departure == null) continue;
+      if (!departure.isAfter(arrival)) continue;
+      if ((at - _legs[i].from).abs() > kStayMeters) continue;
+      if (now.isBefore(arrival)) return arrival;
+      return now.isAfter(departure) ? departure : now;
+    }
+    final leg = _legAt(at);
+    final plan = leg?.plan;
+    if (leg == null || plan == null) return null;
+    for (var i = 0; i + 1 < plan.points.length; i++) {
+      final from = along[leg.base + i];
+      final to = along[leg.base + i + 1];
+      if (to < at) continue;
+      final fraction = to == from ? 0.0 : (at - from) / (to - from);
+      return plan.timeAt(i, fraction.clamp(0.0, 1.0));
+    }
+    return plan.end;
+  }
+
+  /// How long the plan takes from [at] meters along to the route's end, its
+  /// stays included, or null where it has no times: on the leg there, or at
+  /// the end.
+  Duration? timeLeft(double at, DateTime now) {
+    final end = _legs.lastOrNull?.plan?.end;
+    final planned = plannedAt(at, now);
+    if (end == null || planned == null) return null;
+    final left = end.difference(planned);
+    return left.isNegative ? Duration.zero : left;
   }
 
   /// The route's length in meters.
