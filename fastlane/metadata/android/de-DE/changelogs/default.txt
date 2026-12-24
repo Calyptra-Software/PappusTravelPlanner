@@ -1,7 +1,7 @@
-1.19.0:
-• Geplante Routen navigieren, mit der nächsten Abbiegung und dem Weg zurück, wenn du abkommst
-• Notizen lassen sich mit Markdown formatieren
-• Alternativen für einen Teil einer Gruppe, etwa eine einzelne Abfahrt am Skitag
-• Die Statistik zeigt Distanz und Höhenmeter je Verkehrsmittel und lässt sich auf einzelne Tage eingrenzen
-• Ausgaben, Dateien und Tracks schon beim Anlegen eines Eintrags hinzufügen
-• Eigener Kachelserver als zusätzlicher Kartenstil
+1.20.0:
+• Sprachansagen beim Navigieren, dazu die verbleibende Zeit und die nächste Abbiegung auf der Karte
+• Fotos direkt aus der App aufnehmen, samt Aufnahmeort
+• Aktuelle Wechselkurse abrufen und Währungen nach Namen auswählen
+• Längere Strecken im Routenplaner, Fähren als eigene Einträge
+• Skirouten nutzen auch Standseilbahnen
+• Orte und Abschnitte ohne Namen speichern

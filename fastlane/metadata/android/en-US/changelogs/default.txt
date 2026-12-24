@@ -1,7 +1,7 @@
-1.19.0:
-• Navigate a planned route, with the next turn and the way back when you stray
-• Format notes with Markdown
-• Alternatives for a stretch of a group, such as one descent of a ski day
-• Statistics show distance and climb per mode and can be narrowed to some days
-• Add expenses, files and a track while creating an entry
-• Use your own map tile server
+1.20.0:
+• Spoken directions while navigating, with the time to go and the next turn on the map
+• Take a photo from the app, with the place it was taken
+• Fetch current exchange rates and pick a currency by name
+• Longer routes in the route planner, with ferries as entries of their own
+• Ski routes ride funiculars
+• Save places and legs without a name
