@@ -45,6 +45,9 @@ class MainActivity : FlutterActivity() {
     /** The camera app, asked for one photograph. */
     private var camera: CameraCapture? = null
 
+    /** The text-to-speech engine, while navigation says its cues. */
+    private var speech: Speech? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
@@ -72,6 +75,7 @@ class MainActivity : FlutterActivity() {
         camera = CameraCapture(this, flutterEngine.dartExecutor.binaryMessenger)
         DocumentOpener(this, flutterEngine.dartExecutor.binaryMessenger)
         ScreenAwake(this, flutterEngine.dartExecutor.binaryMessenger)
+        speech = Speech(this, flutterEngine.dartExecutor.binaryMessenger)
         // The intent that launched us (cold start): buffer it — Dart isn't
         // listening for pushes yet, so it will pull via getInitialTrip.
         pendingTrip = tripUri(intent)
@@ -100,6 +104,7 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         // Lets a copy already under way finish; nothing new is accepted.
         copier.shutdown()
+        speech?.dispose()
         super.onDestroy()
     }
 

@@ -345,6 +345,14 @@ lets it continue with the screen off. It is started from the app, on the press,
 so it needs no `ACCESS_BACKGROUND_LOCATION`, and the app does not declare that
 permission.
 
+**Spoken directions are said by another app.** With the voice switched on in
+*Navigate*, which it is not until you do so, the app hands each cue as text, such as a
+turn or a lift's name and how far it is, to the text-to-speech app set on the Android
+device. Your position is not in it. Some such apps have voices that send the text to a
+server, so only a voice the app declares to work offline is used, and without one
+nothing is said. That declaration, and what else that app does with the text, is its
+own. Speaking needs no permission.
+
 **Attaching a file asks for no permission** — with the one exception above, and
 only once it has been switched on. The picker runs in the system's own process
 (the Storage Access Framework on Android, the platform file chooser elsewhere)

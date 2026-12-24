@@ -4327,6 +4327,60 @@ abstract class AppLocalizations {
   /// **'Wrong way'**
   String get navigationWrongWay;
 
+  /// Not shown: the ISO 639-1 code of the language the spoken cues are in, which the voice is picked by. Set it to this file's language only once every navigation… text here is translated; left out, the cues are spoken in English.
+  ///
+  /// In en, this message translates to:
+  /// **'en'**
+  String get navigationVoiceLanguage;
+
+  /// No description provided for @navigationVoiceOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn voice on'**
+  String get navigationVoiceOn;
+
+  /// No description provided for @navigationVoiceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn voice off'**
+  String get navigationVoiceOff;
+
+  /// No description provided for @navigationVoiceNoEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'No text-to-speech app available. Install one, such as SherpaTTS or eSpeak, and choose it in the settings.'**
+  String get navigationVoiceNoEngine;
+
+  /// No description provided for @navigationVoiceNoVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your text-to-speech app has no offline voice for English. Install one in the settings.'**
+  String get navigationVoiceNoVoice;
+
+  /// Spoken, not shown: a cue ahead, as in: In 300 meters, Turn left.
+  ///
+  /// In en, this message translates to:
+  /// **'In {meters} meters, {cue}'**
+  String navigationSpokenAhead(int meters, String cue);
+
+  /// Spoken, not shown: two cues right after each other, as in: Turn left, then Turn right.
+  ///
+  /// In en, this message translates to:
+  /// **'{cue}, then {next}'**
+  String navigationSpokenThen(String cue, String next);
+
+  /// Spoken, not shown.
+  ///
+  /// In en, this message translates to:
+  /// **'In {meters} meters, you will reach your destination'**
+  String navigationSpokenArriveAhead(int meters);
+
+  /// Spoken, not shown.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached your destination'**
+  String get navigationSpokenArrive;
+
   /// Accessibility label of the vehicle icon placed on a journey's line and map, estimated from its timetable and last known delays.
   ///
   /// In en, this message translates to:

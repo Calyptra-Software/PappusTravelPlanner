@@ -72,6 +72,14 @@ enum NavMode {
   /// How near a cue is when it is due now: some 3 seconds ahead.
   double get nowMeters => math.max(10, 3 * metersPerSecond);
 
+  /// How near a cue is when it is said as due: some 5 seconds ahead, as saying
+  /// it takes one or two.
+  double get dueMeters => math.max(15, 5 * metersPerSecond);
+
+  /// How near a cue is when it is first said, with how far it is: some 30
+  /// seconds ahead.
+  double get aheadMeters => math.max(50, 30 * metersPerSecond);
+
   /// How far back along the route a traveler goes before being told it is the
   /// wrong way: some 6 seconds, well beyond a reading's jitter.
   double get wrongWayMeters => math.max(25, 6 * metersPerSecond);
