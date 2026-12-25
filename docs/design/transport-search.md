@@ -488,7 +488,8 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   does not time it, since it does not stand there. A vehicle is shown from the first call
   the trip knows until it leaves the last, so on a leg whose run is not stored it appears at
   boarding and goes at the arrival. A leg the route planner laid out is placed the same way,
-  as where the plan has its traveler, with its time spread by effort rather than evenly
+  as where the plan has its traveler, moved by an early or late start, with its time spread
+  by effort rather than evenly
   (`route-planner.md`, *Under way*).
 - **A vehicle is placed only on what the screen shows, and only on a route.** In the panel it
   moves between the stops listed (`progressAt` with `include`): with the stops between the

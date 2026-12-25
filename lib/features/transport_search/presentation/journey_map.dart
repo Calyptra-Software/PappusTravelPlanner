@@ -224,12 +224,14 @@ class _JourneyMapState extends ConsumerState<JourneyMap> {
     // The journey itself; the lines alone if no stop carries a position.
     final frame = journey.frame.isNotEmpty ? journey.frame : lines.allPoints;
     final tracks = ref.watch(tripTracksProvider(widget.tripId)).value;
+    final shifts = routeShifts(widget.legs);
     _vehicles = widget.clock == null
         ? const []
         : [
             for (final leg in widget.legs)
               ?_Vehicle.of(
                 leg,
+                shift: shifts[leg.id] ?? 0,
                 legLine: drawnRouteLine(tracks?[leg.id] ?? const []),
                 runShape: widget.shownRuns.contains(leg.id)
                     ? widget.runShapes[leg.id]
@@ -515,6 +517,7 @@ class _Vehicle {
   /// without times, or one the map draws no route for at all.
   static _Vehicle? of(
     ItineraryItem leg, {
+    required int shift,
     required TrackLine? legLine,
     required List<LatLng>? runShape,
     required bool runShown,
@@ -522,7 +525,7 @@ class _Vehicle {
     required Color legColor,
     required IconData icon,
   }) {
-    final calls = legCalls(leg);
+    final calls = legCalls(leg, shift: shift);
     final legShape = legLine?.points;
     if (calls.isEmpty || (legShape == null && runShape == null)) return null;
     // A walk or a run the planner laid out takes its time where the climb

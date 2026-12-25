@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:travelplanner/data/database/app_database.dart';
+import 'package:travelplanner/data/database/route_plan.dart';
 import 'package:travelplanner/data/database/stopovers.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/features/transport_search/vehicle_progress.dart';
@@ -184,6 +185,57 @@ void main() {
         endMinutes: const Value(null),
       );
       expect(legCalls(untimed), isEmpty);
+    });
+  });
+
+  group('routeShifts', () {
+    ItineraryItem walk(int id, {int? actualStart, int? actualEnd}) =>
+        _leg(
+          run: null,
+          through: const [],
+          actualStart: actualStart,
+          actualEnd: actualEnd,
+        ).copyWith(
+          id: id,
+          routePlan: Value(
+            encodeRoutePlan(
+              const RoutePlan(
+                tour: 't1',
+                profile: 'foot',
+                waypoints: [
+                  RoutePlanPoint(lat: 47, lon: 11),
+                  RoutePlanPoint(lat: 48, lon: 11),
+                ],
+              ),
+            ),
+          ),
+        );
+
+    test('carries a start, then an end, on to the legs after it', () {
+      expect(
+        routeShifts([
+          walk(1),
+          walk(2, actualStart: 7 * 60 + 30),
+          walk(3, actualEnd: 9 * 60 + 30),
+          walk(4),
+        ]),
+        {1: 0, 2: -30, 3: -30, 4: 10},
+      );
+    });
+
+    test('leaves a train to its timetable, and carries nothing past it', () {
+      final train = _leg(actualStart: 8 * 60 + 5).copyWith(id: 2);
+      expect(routeShifts([walk(1, actualStart: 450), train, walk(3)]), {
+        1: -30,
+        3: 0,
+      });
+    });
+
+    test('moves the end with the start', () {
+      final early = walk(1, actualStart: 7 * 60 + 30);
+      final calls = legCalls(early, shift: routeShifts([early])[1]!);
+      expect(calls.first.departure, DateTime(2026, 11, 15, 7, 30).toUtc());
+      expect(calls.last.arrival, DateTime(2026, 11, 15, 8, 50).toUtc());
     });
   });
 
