@@ -3,6 +3,12 @@
 Notable changes per release. Dates are release dates; the git tags carry the
 exact commits.
 
+## Unreleased
+
+- **Arrival after an early or late start.** On a route from the route planner, an actual
+  start time you enter now moves the expected arrival with it, on the journey screen and in
+  *Navigate*, instead of stretching or squeezing the time the route takes.
+
 ## 1.20.0 — 2026-12-24
 
 - **Spoken directions.** On Android, the speaker button in *Navigate* has the turns, lifts,
