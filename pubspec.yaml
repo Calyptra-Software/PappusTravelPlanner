@@ -51,7 +51,7 @@ dependencies:
   # database to its download machinery (core/save_file_web.dart), which
   # `file_picker` does in a way Firefox ignores.
   web: ^1.1.2
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
   path: ^1.9.1
   # Already resolved beneath path_provider_linux. Named for the two GLib calls
   # that read the Linux application id (core/application_id_io.dart), which is
@@ -61,7 +61,7 @@ dependencies:
 
   intl: ^0.20.2
   home_widget: ^0.11.0 # Android home-screen widget
-  pdf: ^3.13.1 # exporting a trip as a printable PDF
+  pdf: ^3.14.0 # exporting a trip as a printable PDF
   http: ^1.7.0 # connection search against the MOTIS API (Transitous)
   timezone: ^0.11.2 # UTC->wall-clock for imported connections (per-stop IANA tz)
   # Both are here for the Transitous usage policy: it asks every request to
