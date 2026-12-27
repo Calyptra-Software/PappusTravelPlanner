@@ -338,31 +338,37 @@ class JourneyRows extends StatelessWidget {
   final Color? accent;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final row in journeyPreview(view))
-        switch (row) {
-          LegRow(:final leg) => _LegCard(
-            leg: leg,
-            modesById: modesById,
-            item: itemsById[leg.itemId],
-            onFindConnection: onFindLegConnection,
-            runShown: shownRuns.contains(leg.itemId),
-            runControl: runControl,
-            clock: clock,
-            happening: leg.itemId != null && leg.itemId == happeningItemId,
-            accent: accent,
-          ),
-          ChangeRow(:final arriving) => _ChangeTile(
-            change: row,
-            modesById: modesById,
-            arrivingItem: itemsById[arriving.itemId],
-            onReplan: onReplanFrom,
-          ),
-        },
-    ],
-  );
+  Widget build(BuildContext context) {
+    final shifts = routeShifts([
+      for (final leg in view.legs) ?itemsById[leg.itemId],
+    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final row in journeyPreview(view))
+          switch (row) {
+            LegRow(:final leg) => _LegCard(
+              leg: leg,
+              modesById: modesById,
+              item: itemsById[leg.itemId],
+              shift: shifts[leg.itemId] ?? 0,
+              onFindConnection: onFindLegConnection,
+              runShown: shownRuns.contains(leg.itemId),
+              runControl: runControl,
+              clock: clock,
+              happening: leg.itemId != null && leg.itemId == happeningItemId,
+              accent: accent,
+            ),
+            ChangeRow(:final arriving) => _ChangeTile(
+              change: row,
+              modesById: modesById,
+              arrivingItem: itemsById[arriving.itemId],
+              onReplan: onReplanFrom,
+            ),
+          },
+      ],
+    );
+  }
 }
 
 /// One leg to be travelled: board here, ride this, get off there.
@@ -384,6 +390,7 @@ class _LegCard extends StatefulWidget {
     required this.leg,
     required this.modesById,
     this.item,
+    this.shift = 0,
     this.onFindConnection,
     this.runShown = false,
     this.runControl,
@@ -404,6 +411,9 @@ class _LegCard extends StatefulWidget {
 
   /// The itinerary row this leg is, when the trip holds it.
   final ItineraryItem? item;
+
+  /// How early or late the planned route has this leg (`routeShifts`).
+  final int shift;
 
   /// Searches the timetable for this leg alone — see
   /// [JourneySheet.onFindLegConnection].
@@ -440,14 +450,16 @@ class _LegCardState extends State<_LegCard> {
   @override
   void didUpdateWidget(_LegCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.item != widget.item) _calls = _callsOf(widget.item);
+    if (oldWidget.item != widget.item || oldWidget.shift != widget.shift) {
+      _calls = _callsOf(widget.item);
+    }
   }
 
   /// A vehicle to place: a stored leg ridden rather than walked, and running.
   List<RunCall> _callsOf(ItineraryItem? item) =>
       item == null || widget.leg.ownSteam || widget.leg.cancelled
       ? const []
-      : legCalls(item);
+      : legCalls(item, shift: widget.shift);
 
   @override
   Widget build(BuildContext context) {

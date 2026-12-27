@@ -598,14 +598,24 @@ answered (*Ski runs*).
 - **Where the traveler stands against it is the device's fix put on the planned line**
   (`domain/route_progress.dart`, `PlanStatus` under the journey's header): the nearest
   point of every stretch within `kOnRouteMeters` (150 m) plus the fix's accuracy, and of
-  those the one the plan reaches nearest to now, since a path walked out and back passes
-  every point twice and only the time tells the two apart. Behind is the time from when
-  the plan had them there to now; the arrival is the planned end moved by as much. Nothing is said
-  before the route starts or once arrived; off every line it says so while the route is
+  those the one the traveler is expected at nearest to now, since a path walked out and back
+  passes every point twice and only the time tells the two apart. Behind is the time
+  from when the plan had them there to now; the arrival is the planned end moved by as much.
+  Nothing is said before the route is set off on or once arrived; off every line it says so while the route is
   under way, and without a fix it says where to switch one on. The fix is the map's
   (`deviceLocationProvider`): read, never asked for, and never stored or sent. The
   projection is a function of its own, for a navigation mode to build on.
 
+- **An actual start moves a planned route, it does not stretch it.** How long a route takes
+  follows from its way, unlike a train's timetable, which may make up a delay. Read as
+  actual start to planned end, as a train is, a route begun half an hour early was walked
+  slower by the plan and still arrived at the planned time. So pace, time to go and the
+  distance to the plan are the plan's own (`PlannedStretch.start`, `end`), and the actual
+  times only say when the traveler is under way and which of two passes they are at
+  (`leaves`, `arrives`). The plan's marker is moved by the start's miss, so it shows whether
+  the traveler has gone faster or slower since setting off, while the text compares with the
+  plan as made. The miss is carried on to the route's later legs until an actual time says
+  otherwise (`routeShifts`); a leg from elsewhere ends the carrying.
 - **Navigating is a screen of its own** (`NavigationScreen`, *Navigate* on the journey of
   a planned route), for the screen on (`ScreenAwake`: Android's `FLAG_KEEP_SCREEN_ON`, a
   window flag that needs no permission and ends with the app leaving the front, rather

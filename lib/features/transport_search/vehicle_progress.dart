@@ -5,7 +5,9 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/format/civil_date.dart';
 import '../../data/database/app_database.dart';
+import '../../data/database/route_plan.dart';
 import '../../data/database/stopovers.dart';
+import '../../data/database/tables.dart';
 import '../itinerary/entry_times.dart';
 import 'journey_map_features.dart' show nearestShapeIndex;
 
@@ -85,14 +87,18 @@ class RunCall {
 /// arrival by its dwell before that. The first stop of a run is timed by its
 /// departure only, the last of one by its arrival only, as they are stored.
 ///
+/// [shift] moves the leg's planned ends by that many minutes, for a leg of a
+/// planned route that set off early or late ([routeShifts]).
+///
 /// Every time is read in the zone of its own stop. The leg's ends store none,
 /// so they take the zone of the nearest stop that has one, and without any
 /// the device's own, as a time from the router without one does
 /// (`localParts`).
-List<RunCall> legCalls(ItineraryItem leg) {
+List<RunCall> legCalls(ItineraryItem leg, {int shift = 0}) {
   final times = leg.times;
-  final start = times.actualStart ?? times.plannedStart;
-  final end = times.actualEnd ?? times.plannedEnd;
+  int? moved(int? planned) => planned == null ? null : planned + shift;
+  final start = times.actualStart ?? moved(times.plannedStart);
+  final end = times.actualEnd ?? moved(times.plannedEnd);
   if (start == null || end == null) return const [];
   final run = decodeRunStops(leg.runStops);
   final before = run?.before ?? const <Stopover>[];
@@ -123,6 +129,34 @@ List<RunCall> legCalls(ItineraryItem leg) {
   return [
     for (final (i, call) in raw.indexed) call.resolve(leg.date, zones[i]),
   ];
+}
+
+/// By how many minutes each leg the route planner laid out among [legs], a
+/// journey's entries in order, runs early (negative) or late, by leg id.
+///
+/// How long such a leg takes follows from its way, not from a timetable: one
+/// begun half an hour early ends half an hour early too, and so do the legs
+/// after it, until an actual time says otherwise. A leg from elsewhere, such
+/// as a train, keeps its own times and ends the carrying.
+Map<int, int> routeShifts(Iterable<ItineraryItem> legs) {
+  final shifts = <int, int>{};
+  var carried = 0;
+  for (final leg in legs) {
+    if (leg.kind != ItemKind.transport) continue;
+    if (!(decodeRoutePlan(leg.routePlan)?.isLeg ?? false)) {
+      carried = 0;
+      continue;
+    }
+    final (:plannedStart, :plannedEnd, :actualStart, :actualEnd) = leg.times;
+    if (plannedStart != null && actualStart != null) {
+      carried = actualStart - plannedStart;
+    }
+    shifts[leg.id] = carried;
+    if (plannedEnd != null && actualEnd != null) {
+      carried = actualEnd - plannedEnd;
+    }
+  }
+  return shifts;
 }
 
 /// The zone each call is read in: its own, else the nearest one's.

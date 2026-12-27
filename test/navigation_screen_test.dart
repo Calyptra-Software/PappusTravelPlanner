@@ -96,6 +96,7 @@ ItineraryItem _leg({
   bool ends = true,
   int? startMinutes,
   int? endMinutes,
+  int? actualStartMinutes,
 }) => ItineraryItem(
   id: id,
   tripId: 7,
@@ -107,6 +108,7 @@ ItineraryItem _leg({
   title: title,
   startMinutes: startMinutes,
   endMinutes: endMinutes,
+  actualStartMinutes: actualStartMinutes,
   routePlan: routePlan,
   fromLat: ends ? _at(0).latitude : null,
   fromLon: ends ? 11 : null,
@@ -400,6 +402,30 @@ void main() {
       expect(find.textContaining('· 1 min to go'), findsOneWidget);
       await settleTiles(tester);
     });
+
+    testWidgets(
+      'begun early, says the arrival that makes at the plan\'s pace',
+      (tester) async {
+        // Planned from 10:00 to 11:00, begun at 9:15; it is 9:30.
+        await pump(tester, [
+          _leg(
+            routePlan: _plan(asked: true),
+            startMinutes: 10 * 60,
+            endMinutes: 11 * 60,
+            actualStartMinutes: 9 * 60 + 15,
+          ),
+        ]);
+        location.at(_at(250));
+        await tester.pump();
+
+        expect(find.text('750 m · 45 min to go'), findsOneWidget);
+        expect(
+          find.text('45 min ahead of the plan · arriving about 10:15'),
+          findsOneWidget,
+        );
+        await settleTiles(tester);
+      },
+    );
 
     testWidgets('before the planned start says how long, but no arrival', (
       tester,

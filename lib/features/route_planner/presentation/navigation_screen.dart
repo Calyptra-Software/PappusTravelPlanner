@@ -23,6 +23,7 @@ import '../../map/map_features.dart';
 import '../../map/widgets/device_location_overlay.dart';
 import '../../map/widgets/map_overlays.dart';
 import '../../transport_search/presentation/journey_formats.dart';
+import '../../transport_search/vehicle_progress.dart' show routeShifts;
 import '../application/navigation_voice_provider.dart';
 import '../application/route_engine.dart';
 import '../application/route_planner_providers.dart';
@@ -45,35 +46,43 @@ const double kNavigationZoom = 17;
 List<NavLeg> navLegsOf(
   List<ItineraryItem> legs,
   Map<int, List<TrackLine>> tracks,
-) => [
-  for (final leg in legs)
-    if (leg.kind == ItemKind.transport)
-      if (decodeRoutePlan(leg.routePlan) case final plan? when plan.isLeg)
-        if (_lineOf(leg, tracks[leg.id] ?? const [])
-            case (:final points, :final elevations)?)
-          NavLeg(
-            points: points,
-            // Named by point of the stored line, so only on it.
-            turns: points.length > 2
-                ? [
-                    for (final turn in plan.turns)
-                      if (TurnKind.byName(turn.kind) case final kind?)
-                        if (turn.index >= 0 && turn.index < points.length)
-                          RouteTurn(turn.index, kind, exit: turn.exit),
-                  ]
-                : const [],
-            mode: _navModeOf(plan),
-            ride: switch (plan.part) {
-              null || 'descent' || 'walk' || 'routed' => null,
-              final lift => (
-                name: leg.title,
-                mode: TransportMode.values.asNameMap()[lift],
+) {
+  final shifts = routeShifts(legs);
+  return [
+    for (final leg in legs)
+      if (leg.kind == ItemKind.transport)
+        if (decodeRoutePlan(leg.routePlan) case final plan? when plan.isLeg)
+          if (_lineOf(leg, tracks[leg.id] ?? const [])
+              case (:final points, :final elevations)?)
+            NavLeg(
+              points: points,
+              // Named by point of the stored line, so only on it.
+              turns: points.length > 2
+                  ? [
+                      for (final turn in plan.turns)
+                        if (TurnKind.byName(turn.kind) case final kind?)
+                          if (turn.index >= 0 && turn.index < points.length)
+                            RouteTurn(turn.index, kind, exit: turn.exit),
+                    ]
+                  : const [],
+              mode: _navModeOf(plan),
+              ride: switch (plan.part) {
+                null || 'descent' || 'walk' || 'routed' => null,
+                final lift => (
+                  name: leg.title,
+                  mode: TransportMode.values.asNameMap()[lift],
+                ),
+              },
+              descent: plan.part == 'descent' ? (name: leg.title) : null,
+              plan: plannedStretchOf(
+                leg,
+                points,
+                elevations,
+                shift: shifts[leg.id] ?? 0,
               ),
-            },
-            descent: plan.part == 'descent' ? (name: leg.title) : null,
-            plan: plannedStretchOf(leg, points, elevations),
-          ),
-];
+            ),
+  ];
+}
 
 /// How a planned leg is traveled: by its routing profile, a ski run's leg
 /// and a ferry by its part, a line drawn by hand by the mode it was given; on foot where
@@ -417,7 +426,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
 
   /// Where the traveler stands at [now] against the plan of [route], which has
   /// them where they are at [planned] and [left] to go from there: nothing
-  /// before it starts or once arrived, as on the journey screen
+  /// before it is set off on or once arrived, as on the journey screen
   /// (`planStatusText`), but by the place they were followed to rather than the
   /// one that fits the time best, so that the arrival agrees with the way and
   /// the time left.
@@ -428,7 +437,7 @@ class _NavigationScreenState extends ConsumerState<NavigationScreen> {
     Duration? left,
     DateTime now,
   ) {
-    if (route.plannedStart case final start? when now.isBefore(start)) {
+    if (route.leaves case final start? when now.isBefore(start)) {
       return null;
     }
     if (left == Duration.zero) return null;

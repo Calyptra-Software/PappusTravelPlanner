@@ -193,9 +193,10 @@ class NavRoute {
     return found;
   }
 
-  /// When the plan sets off, or null where no leg has times.
-  DateTime? get plannedStart =>
-      _legs.map((leg) => leg.plan).nonNulls.firstOrNull?.start;
+  /// When the route is set off on, by the actual time where one is entered,
+  /// else by the plan, or null where no leg has times.
+  DateTime? get leaves =>
+      _legs.map((leg) => leg.plan).nonNulls.firstOrNull?.leaves;
 
   /// When the plan has its traveler [at] meters along, or null on a leg
   /// without times. At a place the plan stays at, any time of the stay is on

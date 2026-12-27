@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -23,14 +24,15 @@ import '../domain/route_progress.dart';
 const Duration kOnPlan = Duration(minutes: 2);
 
 /// The legs among [legs] the route planner laid out, as progress against the
-/// plan reads them: each with its times, actual where set, and its line, the
-/// drawn one from [tracks] or the chord between its ends. A leg without times
+/// plan reads them: each with its times and its line, the drawn one from
+/// [tracks] or the chord between its ends. A leg without times
 /// or without a line has nothing to be measured against and is left out.
 List<PlannedStretch> plannedStretches(
   List<ItineraryItem> legs,
   Map<int, List<TrackLine>> tracks,
 ) {
   final stretches = <PlannedStretch>[];
+  final shifts = routeShifts(legs);
   for (final leg in legs) {
     if (leg.kind != ItemKind.transport) continue;
     final line = drawnRouteLine(tracks[leg.id] ?? const []);
@@ -42,40 +44,63 @@ List<PlannedStretch> plannedStretches(
           if (leg.toLat != null && leg.toLon != null)
             LatLng(leg.toLat!, leg.toLon!),
         ];
-    if (plannedStretchOf(leg, points, line?.elevations) case final stretch?) {
+    if (plannedStretchOf(
+          leg,
+          points,
+          line?.elevations,
+          shift: shifts[leg.id] ?? 0,
+        )
+        case final stretch?) {
       stretches.add(stretch);
     }
   }
   return stretches;
 }
 
-/// The times of [leg], actual where set, spread along [points], the line it is
-/// followed on, with its [elevations] where it has any. Null for a leg the
+/// The planned times of [leg] spread along [points], the line it is followed
+/// on, with its [elevations] where it has any. An actual time stands in only
+/// where the plan lacks one, since a start entered beside the planned end would
+/// stretch or squeeze the pace; it says when the leg is under way instead, with
+/// the [shift] the route has there (`routeShifts`). Null for a leg the
 /// route planner did not lay out, and without times or a line.
 PlannedStretch? plannedStretchOf(
   ItineraryItem leg,
   List<LatLng> points,
-  List<double>? elevations,
-) {
+  List<double>? elevations, {
+  int shift = 0,
+}) {
   final plan = decodeRoutePlan(leg.routePlan);
   if (plan == null || !plan.isLeg || points.length < 2) return null;
-  final calls = legCalls(leg);
-  final start = calls
-      .where((call) => call.part == CallPart.board)
-      .firstOrNull
-      ?.departure;
-  final end = calls
-      .where((call) => call.part == CallPart.alight)
-      .firstOrNull
-      ?.arrival;
+  final whole = leg.startMinutes != null && leg.endMinutes != null;
+  final planned = whole
+      ? leg.copyWith(
+          actualStartMinutes: const Value(null),
+          actualEndMinutes: const Value(null),
+        )
+      : leg;
+  final (:start, :end) = _endsOf(legCalls(planned));
   if (start == null || end == null || end.isBefore(start)) return null;
+  final (start: leaves, end: arrives) = _endsOf(legCalls(leg, shift: shift));
   return PlannedStretch(
     points: points,
     effort: effortAlong(RouteProfile.byName(plan.profile), points, elevations),
     start: start,
     end: end,
+    leaves: leaves,
+    arrives: leaves != null && arrives != null && arrives.isBefore(leaves)
+        ? leaves
+        : arrives,
   );
 }
+
+/// When the leg with [calls] starts and ends.
+({DateTime? start, DateTime? end}) _endsOf(List<RunCall> calls) => (
+  start: calls
+      .where((call) => call.part == CallPart.board)
+      .firstOrNull
+      ?.departure,
+  end: calls.where((call) => call.part == CallPart.alight).firstOrNull?.arrival,
+);
 
 /// One line on the journey screen saying where the traveler stands against
 /// the plan of a route: ahead of it or behind, with the arrival that makes, or
@@ -83,8 +108,8 @@ PlannedStretch? plannedStretchOf(
 /// and asks for nothing: without a fix it says where to switch it on, while
 /// the route is under way.
 ///
-/// It says nothing before the route starts, and nothing once the route is
-/// over: after its planned end unless the traveler is still on it and not yet
+/// It says nothing before the route is set off on, and nothing once it is over:
+/// after its expected end unless the traveler is still on it and not yet
 /// arrived.
 class PlanStatus extends ConsumerWidget {
   const PlanStatus({
@@ -145,8 +170,8 @@ String? planStatusText(
   LatLng? position, {
   double accuracyMeters = 0,
 }) {
-  if (stretches.isEmpty || now.isBefore(stretches.first.start)) return null;
-  final over = now.isAfter(stretches.last.end);
+  if (stretches.isEmpty || now.isBefore(stretches.first.leaves)) return null;
+  final over = now.isAfter(stretches.last.arrives);
   if (position == null) return over ? null : l10n.routeProgressNoLocation;
   final progress = progressAgainstPlan(
     stretches,

@@ -129,7 +129,7 @@ void main() {
         leg([_north(1000), _north(500), _north(0)], time(10), time(11)),
       ]);
 
-      expect(route.plannedStart, time(9));
+      expect(route.leaves, time(9));
       for (final now in [time(8), time(9, 30), time(10, 30), time(15)]) {
         expectMinutes(route.timeLeft(0, now), 120);
         expectMinutes(route.timeLeft(500, now), 90);
@@ -170,7 +170,7 @@ void main() {
       expect(through.timeLeft(1500, time(10, 30)), isNull);
 
       final none = NavRoute([untimed]);
-      expect(none.plannedStart, isNull);
+      expect(none.leaves, isNull);
       expect(none.timeLeft(0, time(9)), isNull);
       expect(NavRoute(const []).timeLeft(0, time(9)), isNull);
     });

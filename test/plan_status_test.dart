@@ -29,38 +29,46 @@ LatLng _north(double meters) => LatLng(47 + meters / 110574, 11);
 final _day = DateTime(2026, 7, 27);
 
 /// A walk the planner laid out, 2 km north from 9:00 to 10:00.
-ItineraryItem _plannedWalk({int id = 1, int? groupId = 1, bool plan = true}) =>
-    ItineraryItem(
-      id: id,
-      tripId: 7,
-      groupId: groupId,
-      date: _day,
-      sortOrder: id,
-      kind: ItemKind.transport,
-      endDayOffset: 0,
-      chordDisplay: TrackDisplay.auto,
-      startMinutes: 9 * 60,
-      endMinutes: 10 * 60,
-      mode: _walk.id,
-      fromLocation: 'Car park',
-      toLocation: 'Hut',
-      fromLat: _north(0).latitude,
-      fromLon: 11,
-      toLat: _north(2000).latitude,
-      toLon: 11,
-      routePlan: plan
-          ? encodeRoutePlan(
-              const RoutePlan(
-                tour: 't1',
-                profile: 'foot',
-                waypoints: [
-                  RoutePlanPoint(lat: 47, lon: 11),
-                  RoutePlanPoint(lat: 47.018, lon: 11),
-                ],
-              ),
-            )
-          : null,
-    );
+ItineraryItem _plannedWalk({
+  int id = 1,
+  int? groupId = 1,
+  bool plan = true,
+  int startHour = 9,
+  int? actualStart,
+  int? actualEnd,
+}) => ItineraryItem(
+  id: id,
+  tripId: 7,
+  groupId: groupId,
+  date: _day,
+  sortOrder: id,
+  kind: ItemKind.transport,
+  endDayOffset: 0,
+  chordDisplay: TrackDisplay.auto,
+  startMinutes: startHour * 60,
+  endMinutes: (startHour + 1) * 60,
+  actualStartMinutes: actualStart,
+  actualEndMinutes: actualEnd,
+  mode: _walk.id,
+  fromLocation: 'Car park',
+  toLocation: 'Hut',
+  fromLat: _north(0).latitude,
+  fromLon: 11,
+  toLat: _north(2000).latitude,
+  toLon: 11,
+  routePlan: plan
+      ? encodeRoutePlan(
+          const RoutePlan(
+            tour: 't1',
+            profile: 'foot',
+            waypoints: [
+              RoutePlanPoint(lat: 47, lon: 11),
+              RoutePlanPoint(lat: 47.018, lon: 11),
+            ],
+          ),
+        )
+      : null,
+);
 
 PlannedStretch _stretch() => PlannedStretch(
   points: [_north(0), _north(1000), _north(2000)],
@@ -117,6 +125,65 @@ void main() {
       expect(
         say(DateTime(2026, 7, 27, 10, 20), _north(1500)),
         startsWith('35 min behind the plan'),
+      );
+    });
+  });
+
+  group('with an actual start', () {
+    String? say(ItineraryItem walk, DateTime now, LatLng at) =>
+        planStatusText(_en, plannedStretches([walk], const {}), now, at);
+
+    test('an early one moves the arrival and keeps the pace', () {
+      final walk = _plannedWalk(actualStart: 8 * 60 + 30);
+
+      expect(say(walk, DateTime(2026, 7, 27, 8, 29), _north(0)), isNull);
+      for (final (now, at) in [
+        (DateTime(2026, 7, 27, 8, 30), 0.0),
+        (DateTime(2026, 7, 27, 9), 1000.0),
+      ]) {
+        expect(
+          say(walk, now, _north(at)),
+          '30 min ahead of the plan · arriving about 09:30',
+        );
+      }
+    });
+
+    test('a late one does too', () {
+      final walk = _plannedWalk(actualStart: 9 * 60 + 30);
+
+      expect(say(walk, DateTime(2026, 7, 27, 9, 29), _north(0)), isNull);
+      expect(
+        say(walk, DateTime(2026, 7, 27, 9, 30), _north(0)),
+        '30 min behind the plan · arriving about 10:30',
+      );
+    });
+
+    test('tells the way out from the way back by when it set off', () {
+      final legs = [
+        _plannedWalk(actualStart: 8 * 60),
+        _plannedWalk(id: 2, startHour: 10),
+      ];
+      final out = [_north(0), _north(2000)];
+      final stretches = plannedStretches(legs, {
+        1: [TrackLine(id: 1, points: out, source: TrackSource.routed)],
+        2: [
+          TrackLine(
+            id: 2,
+            points: out.reversed.toList(),
+            source: TrackSource.routed,
+          ),
+        ],
+      });
+
+      // An hour early, and a quarter into the way back.
+      expect(
+        planStatusText(
+          _en,
+          stretches,
+          DateTime(2026, 7, 27, 9, 15),
+          _north(1500),
+        ),
+        '1 h ahead of the plan · arriving about 10:00',
       );
     });
   });
