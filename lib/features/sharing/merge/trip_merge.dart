@@ -206,6 +206,14 @@ class MergeRecord {
 class MergeDoc {
   const MergeDoc({this.seen = const VersionVector(), this.records = const {}});
 
+  /// Puts a document back together from its stored parts, working out anew
+  /// which of the [records] exist.
+  factory MergeDoc.restore({
+    required VersionVector seen,
+    required Map<String, MergeRecord> records,
+    required MergeSchema schema,
+  }) => MergeDoc(seen: seen, records: _settle(records, schema));
+
   /// Every edit this copy takes into account.
   final VersionVector seen;
 
@@ -286,6 +294,16 @@ class MergeDoc {
     if (!edited) return this;
     return MergeDoc(seen: seen.including(stamp), records: updated);
   }
+
+  /// This document without any knowledge of the records in [ids]. Unlike
+  /// records missing from what is stamped, they do not count as deleted.
+  MergeDoc forget(Set<String> ids) => MergeDoc(
+    seen: seen,
+    records: {
+      for (final e in records.entries)
+        if (!ids.contains(e.key)) e.key: e.value,
+    },
+  );
 
   /// The trip this document describes, in the form [stamp] takes it.
   Map<String, MergeEntry> liveEntries(MergeSchema schema) {

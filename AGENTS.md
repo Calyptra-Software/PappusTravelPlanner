@@ -172,13 +172,14 @@ Each one is explained in the design note named after it.
   `TripParticipants` and `CostBeneficiaries` (many-to-many join tables), `Checklists` /
   `ChecklistItems` (any number of named checklists per trip), `CollapsedDays` (which
   itinerary days are collapsed), `Tracks` (`tracks.md`), `Attachments` /
-  `AttachmentBlobs` (`attachments.md`), `VisitedCountries` (`countries.md`), and
+  `AttachmentBlobs` (`attachments.md`), `VisitedCountries` (`countries.md`),
+  `TripHistories` (what merging a shared trip needs, `merging.md`), and
   `Recordings` / `RecordingFixes` (a track the app is recording, kept fix by fix until the
   import files it as `Tracks` rows — a buffer outside every trip, see the table docs).
 - Everything hangs off `Trips` and cascades on delete (`ItineraryItems`, `Costs`, checklists,
   participant/beneficiary links). Cascades rely on `PRAGMA foreign_keys = ON`, set in
   `AppDatabase.migration`'s `beforeOpen`.
-- Bump `AppDatabase.schemaVersion` (currently 47) and add an `onUpgrade` branch for **any**
+- Bump `AppDatabase.schemaVersion` (currently 48) and add an `onUpgrade` branch for **any**
   table/column change — real user databases are migrated in place, not recreated.
 
 ## Testing essentials

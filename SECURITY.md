@@ -247,6 +247,12 @@ camera wrote is gone, but where it was taken is a column of the row, shown in
 the attachment's sheet and clearable there. The PDF prints pictures only when
 that section is ticked, and it is off until someone ticks it.
 
+**A shared trip also carries its history**, so that copies of it can be told apart. That
+is random ids for its entries and for the app sessions that changed them, and which session
+changed which field in what order, without names or times. An entry deleted after the trip
+was first shared leaves its id behind, not its contents. For a removed participant that id
+is a hash of the name, which somebody who guesses the name can confirm.
+
 **There are no accounts and no server of ours.** Nothing to authenticate to,
 nothing held anywhere but on your device.
 

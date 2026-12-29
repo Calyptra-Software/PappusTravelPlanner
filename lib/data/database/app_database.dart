@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../core/database/database_location.dart';
+import '../../features/sharing/merge/trip_history.dart';
 import 'daos/alternative_dao.dart';
 import 'daos/attachment_dao.dart';
 import 'daos/checklist_dao.dart';
@@ -58,6 +59,7 @@ const int kApplicationId = 0x5452504C;
     AttachmentBlobs,
     Recordings,
     RecordingFixes,
+    TripHistories,
   ],
   daos: [
     TripDao,
@@ -86,8 +88,15 @@ class AppDatabase extends _$AppDatabase {
   /// run against an in-memory database.
   AppDatabase.forTesting(super.executor);
 
+  /// Names this connection in the history of a shared trip.
+  ///
+  /// New on every open rather than stored: a database file can be copied,
+  /// restored or replaced without the app noticing, and two copies editing
+  /// under one name would lose edits when their trips are merged.
+  final String replicaId = newUid();
+
   @override
-  int get schemaVersion => 47;
+  int get schemaVersion => 48;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -543,6 +552,11 @@ class AppDatabase extends _$AppDatabase {
             'ALTER TABLE currencies DROP COLUMN rate_micros',
           );
         }
+      }
+      // v48 remembers the history of shared trips. A trip shared before has
+      // none, and the copies already sent cannot be recognized.
+      if (from < 48) {
+        await m.createTable(tripHistories);
       }
     },
     beforeOpen: (details) async {

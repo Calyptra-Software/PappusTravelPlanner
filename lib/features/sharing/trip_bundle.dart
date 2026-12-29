@@ -59,6 +59,7 @@ class TripBundle {
     this.reasonIcons = const {},
     this.modeIcons = const {},
     this.currencies = kBuiltinBundleCurrencies,
+    this.history,
   });
 
   /// Version of the bundle format itself. Bump when the JSON shape changes in a
@@ -168,6 +169,32 @@ class TripBundle {
   /// currencies were managed still prints its amounts with a symbol.
   final List<BundleCurrency> currencies;
 
+  /// What a merge needs to know about the past of a trip that was shared, as
+  /// `merge/trip_history.dart` writes it; null otherwise. Kept undecoded here,
+  /// since a file whose history is unreadable still holds a readable trip. No
+  /// version bump: an older app imports the copy it would have imported anyway.
+  final Map<String, dynamic>? history;
+
+  /// This bundle with [history] added.
+  TripBundle withHistory(Map<String, dynamic> history) => TripBundle(
+    formatVersion: formatVersion,
+    schemaVersion: schemaVersion,
+    trip: trip,
+    groups: groups,
+    alternativeSets: alternativeSets,
+    items: items,
+    costs: costs,
+    checklists: checklists,
+    attachments: attachments,
+    collapsedDays: collapsedDays,
+    participants: participants,
+    tags: tags,
+    reasonIcons: reasonIcons,
+    modeIcons: modeIcons,
+    currencies: currencies,
+    history: history,
+  );
+
   /// [currencies] as the pure [CurrencyBook] the exports format with. Costs name
   /// their currency by code, so the book is looked up the same way there.
   CurrencyBook get currencyBook => CurrencyBook([
@@ -198,6 +225,7 @@ class TripBundle {
     'reasonIcons': reasonIcons,
     'modeIcons': modeIcons,
     'currencies': [for (final c in currencies) c.toJson()],
+    'history': ?history,
   };
 
   factory TripBundle.fromJson(Map<String, dynamic> json) {
@@ -255,6 +283,10 @@ class TripBundle {
               for (final c in (json['currencies'] as List))
                 BundleCurrency.fromJson(c as Map<String, dynamic>),
             ],
+      history: switch (json['history']) {
+        final Map<String, dynamic> history => history,
+        _ => null,
+      },
     );
   }
 
@@ -363,11 +395,16 @@ class BundleTrip {
 /// and costs within the bundle.
 class BundleGroup {
   const BundleGroup({
+    this.uid,
     required this.localId,
     this.label,
     this.collapsed = false,
     this.attachments = const [],
   });
+
+  /// The row's id across devices, as `merge/trip_entries.dart` uses it. Null
+  /// except in a trip that was shared.
+  final String? uid;
 
   final int localId;
   final String? label;
@@ -379,6 +416,7 @@ class BundleGroup {
   final List<BundleAttachment> attachments;
 
   Map<String, dynamic> toJson() => {
+    'uid': ?uid,
     'localId': localId,
     'label': label,
     'collapsed': collapsed,
@@ -387,6 +425,7 @@ class BundleGroup {
   };
 
   factory BundleGroup.fromJson(Map<String, dynamic> json) => BundleGroup(
+    uid: json['uid'] as String?,
     localId: json['localId'] as int,
     label: json['label'] as String?,
     collapsed: json['collapsed'] as bool? ?? false,
@@ -399,6 +438,7 @@ class BundleGroup {
 /// back to it within the bundle.
 class BundleAlternativeSet {
   const BundleAlternativeSet({
+    this.uid,
     required this.localId,
     required this.date,
     this.sortOrder = 0,
@@ -406,6 +446,9 @@ class BundleAlternativeSet {
     this.groupLocalId,
     this.alternatives = const [],
   });
+
+  /// See [BundleGroup.uid].
+  final String? uid;
 
   final int localId;
   final DateTime date;
@@ -422,6 +465,7 @@ class BundleAlternativeSet {
   final List<BundleAlternative> alternatives;
 
   Map<String, dynamic> toJson() => {
+    'uid': ?uid,
     'localId': localId,
     'date': _encodeDate(date),
     'sortOrder': sortOrder,
@@ -432,6 +476,7 @@ class BundleAlternativeSet {
 
   factory BundleAlternativeSet.fromJson(Map<String, dynamic> json) =>
       BundleAlternativeSet(
+        uid: json['uid'] as String?,
         localId: json['localId'] as int,
         date: _decodeDate(json['date'] as String)!,
         sortOrder: json['sortOrder'] as int? ?? 0,
@@ -448,11 +493,15 @@ class BundleAlternativeSet {
 /// the bundle's items refer to via [BundleItem.alternativeLocalId].
 class BundleAlternative {
   const BundleAlternative({
+    this.uid,
     required this.localId,
     this.label,
     this.sortOrder = 0,
     this.chosen = false,
   });
+
+  /// See [BundleGroup.uid].
+  final String? uid;
 
   final int localId;
   final String? label;
@@ -463,6 +512,7 @@ class BundleAlternative {
   final bool chosen;
 
   Map<String, dynamic> toJson() => {
+    'uid': ?uid,
     'localId': localId,
     'label': label,
     'sortOrder': sortOrder,
@@ -471,6 +521,7 @@ class BundleAlternative {
 
   factory BundleAlternative.fromJson(Map<String, dynamic> json) =>
       BundleAlternative(
+        uid: json['uid'] as String?,
         localId: json['localId'] as int,
         label: json['label'] as String?,
         sortOrder: json['sortOrder'] as int? ?? 0,
@@ -484,6 +535,7 @@ class BundleAlternative {
 /// planned inside one of a decision's options rather than loose on its day.
 class BundleItem {
   const BundleItem({
+    this.uid,
     required this.localId,
     this.groupLocalId,
     this.alternativeLocalId,
@@ -517,6 +569,9 @@ class BundleItem {
     this.tracks = const [],
     this.attachments = const [],
   });
+
+  /// See [BundleGroup.uid].
+  final String? uid;
 
   final int localId;
   final int? groupLocalId;
@@ -623,6 +678,7 @@ class BundleItem {
   final List<BundleAttachment> attachments;
 
   Map<String, dynamic> toJson() => {
+    'uid': ?uid,
     'localId': localId,
     'groupLocalId': groupLocalId,
     'alternativeLocalId': alternativeLocalId,
@@ -663,6 +719,7 @@ class BundleItem {
   };
 
   factory BundleItem.fromJson(Map<String, dynamic> json) => BundleItem(
+    uid: json['uid'] as String?,
     localId: json['localId'] as int,
     groupLocalId: json['groupLocalId'] as int?,
     alternativeLocalId: json['alternativeLocalId'] as int?,
@@ -737,6 +794,7 @@ List<BundleAttachment> _decodeAttachments(Object? json) => [
 /// source does: an index is a promise about the order of a Dart declaration.
 class BundleAttachment {
   const BundleAttachment({
+    this.uid,
     required this.kind,
     required this.mimeType,
     required this.bytes,
@@ -750,6 +808,9 @@ class BundleAttachment {
     this.sortOrder = 0,
     this.isCover = false,
   });
+
+  /// See [BundleGroup.uid].
+  final String? uid;
 
   final AttachmentKind kind;
   final String mimeType;
@@ -784,6 +845,7 @@ class BundleAttachment {
   final bool isCover;
 
   Map<String, dynamic> toJson() => {
+    'uid': ?uid,
     'kind': kind.name,
     'mimeType': mimeType,
     'name': name,
@@ -800,6 +862,7 @@ class BundleAttachment {
 
   factory BundleAttachment.fromJson(Map<String, dynamic> json) =>
       BundleAttachment(
+        uid: json['uid'] as String?,
         // A kind this app does not know is read as a document: the bytes are
         // still bytes, and refusing the whole trip over a label would be the
         // wrong trade — the same reading `BundleTrack` gives an unknown source.
@@ -838,6 +901,7 @@ class BundleAttachment {
 /// imported anyway, which is why this bumps no format version either.
 class BundleTrack {
   const BundleTrack({
+    this.uid,
     required this.points,
     required this.source,
     this.name,
@@ -845,6 +909,9 @@ class BundleTrack {
     this.display = TrackDisplay.auto,
     this.elevations,
   });
+
+  /// See [BundleGroup.uid].
+  final String? uid;
 
   /// The line's heights as `encodeTrackElevations` packs them, one per point,
   /// or null. The packed string for the reason [points] is one.
@@ -857,6 +924,7 @@ class BundleTrack {
   final TrackDisplay display;
 
   Map<String, dynamic> toJson() => {
+    'uid': ?uid,
     'points': points,
     'source': source.name,
     'name': name,
@@ -871,6 +939,7 @@ class BundleTrack {
   };
 
   factory BundleTrack.fromJson(Map<String, dynamic> json) => BundleTrack(
+    uid: json['uid'] as String?,
     points: json['points'] as String,
     // A source this app does not know is read as an import: the line is still a
     // line, and refusing the whole trip over a label would be the wrong trade.
@@ -995,6 +1064,7 @@ bool bundleNeedsCurrencyFormat(Iterable<String> codes) =>
 /// null for a trip-level cost. [paidBy] and [beneficiaries] are person names.
 class BundleCost {
   const BundleCost({
+    this.uid,
     this.itemLocalId,
     this.groupLocalId,
     required this.amountMinor,
@@ -1008,6 +1078,9 @@ class BundleCost {
     this.beneficiaries = const [],
     this.invited = const [],
   });
+
+  /// See [BundleGroup.uid].
+  final String? uid;
 
   final int? itemLocalId;
   final int? groupLocalId;
@@ -1041,6 +1114,7 @@ class BundleCost {
   final List<String> invited;
 
   Map<String, dynamic> toJson() => {
+    'uid': ?uid,
     'itemLocalId': itemLocalId,
     'groupLocalId': groupLocalId,
     'amountMinor': amountMinor,
@@ -1056,6 +1130,7 @@ class BundleCost {
   };
 
   factory BundleCost.fromJson(Map<String, dynamic> json) => BundleCost(
+    uid: json['uid'] as String?,
     itemLocalId: json['itemLocalId'] as int?,
     groupLocalId: json['groupLocalId'] as int?,
     amountMinor: json['amountMinor'] as int,
@@ -1079,6 +1154,7 @@ class BundleCost {
 /// import (checklists don't reference each other) but kept for symmetry.
 class BundleChecklist {
   const BundleChecklist({
+    this.uid,
     required this.localId,
     this.title = '',
     this.sortOrder = 0,
@@ -1086,6 +1162,9 @@ class BundleChecklist {
     required this.createdAt,
     this.items = const [],
   });
+
+  /// See [BundleGroup.uid].
+  final String? uid;
 
   final int localId;
   final String title;
@@ -1095,6 +1174,7 @@ class BundleChecklist {
   final List<BundleChecklistItem> items;
 
   Map<String, dynamic> toJson() => {
+    'uid': ?uid,
     'localId': localId,
     'title': title,
     'sortOrder': sortOrder,
@@ -1105,6 +1185,7 @@ class BundleChecklist {
 
   factory BundleChecklist.fromJson(Map<String, dynamic> json) =>
       BundleChecklist(
+        uid: json['uid'] as String?,
         localId: json['localId'] as int,
         title: json['title'] as String? ?? '',
         sortOrder: json['sortOrder'] as int? ?? 0,
@@ -1120,11 +1201,15 @@ class BundleChecklist {
 /// A single [ChecklistItems] row.
 class BundleChecklistItem {
   const BundleChecklistItem({
+    this.uid,
     required this.label,
     this.done = false,
     this.sortOrder = 0,
     required this.createdAt,
   });
+
+  /// See [BundleGroup.uid].
+  final String? uid;
 
   final String label;
   final bool done;
@@ -1132,6 +1217,7 @@ class BundleChecklistItem {
   final DateTime createdAt;
 
   Map<String, dynamic> toJson() => {
+    'uid': ?uid,
     'label': label,
     'done': done,
     'sortOrder': sortOrder,
@@ -1140,6 +1226,7 @@ class BundleChecklistItem {
 
   factory BundleChecklistItem.fromJson(Map<String, dynamic> json) =>
       BundleChecklistItem(
+        uid: json['uid'] as String?,
         label: json['label'] as String,
         done: json['done'] as bool? ?? false,
         sortOrder: json['sortOrder'] as int? ?? 0,
