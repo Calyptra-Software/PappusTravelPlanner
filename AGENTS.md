@@ -79,6 +79,7 @@ the obvious change was once made and turned out wrong.
 | [`transport-search.md`](docs/design/transport-search.md) | the connection search, import, re-routing (`replaceJourney`), lookups, stopovers, the journey screen and its map, estimated vehicle positions, the Transitous usage policy |
 | [`costs.md`](docs/design/costs.md) | currencies and rates, totals, `computeTripStats`, settlements, reimbursements, invitations |
 | [`sharing.md`](docs/design/sharing.md) | `TripBundle` / `.tpt` versions, PDF, `.ics`, `.gpx` |
+| [`merging.md`](docs/design/merging.md) | merging copies of a trip edited on several devices: `MergeDoc`, stamps, conflicts, deletions |
 | [`route-planner.md`](docs/design/route-planner.md) | the tour planner: `RouteEngine` and BRouter, `Tour`, runs and legs, `tourToItems` |
 | [`map.md`](docs/design/map.md) | both maps, pins and clusters, the point picker, device location, `PositionFeed`, track recording, basemaps |
 | [`tracks.md`](docs/design/tracks.md) | `Tracks`, the polyline codec, GPX import and splitting, routed shapes, `TrackDisplay`, chords, entry colors, distance and climb in the statistics |
