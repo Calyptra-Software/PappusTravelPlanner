@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../../features/itinerary/entry_times.dart';
+import '../../../features/sharing/merge/trip_entries.dart';
+import '../../../features/sharing/merge/trip_history.dart';
 import '../../../features/sharing/trip_bundle.dart';
 import '../app_database.dart';
 import '../tables.dart';
@@ -36,6 +38,7 @@ part 'sharing_dao.g.dart';
     CollapsedDays,
     Attachments,
     AttachmentBlobs,
+    TripHistories,
   ],
 )
 class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
@@ -45,7 +48,12 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
   /// Returns null if no such trip exists. Row IDs are carried through as the
   /// bundle's opaque local keys; references to the shared [People] and
   /// [CostReasons] rosters are denormalized to names / labels.
-  Future<TripBundle?> exportTrip(int tripId) async {
+  ///
+  /// With [uidOf], every row also carries its id across devices.
+  Future<TripBundle?> exportTrip(
+    int tripId, {
+    String Function(TripRowKind kind, int rowId)? uidOf,
+  }) async {
     final trip = await (select(
       trips,
     )..where((t) => t.id.equals(tripId))).getSingleOrNull();
@@ -122,6 +130,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
             a.groupId == groupId &&
             (a.tripId != null) == onTrip)
           BundleAttachment(
+            uid: uidOf?.call(TripRowKind.attachment, a.id),
             kind: a.kind,
             mimeType: a.mimeType,
             name: a.name,
@@ -245,6 +254,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
       groups: [
         for (final g in groupRows)
           BundleGroup(
+            uid: uidOf?.call(TripRowKind.group, g.id),
             localId: g.id,
             label: g.label,
             collapsed: g.collapsed,
@@ -254,6 +264,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
       alternativeSets: [
         for (final s in setRows)
           BundleAlternativeSet(
+            uid: uidOf?.call(TripRowKind.decision, s.id),
             localId: s.id,
             date: s.date,
             sortOrder: s.sortOrder,
@@ -262,6 +273,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
             alternatives: [
               for (final a in branchRows.where((a) => a.setId == s.id))
                 BundleAlternative(
+                  uid: uidOf?.call(TripRowKind.option, a.id),
                   localId: a.id,
                   label: a.label,
                   sortOrder: a.sortOrder,
@@ -273,6 +285,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
       items: [
         for (final i in itemRows)
           BundleItem(
+            uid: uidOf?.call(TripRowKind.item, i.id),
             localId: i.id,
             groupLocalId: i.groupId,
             alternativeLocalId: i.alternativeId,
@@ -308,6 +321,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
             tracks: [
               for (final t in trackRows.where((t) => t.itemId == i.id))
                 BundleTrack(
+                  uid: uidOf?.call(TripRowKind.track, t.id),
                   points: t.points,
                   source: t.source,
                   name: t.name,
@@ -322,6 +336,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
       costs: [
         for (final c in costRows)
           BundleCost(
+            uid: uidOf?.call(TripRowKind.cost, c.id),
             itemLocalId: c.itemId,
             groupLocalId: c.groupId,
             amountMinor: c.amountMinor,
@@ -340,6 +355,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
       checklists: [
         for (final c in checklistRows)
           BundleChecklist(
+            uid: uidOf?.call(TripRowKind.checklist, c.id),
             localId: c.id,
             title: c.title,
             sortOrder: c.sortOrder,
@@ -350,6 +366,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
                 (ci) => ci.checklistId == c.id,
               ))
                 BundleChecklistItem(
+                  uid: uidOf?.call(TripRowKind.checklistItem, ci.id),
                   label: ci.label,
                   done: ci.done,
                   sortOrder: ci.sortOrder,
@@ -365,6 +382,76 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
       modeIcons: modeIcons,
       currencies: bundleCurrencies,
     );
+  }
+
+  /// [exportTrip] for handing the trip to somebody who may send it back: with
+  /// ids that stay the same from one time to the next, and the history a merge
+  /// needs, which is brought up to date on the way.
+  Future<TripBundle?> shareTrip(int tripId) => transaction(() async {
+    final stored = await (select(
+      tripHistories,
+    )..where((h) => h.tripId.equals(tripId))).getSingleOrNull();
+    final known = stored == null
+        ? const <String, dynamic>{}
+        : jsonDecode(stored.rowUids) as Map<String, dynamic>;
+    // Only what is asked for is kept, so rows deleted since drop out.
+    final rowUids = <String, String>{};
+    final bundle = await exportTrip(
+      tripId,
+      uidOf: (kind, rowId) => rowUids.putIfAbsent(
+        kind.key(rowId),
+        () => known[kind.key(rowId)] as String? ?? newUid(),
+      ),
+    );
+    if (bundle == null) return null;
+
+    final history = stored == null
+        ? TripHistory(uid: newUid())
+        : TripHistory.decode(
+            jsonDecode(stored.document) as Map<String, dynamic>,
+          );
+    final entries = tripEntries(bundle, tripUid: history.uid);
+    final current = TripHistory(
+      uid: history.uid,
+      doc: history.doc.stamp(
+        entries,
+        replica: db.replicaId,
+        schema: tripMergeSchema,
+      ),
+    );
+    await _writeHistory(tripId, current, rowUids);
+    return bundle.withHistory(current.encode(entries: entries));
+  });
+
+  Future<void> _writeHistory(
+    int tripId,
+    TripHistory history,
+    Map<String, String> rowUids,
+  ) => into(tripHistories).insertOnConflictUpdate(
+    TripHistoriesCompanion.insert(
+      tripId: Value(tripId),
+      uid: history.uid,
+      rowUids: jsonEncode(rowUids),
+      document: jsonEncode(history.encode()),
+    ),
+  );
+
+  /// The history [bundle] brings along, or null when there is none to adopt:
+  /// it was not shared with one, the history makes no sense, or this database
+  /// already holds the trip and the import becomes a copy independent of it.
+  Future<TripHistory?> _historyToAdopt(TripBundle bundle) async {
+    final TripHistory history;
+    try {
+      final read = TripHistory.of(bundle);
+      if (read == null) return null;
+      history = read;
+    } on FormatException {
+      return null;
+    }
+    final existing = await (select(
+      tripHistories,
+    )..where((h) => h.uid.equals(history.uid))).getSingleOrNull();
+    return existing == null ? history : null;
   }
 
   /// The portable key for a leg's mode row id: a built-in's `builtinKey`, or a
@@ -383,6 +470,9 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
   /// imported person never carries the sender's `isMe` flag, and an existing
   /// reason keeps the importer's own icon. Every trip-internal reference is
   /// remapped from the bundle's local keys to the freshly-inserted row ids.
+  ///
+  /// The history of a shared trip is taken over with it, so that the two copies
+  /// can be merged later.
   Future<int> importTrip(TripBundle bundle) {
     if (bundle.formatVersion > TripBundle.currentFormatVersion) {
       throw IncompatibleBundleException(
@@ -391,6 +481,12 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
       );
     }
     return transaction(() async {
+      final history = await _historyToAdopt(bundle);
+      final rowUids = <String, String>{};
+      void remember(TripRowKind kind, String? uid, int rowId) {
+        if (uid != null) rowUids[kind.key(rowId)] = uid;
+      }
+
       // People for every referenced name: participants, beneficiaries, and
       // payers. `paidBy` is stored as text on the cost, but seeding the roster
       // keeps the payer selectable afterwards, as elsewhere in the app.
@@ -433,9 +529,11 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
             collapsed: Value(g.collapsed),
           ),
         );
+        remember(TripRowKind.group, g.uid, groupIds[g.localId]!);
         await _writeAttachments(
           g.attachments,
           importedTripId: tripId,
+          remember: remember,
           groupId: groupIds[g.localId],
         );
       }
@@ -453,6 +551,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
             groupId: Value(_mapId(groupIds, s.groupLocalId)),
           ),
         );
+        remember(TripRowKind.decision, s.uid, setId);
         for (final a in s.alternatives) {
           branchIds[a.localId] = await into(alternatives).insert(
             AlternativesCompanion.insert(
@@ -462,6 +561,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
               chosen: Value(a.chosen),
             ),
           );
+          remember(TripRowKind.option, a.uid, branchIds[a.localId]!);
         }
       }
 
@@ -520,8 +620,9 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
             toPlaceId: Value(i.toPlaceId),
           ),
         );
+        remember(TripRowKind.item, i.uid, itemIds[i.localId]!);
         for (final t in i.tracks) {
-          await into(tracks).insert(
+          final trackId = await into(tracks).insert(
             TracksCompanion.insert(
               itemId: itemIds[i.localId]!,
               source: Value(t.source),
@@ -537,10 +638,12 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
               display: Value(t.display),
             ),
           );
+          remember(TripRowKind.track, t.uid, trackId);
         }
         await _writeAttachments(
           i.attachments,
           importedTripId: tripId,
+          remember: remember,
           itemId: itemIds[i.localId],
         );
       }
@@ -549,6 +652,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
       await _writeAttachments(
         bundle.attachments,
         importedTripId: tripId,
+        remember: remember,
         tripId: tripId,
       );
 
@@ -574,6 +678,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
             createdAt: Value(c.createdAt),
           ),
         );
+        remember(TripRowKind.cost, c.uid, costId);
         // An invitation is kept only where it means something — on an
         // expense with a payer, for somebody else — whatever the file says,
         // as `CostController` is the rule on the way in from the form.
@@ -603,8 +708,9 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
             createdAt: Value(cl.createdAt),
           ),
         );
+        remember(TripRowKind.checklist, cl.uid, checklistId);
         for (final ci in cl.items) {
-          await into(checklistItems).insert(
+          final checklistItemId = await into(checklistItems).insert(
             ChecklistItemsCompanion.insert(
               checklistId: checklistId,
               label: ci.label,
@@ -613,6 +719,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
               createdAt: Value(ci.createdAt),
             ),
           );
+          remember(TripRowKind.checklistItem, ci.uid, checklistItemId);
         }
       }
 
@@ -641,6 +748,24 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
         await into(tripTags).insert(
           TripTagsCompanion.insert(tripId: tripId, tagId: tagId),
           mode: InsertMode.insertOrIgnore,
+        );
+      }
+
+      if (history != null) {
+        // A file that could not be read was skipped above. It is unknown here,
+        // which must not reach the others as a deletion.
+        final written = rowUids.values.toSet();
+        final skipped = {
+          for (final e in history.doc.records.entries)
+            if (e.value.live &&
+                TripRowKind.values.any((k) => k.type == e.value.type) &&
+                !written.contains(e.key))
+              e.key,
+        };
+        await _writeHistory(
+          tripId,
+          TripHistory(uid: history.uid, doc: history.doc.forget(skipped)),
+          rowUids,
         );
       }
 
@@ -793,6 +918,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
   Future<void> _writeAttachments(
     List<BundleAttachment> incoming, {
     required int importedTripId,
+    required void Function(TripRowKind kind, String? uid, int rowId) remember,
     int? itemId,
     int? groupId,
     int? tripId,
@@ -834,6 +960,7 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
       await into(attachmentBlobs).insert(
         AttachmentBlobsCompanion.insert(attachmentId: Value(id), bytes: bytes),
       );
+      remember(TripRowKind.attachment, a.uid, id);
       // The trip points at the row that has just been written, which is the
       // whole reason the cover travels as a flag rather than as an id.
       if (a.isCover) {

@@ -3,8 +3,9 @@
 Read this for combining two copies of one trip that were edited on different devices. The
 file such a copy travels in is the trip bundle ([`sharing.md`](sharing.md)).
 
-**Status: only the merge core exists** (`features/sharing/merge/trip_merge.dart`). Nothing
-in the app calls it yet; ids and history are neither stored nor written into a `.tpt`.
+**Status: a shared trip carries its history, but nothing merges yet.** `trip_merge.dart` is
+the merge, `trip_entries.dart` says what a trip looks like to it, and `trip_history.dart` is
+how the history is stored and sent, all in `features/sharing/merge/`.
 
 - **The unit is a trip, passed around as whole files.** A shared database file cannot work:
   a file syncer or cloud folder keeps one version of it and drops the other, and it would
@@ -35,9 +36,27 @@ in the app calls it yet; ids and history are neither stored nor written into a `
 - **A field or record type this version does not know is carried along**, since it comes
   from a newer version. That is why a cleared field has to be stamped as null, not left
   out.
-- **A device id belongs to one copy of the data.** If two diverging copies stamp with the
-  same id, different edits carry the same stamp and one is lost unnoticed. Whatever stores
-  the id has to replace it when a database file is imported, restored or switched to.
+- **A device's name lasts one connection** (`AppDatabase.replicaId`). If two diverging
+  copies stamp under the same name, different edits carry the same stamp and one is lost
+  unnoticed, and a database file is copied, restored or replaced without the app noticing. A
+  new name at every open cannot collide; it costs a few bytes per session that shared an
+  edit.
+- **Only sharing and importing write a history** (`TripHistories`, `SharingDao.shareTrip`).
+  The PDF, `.ics` and `.gpx` read the trip through `exportTrip` and leave nothing behind.
+  Ids across devices live in that row beside the document, not in a column of every table:
+  row ids are never reused, so the mapping holds.
+- **An import takes the history over**, unless this database has the trip already; then it
+  is a copy of its own. A history that is malformed or contradicts the trip beside it is
+  dropped and the trip imported without one, since a merge would act on it by deleting
+  things. A photo that could not be read is *forgotten* (`MergeDoc.forget`), so that it does
+  not reach the others as a deletion.
+- **In a `.tpt` the history holds stamps, not values**, which are in the trip beside it. A
+  line is represented by its hash and a photo by its id, as its bytes never change.
+- **Private are** tags, everything folded away, and when a row was created. A test fails on
+  a new column until somebody has decided which side it is on.
+- **A day is compared as a calendar day** (`civilDay`). The database holds the instant of
+  its midnight, which another time zone reads as another hour, and westwards as the day
+  before.
 - `trip_merge_test.dart` plays random histories, with stale files and repeated deliveries,
   and checks that every device ends in the same, complete trip. Extend its model when a
   record type gets a rule of its own.

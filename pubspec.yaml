@@ -51,6 +51,9 @@ dependencies:
   # database to its download machinery (core/save_file_web.dart), which
   # `file_picker` does in a way Firefox ignores.
   web: ^1.1.2
+  # Already resolved beneath the tool chain. Named for recognizing a track's line by
+  # its hash in the history of a shared trip (features/sharing/merge/).
+  crypto: ^3.0.6
   path_provider: ^2.1.7
   path: ^1.9.1
   # Already resolved beneath path_provider_linux. Named for the two GLib calls

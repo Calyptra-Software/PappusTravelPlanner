@@ -26,6 +26,7 @@ mixin _$SharingDaoMixin on DatabaseAccessor<AppDatabase> {
   $CollapsedDaysTable get collapsedDays => attachedDatabase.collapsedDays;
   $AttachmentsTable get attachments => attachedDatabase.attachments;
   $AttachmentBlobsTable get attachmentBlobs => attachedDatabase.attachmentBlobs;
+  $TripHistoriesTable get tripHistories => attachedDatabase.tripHistories;
   SharingDaoManager get managers => SharingDaoManager(this);
 }
 
@@ -93,4 +94,6 @@ class SharingDaoManager {
         _db.attachedDatabase,
         _db.attachmentBlobs,
       );
+  $$TripHistoriesTableTableManager get tripHistories =>
+      $$TripHistoriesTableTableManager(_db.attachedDatabase, _db.tripHistories);
 }

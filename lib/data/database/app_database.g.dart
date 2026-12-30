@@ -10597,6 +10597,313 @@ class RecordingFixesCompanion extends UpdateCompanion<RecordingFix> {
   }
 }
 
+class $TripHistoriesTable extends TripHistories
+    with TableInfo<$TripHistoriesTable, TripHistoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TripHistoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _tripIdMeta = const VerificationMeta('tripId');
+  @override
+  late final GeneratedColumn<int> tripId = GeneratedColumn<int>(
+    'trip_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES trips (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _rowUidsMeta = const VerificationMeta(
+    'rowUids',
+  );
+  @override
+  late final GeneratedColumn<String> rowUids = GeneratedColumn<String>(
+    'row_uids',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _documentMeta = const VerificationMeta(
+    'document',
+  );
+  @override
+  late final GeneratedColumn<String> document = GeneratedColumn<String>(
+    'document',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [tripId, uid, rowUids, document];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'trip_histories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TripHistoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('trip_id')) {
+      context.handle(
+        _tripIdMeta,
+        tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta),
+      );
+    }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uidMeta);
+    }
+    if (data.containsKey('row_uids')) {
+      context.handle(
+        _rowUidsMeta,
+        rowUids.isAcceptableOrUnknown(data['row_uids']!, _rowUidsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rowUidsMeta);
+    }
+    if (data.containsKey('document')) {
+      context.handle(
+        _documentMeta,
+        document.isAcceptableOrUnknown(data['document']!, _documentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_documentMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {tripId};
+  @override
+  TripHistoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TripHistoryRow(
+      tripId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}trip_id'],
+      )!,
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      rowUids: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}row_uids'],
+      )!,
+      document: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}document'],
+      )!,
+    );
+  }
+
+  @override
+  $TripHistoriesTable createAlias(String alias) {
+    return $TripHistoriesTable(attachedDatabase, alias);
+  }
+}
+
+class TripHistoryRow extends DataClass implements Insertable<TripHistoryRow> {
+  final int tripId;
+
+  /// The trip's id across devices.
+  final String uid;
+
+  /// JSON object from a row (`item:12`) to its id across devices.
+  final String rowUids;
+
+  /// The last known state with its history, as `TripHistory` encodes it.
+  final String document;
+  const TripHistoryRow({
+    required this.tripId,
+    required this.uid,
+    required this.rowUids,
+    required this.document,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['trip_id'] = Variable<int>(tripId);
+    map['uid'] = Variable<String>(uid);
+    map['row_uids'] = Variable<String>(rowUids);
+    map['document'] = Variable<String>(document);
+    return map;
+  }
+
+  TripHistoriesCompanion toCompanion(bool nullToAbsent) {
+    return TripHistoriesCompanion(
+      tripId: Value(tripId),
+      uid: Value(uid),
+      rowUids: Value(rowUids),
+      document: Value(document),
+    );
+  }
+
+  factory TripHistoryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TripHistoryRow(
+      tripId: serializer.fromJson<int>(json['tripId']),
+      uid: serializer.fromJson<String>(json['uid']),
+      rowUids: serializer.fromJson<String>(json['rowUids']),
+      document: serializer.fromJson<String>(json['document']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'tripId': serializer.toJson<int>(tripId),
+      'uid': serializer.toJson<String>(uid),
+      'rowUids': serializer.toJson<String>(rowUids),
+      'document': serializer.toJson<String>(document),
+    };
+  }
+
+  TripHistoryRow copyWith({
+    int? tripId,
+    String? uid,
+    String? rowUids,
+    String? document,
+  }) => TripHistoryRow(
+    tripId: tripId ?? this.tripId,
+    uid: uid ?? this.uid,
+    rowUids: rowUids ?? this.rowUids,
+    document: document ?? this.document,
+  );
+  TripHistoryRow copyWithCompanion(TripHistoriesCompanion data) {
+    return TripHistoryRow(
+      tripId: data.tripId.present ? data.tripId.value : this.tripId,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      rowUids: data.rowUids.present ? data.rowUids.value : this.rowUids,
+      document: data.document.present ? data.document.value : this.document,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TripHistoryRow(')
+          ..write('tripId: $tripId, ')
+          ..write('uid: $uid, ')
+          ..write('rowUids: $rowUids, ')
+          ..write('document: $document')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(tripId, uid, rowUids, document);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TripHistoryRow &&
+          other.tripId == this.tripId &&
+          other.uid == this.uid &&
+          other.rowUids == this.rowUids &&
+          other.document == this.document);
+}
+
+class TripHistoriesCompanion extends UpdateCompanion<TripHistoryRow> {
+  final Value<int> tripId;
+  final Value<String> uid;
+  final Value<String> rowUids;
+  final Value<String> document;
+  const TripHistoriesCompanion({
+    this.tripId = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.rowUids = const Value.absent(),
+    this.document = const Value.absent(),
+  });
+  TripHistoriesCompanion.insert({
+    this.tripId = const Value.absent(),
+    required String uid,
+    required String rowUids,
+    required String document,
+  }) : uid = Value(uid),
+       rowUids = Value(rowUids),
+       document = Value(document);
+  static Insertable<TripHistoryRow> custom({
+    Expression<int>? tripId,
+    Expression<String>? uid,
+    Expression<String>? rowUids,
+    Expression<String>? document,
+  }) {
+    return RawValuesInsertable({
+      if (tripId != null) 'trip_id': tripId,
+      if (uid != null) 'uid': uid,
+      if (rowUids != null) 'row_uids': rowUids,
+      if (document != null) 'document': document,
+    });
+  }
+
+  TripHistoriesCompanion copyWith({
+    Value<int>? tripId,
+    Value<String>? uid,
+    Value<String>? rowUids,
+    Value<String>? document,
+  }) {
+    return TripHistoriesCompanion(
+      tripId: tripId ?? this.tripId,
+      uid: uid ?? this.uid,
+      rowUids: rowUids ?? this.rowUids,
+      document: document ?? this.document,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (tripId.present) {
+      map['trip_id'] = Variable<int>(tripId.value);
+    }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (rowUids.present) {
+      map['row_uids'] = Variable<String>(rowUids.value);
+    }
+    if (document.present) {
+      map['document'] = Variable<String>(document.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TripHistoriesCompanion(')
+          ..write('tripId: $tripId, ')
+          ..write('uid: $uid, ')
+          ..write('rowUids: $rowUids, ')
+          ..write('document: $document')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -10632,6 +10939,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $RecordingsTable recordings = $RecordingsTable(this);
   late final $RecordingFixesTable recordingFixes = $RecordingFixesTable(this);
+  late final $TripHistoriesTable tripHistories = $TripHistoriesTable(this);
   late final TripDao tripDao = TripDao(this as AppDatabase);
   late final ItineraryDao itineraryDao = ItineraryDao(this as AppDatabase);
   late final CostDao costDao = CostDao(this as AppDatabase);
@@ -10682,6 +10990,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     attachmentBlobs,
     recordings,
     recordingFixes,
+    tripHistories,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -10880,6 +11189,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('recording_fixes', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'trips',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('trip_histories', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -11119,6 +11435,24 @@ final class $$TripsTableReferences
     ).filter((f) => f.tripId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_recordingsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$TripHistoriesTable, List<TripHistoryRow>>
+  _tripHistoriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.tripHistories,
+    aliasName: 'trips__id__trip_histories__trip_id',
+  );
+
+  $$TripHistoriesTableProcessedTableManager get tripHistoriesRefs {
+    final manager = $$TripHistoriesTableTableManager(
+      $_db,
+      $_db.tripHistories,
+    ).filter((f) => f.tripId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_tripHistoriesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -11458,6 +11792,31 @@ class $$TripsTableFilterComposer extends Composer<_$AppDatabase, $TripsTable> {
           }) => $$RecordingsTableFilterComposer(
             $db: $db,
             $table: $db.recordings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> tripHistoriesRefs(
+    Expression<bool> Function($$TripHistoriesTableFilterComposer f) f,
+  ) {
+    final $$TripHistoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.tripHistories,
+      getReferencedColumn: (t) => t.tripId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TripHistoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.tripHistories,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11888,6 +12247,31 @@ class $$TripsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> tripHistoriesRefs<T extends Object>(
+    Expression<T> Function($$TripHistoriesTableAnnotationComposer a) f,
+  ) {
+    final $$TripHistoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.tripHistories,
+      getReferencedColumn: (t) => t.tripId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TripHistoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tripHistories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TripsTableTableManager
@@ -11915,6 +12299,7 @@ class $$TripsTableTableManager
             bool collapsedDaysRefs,
             bool attachmentsRefs,
             bool recordingsRefs,
+            bool tripHistoriesRefs,
           })
         > {
   $$TripsTableTableManager(_$AppDatabase db, $TripsTable table)
@@ -12009,6 +12394,7 @@ class $$TripsTableTableManager
                 collapsedDaysRefs = false,
                 attachmentsRefs = false,
                 recordingsRefs = false,
+                tripHistoriesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -12023,6 +12409,7 @@ class $$TripsTableTableManager
                     if (collapsedDaysRefs) db.collapsedDays,
                     if (attachmentsRefs) db.attachments,
                     if (recordingsRefs) db.recordings,
+                    if (tripHistoriesRefs) db.tripHistories,
                   ],
                   addJoins:
                       <
@@ -12254,6 +12641,26 @@ class $$TripsTableTableManager
                           referencedColumn: 'trip_id',
                           typedResults: items,
                         ),
+                      if (tripHistoriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Trip,
+                          $TripsTable,
+                          TripHistoryRow,
+                          $TripHistoriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TripsTableReferences
+                              ._tripHistoriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TripsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).tripHistoriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'trip_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -12286,6 +12693,7 @@ typedef $$TripsTableProcessedTableManager =
         bool collapsedDaysRefs,
         bool attachmentsRefs,
         bool recordingsRefs,
+        bool tripHistoriesRefs,
       })
     >;
 typedef $$ItemGroupsTableCreateCompanionBuilder =
@@ -22038,6 +22446,302 @@ typedef $$RecordingFixesTableProcessedTableManager =
       RecordingFix,
       PrefetchHooks Function({bool recordingId})
     >;
+typedef $$TripHistoriesTableCreateCompanionBuilder =
+    TripHistoriesCompanion Function({
+      Value<int> tripId,
+      required String uid,
+      required String rowUids,
+      required String document,
+    });
+typedef $$TripHistoriesTableUpdateCompanionBuilder =
+    TripHistoriesCompanion Function({
+      Value<int> tripId,
+      Value<String> uid,
+      Value<String> rowUids,
+      Value<String> document,
+    });
+
+final class $$TripHistoriesTableReferences
+    extends BaseReferences<_$AppDatabase, $TripHistoriesTable, TripHistoryRow> {
+  $$TripHistoriesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TripsTable _tripIdTable(_$AppDatabase db) =>
+      db.trips.createAlias('trip_histories__trip_id__trips__id');
+
+  $$TripsTableProcessedTableManager get tripId {
+    final $_column = $_itemColumn<int>('trip_id')!;
+
+    final manager = $$TripsTableTableManager(
+      $_db,
+      $_db.trips,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_tripIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TripHistoriesTableFilterComposer
+    extends Composer<_$AppDatabase, $TripHistoriesTable> {
+  $$TripHistoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rowUids => $composableBuilder(
+    column: $table.rowUids,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get document => $composableBuilder(
+    column: $table.document,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TripsTableFilterComposer get tripId {
+    final $$TripsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tripId,
+      referencedTable: $db.trips,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TripsTableFilterComposer(
+            $db: $db,
+            $table: $db.trips,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TripHistoriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $TripHistoriesTable> {
+  $$TripHistoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rowUids => $composableBuilder(
+    column: $table.rowUids,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get document => $composableBuilder(
+    column: $table.document,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TripsTableOrderingComposer get tripId {
+    final $$TripsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tripId,
+      referencedTable: $db.trips,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TripsTableOrderingComposer(
+            $db: $db,
+            $table: $db.trips,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TripHistoriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TripHistoriesTable> {
+  $$TripHistoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<String> get rowUids =>
+      $composableBuilder(column: $table.rowUids, builder: (column) => column);
+
+  GeneratedColumn<String> get document =>
+      $composableBuilder(column: $table.document, builder: (column) => column);
+
+  $$TripsTableAnnotationComposer get tripId {
+    final $$TripsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tripId,
+      referencedTable: $db.trips,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TripsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.trips,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TripHistoriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TripHistoriesTable,
+          TripHistoryRow,
+          $$TripHistoriesTableFilterComposer,
+          $$TripHistoriesTableOrderingComposer,
+          $$TripHistoriesTableAnnotationComposer,
+          $$TripHistoriesTableCreateCompanionBuilder,
+          $$TripHistoriesTableUpdateCompanionBuilder,
+          (TripHistoryRow, $$TripHistoriesTableReferences),
+          TripHistoryRow,
+          PrefetchHooks Function({bool tripId})
+        > {
+  $$TripHistoriesTableTableManager(_$AppDatabase db, $TripHistoriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TripHistoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TripHistoriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TripHistoriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> tripId = const Value.absent(),
+                Value<String> uid = const Value.absent(),
+                Value<String> rowUids = const Value.absent(),
+                Value<String> document = const Value.absent(),
+              }) => TripHistoriesCompanion(
+                tripId: tripId,
+                uid: uid,
+                rowUids: rowUids,
+                document: document,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> tripId = const Value.absent(),
+                required String uid,
+                required String rowUids,
+                required String document,
+              }) => TripHistoriesCompanion.insert(
+                tripId: tripId,
+                uid: uid,
+                rowUids: rowUids,
+                document: document,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TripHistoriesTable, TripHistoryRow>(table),
+                  $$TripHistoriesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({tripId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (tripId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.tripId,
+                                referencedTable: $$TripHistoriesTableReferences
+                                    ._tripIdTable(db),
+                                referencedColumn: $$TripHistoriesTableReferences
+                                    ._tripIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TripHistoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TripHistoriesTable,
+      TripHistoryRow,
+      $$TripHistoriesTableFilterComposer,
+      $$TripHistoriesTableOrderingComposer,
+      $$TripHistoriesTableAnnotationComposer,
+      $$TripHistoriesTableCreateCompanionBuilder,
+      $$TripHistoriesTableUpdateCompanionBuilder,
+      (TripHistoryRow, $$TripHistoriesTableReferences),
+      TripHistoryRow,
+      PrefetchHooks Function({bool tripId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -22087,4 +22791,6 @@ class $AppDatabaseManager {
       $$RecordingsTableTableManager(_db, _db.recordings);
   $$RecordingFixesTableTableManager get recordingFixes =>
       $$RecordingFixesTableTableManager(_db, _db.recordingFixes);
+  $$TripHistoriesTableTableManager get tripHistories =>
+      $$TripHistoriesTableTableManager(_db, _db.tripHistories);
 }

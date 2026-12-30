@@ -1172,3 +1172,27 @@ class AttachmentBlobs extends Table {
   @override
   Set<Column> get primaryKey => {attachmentId};
 }
+
+/// What merging a trip with somebody else's copy of it needs to remember, one
+/// row per trip that was shared or came from a file that was
+/// (`docs/design/merging.md`).
+///
+/// Written when a trip is shared or imported, never while it is edited: what
+/// changed since is found by comparing.
+@DataClassName('TripHistoryRow')
+class TripHistories extends Table {
+  IntColumn get tripId =>
+      integer().references(Trips, #id, onDelete: KeyAction.cascade)();
+
+  /// The trip's id across devices.
+  TextColumn get uid => text().unique()();
+
+  /// JSON object from a row (`item:12`) to its id across devices.
+  TextColumn get rowUids => text()();
+
+  /// The last known state with its history, as `TripHistory` encodes it.
+  TextColumn get document => text()();
+
+  @override
+  Set<Column> get primaryKey => {tripId};
+}

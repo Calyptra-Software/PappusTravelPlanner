@@ -686,11 +686,11 @@ class TripRepository {
   /// Serializes the trip [id] and all its data to a portable bundle's bytes for
   /// sharing. Returns null if the trip no longer exists.
   Future<Uint8List?> exportTrip(int id) async {
-    final bundle = await _db.sharingDao.exportTrip(id);
+    final bundle = await _db.sharingDao.shareTrip(id);
     return bundle?.encode();
   }
 
-  /// Loads the trip [id] and all its data as a portable [TripBundle] — the same
+  /// Loads the trip [id] and all its data as a portable [TripBundle] — the
   /// database-free snapshot behind [exportTrip], handed to the PDF builder.
   /// Returns null if the trip no longer exists.
   Future<TripBundle?> tripBundle(int id) => _db.sharingDao.exportTrip(id);
