@@ -1,6 +1,8 @@
+import '../../core/format/civil_date.dart';
 import '../../data/database/app_database.dart';
 import 'day_blocks.dart';
 import 'entry_times.dart';
+import 'leg_clocks.dart';
 
 /// Where the current time falls in a day — the "you are here" mark on the
 /// timeline.
@@ -57,10 +59,26 @@ final class NowMarker {
 /// train was told the journey was behind them. It is also why a day *after* the
 /// start has to shift its own clock onto that line before asking
 /// ([continuationHappening] does).
+///
+/// "Now" is the device's clock, so a leg that says which time zones its ends are
+/// in is read on that clock too. Every other entry is taken to be where the
+/// device is.
 TimeSpan? itemSpan(ItineraryItem item) {
   final times = item.times;
-  final from = times.actualStart ?? times.plannedStart;
-  final to = times.actualEnd ?? times.plannedEnd;
+  var from = times.actualStart ?? times.plannedStart;
+  var to = times.actualEnd ?? times.plannedEnd;
+  if (item.clocks case final clocks?) {
+    int? onDevice(DateTime? instant) {
+      if (instant == null) return null;
+      final local = instant.toLocal();
+      return daysBetween(item.date, local) * kMinutesPerDay +
+          local.hour * 60 +
+          local.minute;
+    }
+
+    from = onDevice(from == null ? null : clocks.departure(from));
+    to = onDevice(to == null ? null : clocks.arrival(to));
+  }
   final start = from ?? to;
   if (start == null) return null;
   final end = to ?? start;

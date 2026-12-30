@@ -13,6 +13,7 @@ library;
 
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../../core/time_zone.dart';
 import '../../../data/database/stopovers.dart';
 import '../domain/journey.dart';
 import 'journey_mapper.dart' show localParts;
@@ -62,21 +63,24 @@ bool _leavesAt(
 
 /// Where to start reading the board for a leg leaving at [startMinutes] on
 /// [date]: [kRelocationSlack] before that wall-clock time, made an instant in
-/// the zone of the leg's own stops.
+/// [timeZone], the zone the leg departs in.
 ///
-/// The trip stores no zone for a leg's ends, but its stops have carried one
-/// since v42, and the stop nearest the boarding station shares its zone in all
-/// but a border case. Without any (a leg imported before v42, or one with no
-/// stops between its ends) the device's zone stands in, as it does wherever a
-/// time from the router arrives unzoned. That is right in the case this is
-/// for: a leg refreshed on the day, by someone standing in the station's zone.
+/// A leg imported before v50 stores none, but its stops have carried one since
+/// v42, and the stop nearest the boarding station shares its zone in all but a
+/// border case. Without any (an older leg, or one with no stops between its
+/// ends) the device's zone stands in, as it does wherever a time from the
+/// router arrives unzoned. That is right in the case this is for: a leg
+/// refreshed on the day, by someone standing in the station's zone.
 DateTime relocationWindowStart({
   required DateTime date,
   required int startMinutes,
   required List<Stopover> stopovers,
   RunStops? run,
+  String? timeZone,
 }) {
-  final zone = _zoneOf([...?run?.before.reversed, ...stopovers]);
+  final zone =
+      timeZoneNamed(timeZone) ??
+      _zoneOf([...?run?.before.reversed, ...stopovers]);
   final hour = startMinutes ~/ 60;
   final minute = startMinutes % 60;
   final planned = zone == null
@@ -93,15 +97,5 @@ DateTime relocationWindowStart({
 }
 
 /// The zone of the first stop in [stops] that names one this build knows.
-tz.Location? _zoneOf(List<Stopover> stops) {
-  for (final stop in stops) {
-    final name = stop.timeZone;
-    if (name == null) continue;
-    try {
-      return tz.getLocation(name);
-    } on tz.LocationNotFoundException {
-      continue;
-    }
-  }
-  return null;
-}
+tz.Location? _zoneOf(List<Stopover> stops) =>
+    stops.map((stop) => timeZoneNamed(stop.timeZone)).nonNulls.firstOrNull;

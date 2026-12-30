@@ -35,6 +35,7 @@ import '../application/item_clipboard.dart';
 import '../application/itinerary_providers.dart';
 import '../application/transport_mode_providers.dart';
 import '../entry_times.dart';
+import '../leg_clocks.dart';
 import '../widgets/transport_mode.dart';
 
 /// Opens the add/edit sheet for an itinerary item and persists on save.
@@ -252,7 +253,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
         // offered — visibly, in the end-day field, where it can be taken back.
         // Never the other way round: a later end may be meant for a later day
         // all the same (a 25-hour journey), and only the user knows that.
-        if (_endDayOffset == 0 && endsBeforeStart(_entryTimes)) {
+        if (_endDayOffset == 0 && endsBeforeStart(_elapsedTimes)) {
           _endDayOffset = 1;
         }
         _endBeforeStart = false;
@@ -269,10 +270,23 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
     actualEndMinutes: _times[_TimeSlot.actualEnd],
   );
 
+  /// The clocks of the leg's ends, where it was given time zones that still
+  /// hold.
+  LegClocks? get _clocks => _keepsZones
+      ? LegClocks.of(
+          date: _date,
+          fromTimeZone: _current?.fromTimeZone,
+          toTimeZone: _current?.toTimeZone,
+        )
+      : null;
+
+  /// [_entryTimes] on one clock, on which an end before its start is one.
+  EntryTimes get _elapsedTimes => elapsedTimes(_entryTimes, _clocks);
+
   /// Whether the entry has an end for the end day to qualify, or already has a
   /// day set — the only cases in which the field says anything.
   bool get _hasEnd =>
-      _endDayOffset > 0 ||
+      _endDayOffset != 0 ||
       _times[_TimeSlot.plannedEnd] != null ||
       _times[_TimeSlot.actualEnd] != null;
 
@@ -286,6 +300,8 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
     final theme = Theme.of(context);
     final count = _endDayOffset == 0
         ? l10n.endDaySame
+        : _endDayOffset < 0
+        ? l10n.endDayBefore
         : l10n.endDayLater(_endDayOffset);
     final text = widget.intoRoutine || _endDayOffset == 0
         ? count
@@ -304,7 +320,9 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
           IconButton(
             tooltip: l10n.endDayEarlier,
             icon: const Icon(Icons.remove),
-            onPressed: _endDayOffset == 0
+            // The day before only for a leg with two clocks: over the date line
+            // an arrival can fall there.
+            onPressed: _endDayOffset <= (_clocks == null ? 0 : -1)
                 ? null
                 : () => setState(() {
                     _endDayOffset--;
@@ -525,7 +543,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
     // An end before its start is refused rather than saved: everything that
     // measures the entry would read it as a moment at its start, which is how a
     // night train used to vanish from "you are here" the minute it left.
-    if (endsBeforeStart(_entryTimes)) {
+    if (endsBeforeStart(_elapsedTimes)) {
       setState(() => _endBeforeStart = true);
       return null;
     }

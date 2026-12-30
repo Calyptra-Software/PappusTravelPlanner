@@ -44,7 +44,7 @@ class ItemTimes extends StatelessWidget {
       // The day an end falls on, when it is not the entry's own: a night
       // train's "07:12 +1". Before the delay, so each figure sits beside what it
       // qualifies — the "+1" is about the time, the "(+15)" about the plan.
-      if (mark.day > 0) {
+      if (mark.day != 0) {
         spans.add(
           TextSpan(
             text: formatDayMark(mark.day),

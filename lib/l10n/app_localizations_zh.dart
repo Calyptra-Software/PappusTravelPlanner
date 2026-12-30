@@ -390,6 +390,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get endDaySame => '当日';
 
   @override
+  String get endDayBefore => 'Previous day';
+
+  @override
   String endDayLater(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -471,9 +471,10 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   at all. **No match, or two, and nothing is guessed**: the 404 reaches the caller and reads
   "no longer in the current timetable", since another train's delays shown as this one's are
   worse than none. That also covers a title edited by hand and a train retimed by a minute.
-  The window is placed in the zone of the stop nearest the boarding station
-  (`relocationWindowStart`), else the device's, which is right for a leg refreshed on the day
-  from where it leaves; a zone guessed an hour wrong misses and is reported the same way.
+  The window is placed in the zone the leg departs in, on a leg stored without one in that
+  of the stop nearest the boarding station (`relocationWindowStart`), else the device's,
+  which is right for a leg refreshed on the day from where it leaves; a zone guessed an
+  hour wrong misses and is reported the same way.
 - **Where a vehicle is, is estimated from the timetable the trip holds, never asked on a
   timer.** The journey screen places each leg's vehicle on its line in the panel and on the
   map (`vehicle_progress.dart`), as the Transitous map estimates its vehicles between two
@@ -482,7 +483,7 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   the route. The times are the plan moved by the delays the last live-times refresh wrote,
   the leg's ends by their actual times; nothing is fetched to place a vehicle, and a clock
   ticking once a second (`secondClockProvider`) moves it while the screen is open. Each time
-  is made an instant in **its own stop's zone**; the leg's ends store none and take the
+  is made an instant in **its own stop's zone**; a stop or an end without one takes the
   nearest stop's, else the device's (`legCalls`). Times that run backwards (a delay known at
   one stop and not the next) hold the vehicle rather than moving it back. A skipped stop
   does not time it, since it does not stand there. A vehicle is shown from the first call

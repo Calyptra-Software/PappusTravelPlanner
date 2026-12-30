@@ -314,7 +314,7 @@ answered (*Ski runs*).
   behind a straight line. Where the user gives the entry both planned times,
   `savedTourOf` reads the crossing from them, as a place's stay is read. Asking the router
   again about the run forgets it, and between two time zones it is off by their
-  difference, since entries know no zones.
+  difference unless the entry says which they are.
 - **Long ferries are beyond brouter.de.** Hoek van Holland to Harwich was killed by the
   watchdog on all 9 tries over six profiles, Dover to Calais on the one made, while
   Puttgarden to Rødby was answered (2026-12-19). A stretch of the Harwich line alone is

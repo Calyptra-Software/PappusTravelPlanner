@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart';
 
 import '../../../core/format/civil_date.dart';
+import '../../../core/time_zone.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../data/database/app_database.dart';
@@ -143,6 +144,8 @@ MappedLeg _mapLeg(
 ) {
   final from = localParts(leg.from.scheduled, leg.from.timeZone);
   final to = localParts(leg.to.scheduled, leg.to.timeZone);
+  final zones = zonesOfEnds(leg.from.timeZone, leg.to.timeZone);
+  final days = daysBetween(from.date, to.date);
   // Capture real-time at import when the search result already carries it (an
   // imminent train) — the same live values a refresh would fill in — so a
   // just-imported leg shows its delay without waiting for a refresh. Null (and
@@ -159,11 +162,10 @@ MappedLeg _mapLeg(
     endMinutes: to.minutes,
     actualStartMinutes: actualStart,
     actualEndMinutes: actualEnd,
-    // Never negative: a flight westward over the date line can land on an
-    // earlier calendar date than it left, and an entry's end day counts
-    // forwards only. Such a leg reads as ending on its departure day, as it
-    // always has.
-    endDayOffset: math.max(0, daysBetween(from.date, to.date)),
+    // Negative only for a flight over the date line that lands on an earlier
+    // date than it left, and only where its zones are kept: without them such
+    // an arrival is an end before its start, so the leg ends on its own day.
+    endDayOffset: zones == null ? math.max(0, days) : days,
     modeId: resolveMode(leg.mode),
     title: leg.line,
     notes: _composeNotes(leg, labels),
@@ -175,7 +177,7 @@ MappedLeg _mapLeg(
     toLat: leg.to.lat,
     toLon: leg.to.lon,
     stopovers: _mapStops(leg, from.date),
-    timeZones: zonesOfEnds(leg.from.timeZone, leg.to.timeZone),
+    timeZones: zones,
     // Carried through untouched, still at the router's precision: the import
     // writes it, and nothing between here and there needs the points.
     shape: leg.shape,
@@ -269,7 +271,7 @@ String? _trackOrNull(String? track) =>
 /// short hop this case actually is, and it is wrong only for a traveller who has
 /// not yet changed their clock; UTC was wrong for everybody outside it.
 ({DateTime date, int minutes}) localParts(DateTime utc, String? tzName) {
-  final location = _locationOrNull(tzName);
+  final location = timeZoneNamed(tzName);
   final local = location == null
       ? utc.toLocal()
       : tz.TZDateTime.from(utc, location);
@@ -288,19 +290,10 @@ typedef LegTimeZones = ({String from, String to});
 LegTimeZones? zonesOfEnds(String? from, String? to) =>
     from == null ||
         to == null ||
-        _locationOrNull(from) == null ||
-        _locationOrNull(to) == null
+        timeZoneNamed(from) == null ||
+        timeZoneNamed(to) == null
     ? null
     : (from: from, to: to);
-
-tz.Location? _locationOrNull(String? tzName) {
-  if (tzName == null) return null;
-  try {
-    return tz.getLocation(tzName);
-  } on tz.LocationNotFoundException {
-    return null;
-  }
-}
 
 /// A single leg reduced to the fields an [ItineraryItems] transport row needs:
 /// local [date], planned start/end minutes, the day it arrives on, a resolved

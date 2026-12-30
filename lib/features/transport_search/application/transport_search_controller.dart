@@ -437,6 +437,7 @@ class TransportSearchController {
         startMinutes: start,
         stopovers: decodeStopovers(item.stopovers),
         run: decodeRunStops(item.runStops),
+        timeZone: item.fromTimeZone,
       ),
       window: kRelocationSlack * 2,
     );

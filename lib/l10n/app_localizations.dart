@@ -739,6 +739,12 @@ abstract class AppLocalizations {
   /// **'Same day'**
   String get endDaySame;
 
+  /// Value of the end-day field for a flight over the date line that lands the day before it left.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous day'**
+  String get endDayBefore;
+
   /// The day an entry ends on, counted from the day it starts on.
   ///
   /// In en, this message translates to:
