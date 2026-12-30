@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:travelplanner/core/time_zone.dart';
 import 'package:travelplanner/features/transport_search/domain/journey.dart';
 import 'package:travelplanner/features/transport_search/domain/transit_mode.dart';
 import 'package:travelplanner/features/transport_search/journey_preview.dart';
@@ -52,7 +52,7 @@ List<PreviewRow> _preview(JourneyOption option) =>
     journeyPreview(journeyViewFromOption(option));
 
 void main() {
-  setUpAll(tzdata.initializeTimeZones);
+  setUpAll(loadTimeZones);
 
   test('a direct ride is one leg and no change', () {
     final rows = _preview(

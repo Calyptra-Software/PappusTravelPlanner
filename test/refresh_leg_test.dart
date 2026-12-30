@@ -2,8 +2,8 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:travelplanner/core/providers.dart';
+import 'package:travelplanner/core/time_zone.dart';
 import 'package:travelplanner/data/database/app_database.dart';
 import 'package:travelplanner/data/database/stopovers.dart';
 import 'package:travelplanner/data/database/tables.dart';
@@ -126,7 +126,7 @@ class _FakeSearch implements TransportSearch {
 }
 
 void main() {
-  setUpAll(tzdata.initializeTimeZones);
+  setUpAll(loadTimeZones);
 
   late AppDatabase db;
   late TripRepository repo;

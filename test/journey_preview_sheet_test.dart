@@ -4,7 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:travelplanner/core/time_zone.dart';
 import 'package:travelplanner/features/transport_search/domain/journey.dart';
 import 'package:travelplanner/features/transport_search/domain/transit_mode.dart';
 import 'package:travelplanner/features/transport_search/presentation/journey_preview_sheet.dart';
@@ -57,7 +57,7 @@ JourneyOption _journey({int? delay}) {
 }
 
 void main() {
-  setUpAll(tzdata.initializeTimeZones);
+  setUpAll(loadTimeZones);
 
   /// Opens the preview over a bare app and returns what it resolves to.
   Future<bool?> pump(WidgetTester tester, JourneyOption option) async {

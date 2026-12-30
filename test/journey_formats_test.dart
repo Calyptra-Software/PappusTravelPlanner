@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:travelplanner/core/time_zone.dart';
 import 'package:travelplanner/features/transport_search/domain/journey.dart';
 import 'package:travelplanner/features/transport_search/presentation/journey_formats.dart';
 
 /// The results list prints a leg end's miss beside its planned time; it has to
 /// be the same miss the preview shows once the result is opened.
 void main() {
-  setUpAll(tzdata.initializeTimeZones);
+  setUpAll(loadTimeZones);
 
   Future<String> render(WidgetTester tester, LegPoint end) async {
     late String text;

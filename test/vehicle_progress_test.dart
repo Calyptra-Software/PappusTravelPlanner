@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:travelplanner/core/time_zone.dart';
 import 'package:travelplanner/data/database/app_database.dart';
 import 'package:travelplanner/data/database/route_plan.dart';
 import 'package:travelplanner/data/database/stopovers.dart';
@@ -95,7 +95,7 @@ const _run = RunStops(
 DateTime _at(int hour, int minute) => DateTime.utc(2026, 11, 15, hour, minute);
 
 void main() {
-  setUpAll(tzdata.initializeTimeZones);
+  setUpAll(loadTimeZones);
 
   group('legCalls', () {
     test('lists the run in order, each stop in its own part', () {

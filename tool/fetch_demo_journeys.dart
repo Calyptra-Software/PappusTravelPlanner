@@ -31,8 +31,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:latlong2/latlong.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:travelplanner/core/time_zone.dart';
 import 'package:travelplanner/data/database/track_points.dart';
 import 'package:travelplanner/features/transport_search/data/motis_client.dart';
 import 'package:travelplanner/features/transport_search/domain/journey.dart';
@@ -135,7 +135,7 @@ const _wanted = <_Wanted>[
 ];
 
 Future<void> main() async {
-  tzdata.initializeTimeZones();
+  loadTimeZones();
   final search = MotisTransportSearch();
   final journeys = <String, Object?>{};
 
