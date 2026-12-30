@@ -46,28 +46,24 @@ class $TripsTable extends Trips with TableInfo<$TripsTable, Trip> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _startDateMeta = const VerificationMeta(
-    'startDate',
-  );
   @override
-  late final GeneratedColumn<DateTime> startDate = GeneratedColumn<DateTime>(
-    'start_date',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _endDateMeta = const VerificationMeta(
-    'endDate',
-  );
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> startDate =
+      GeneratedColumn<int>(
+        'start_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($TripsTable.$converterstartDaten);
   @override
-  late final GeneratedColumn<DateTime> endDate = GeneratedColumn<DateTime>(
-    'end_date',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> endDate =
+      GeneratedColumn<int>(
+        'end_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($TripsTable.$converterendDaten);
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
@@ -214,18 +210,6 @@ class $TripsTable extends Trips with TableInfo<$TripsTable, Trip> {
         ),
       );
     }
-    if (data.containsKey('start_date')) {
-      context.handle(
-        _startDateMeta,
-        startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
-      );
-    }
-    if (data.containsKey('end_date')) {
-      context.handle(
-        _endDateMeta,
-        endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
-      );
-    }
     if (data.containsKey('notes')) {
       context.handle(
         _notesMeta,
@@ -301,13 +285,17 @@ class $TripsTable extends Trips with TableInfo<$TripsTable, Trip> {
         DriftSqlType.string,
         data['${effectivePrefix}destination'],
       )!,
-      startDate: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}start_date'],
+      startDate: $TripsTable.$converterstartDaten.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}start_date'],
+        ),
       ),
-      endDate: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}end_date'],
+      endDate: $TripsTable.$converterendDaten.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}end_date'],
+        ),
       ),
       notes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -351,6 +339,14 @@ class $TripsTable extends Trips with TableInfo<$TripsTable, Trip> {
     return $TripsTable(attachedDatabase, alias);
   }
 
+  static TypeConverter<DateTime, int> $converterstartDate =
+      const CivilDayConverter();
+  static TypeConverter<DateTime?, int?> $converterstartDaten =
+      NullAwareTypeConverter.wrap($converterstartDate);
+  static TypeConverter<DateTime, int> $converterendDate =
+      const CivilDayConverter();
+  static TypeConverter<DateTime?, int?> $converterendDaten =
+      NullAwareTypeConverter.wrap($converterendDate);
   static JsonTypeConverter2<TripKind, int, int> $converterkind =
       const EnumIndexConverter<TripKind>(TripKind.values);
 }
@@ -447,10 +443,14 @@ class Trip extends DataClass implements Insertable<Trip> {
     map['title'] = Variable<String>(title);
     map['destination'] = Variable<String>(destination);
     if (!nullToAbsent || startDate != null) {
-      map['start_date'] = Variable<DateTime>(startDate);
+      map['start_date'] = Variable<int>(
+        $TripsTable.$converterstartDaten.toSql(startDate),
+      );
     }
     if (!nullToAbsent || endDate != null) {
-      map['end_date'] = Variable<DateTime>(endDate);
+      map['end_date'] = Variable<int>(
+        $TripsTable.$converterendDaten.toSql(endDate),
+      );
     }
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
@@ -708,8 +708,8 @@ class TripsCompanion extends UpdateCompanion<Trip> {
     Expression<int>? id,
     Expression<String>? title,
     Expression<String>? destination,
-    Expression<DateTime>? startDate,
-    Expression<DateTime>? endDate,
+    Expression<int>? startDate,
+    Expression<int>? endDate,
     Expression<String>? notes,
     Expression<int>? kind,
     Expression<int>? fromRoutineId,
@@ -781,10 +781,14 @@ class TripsCompanion extends UpdateCompanion<Trip> {
       map['destination'] = Variable<String>(destination.value);
     }
     if (startDate.present) {
-      map['start_date'] = Variable<DateTime>(startDate.value);
+      map['start_date'] = Variable<int>(
+        $TripsTable.$converterstartDaten.toSql(startDate.value),
+      );
     }
     if (endDate.present) {
-      map['end_date'] = Variable<DateTime>(endDate.value);
+      map['end_date'] = Variable<int>(
+        $TripsTable.$converterendDaten.toSql(endDate.value),
+      );
     }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
@@ -1171,15 +1175,15 @@ class $AlternativeSetsTable extends AlternativeSets
       'REFERENCES trips (id) ON DELETE CASCADE',
     ),
   );
-  static const VerificationMeta _dateMeta = const VerificationMeta('date');
   @override
-  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
-    'date',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumnWithTypeConverter<DateTime, int> date =
+      GeneratedColumn<int>(
+        'date',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($AlternativeSetsTable.$converterdate);
   static const VerificationMeta _sortOrderMeta = const VerificationMeta(
     'sortOrder',
   );
@@ -1247,14 +1251,6 @@ class $AlternativeSetsTable extends AlternativeSets
     } else if (isInserting) {
       context.missing(_tripIdMeta);
     }
-    if (data.containsKey('date')) {
-      context.handle(
-        _dateMeta,
-        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_dateMeta);
-    }
     if (data.containsKey('sort_order')) {
       context.handle(
         _sortOrderMeta,
@@ -1290,10 +1286,12 @@ class $AlternativeSetsTable extends AlternativeSets
         DriftSqlType.int,
         data['${effectivePrefix}trip_id'],
       )!,
-      date: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}date'],
-      )!,
+      date: $AlternativeSetsTable.$converterdate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}date'],
+        )!,
+      ),
       sortOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
@@ -1313,6 +1311,9 @@ class $AlternativeSetsTable extends AlternativeSets
   $AlternativeSetsTable createAlias(String alias) {
     return $AlternativeSetsTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<DateTime, int> $converterdate =
+      const CivilDayConverter();
 }
 
 class AlternativeSet extends DataClass implements Insertable<AlternativeSet> {
@@ -1353,7 +1354,11 @@ class AlternativeSet extends DataClass implements Insertable<AlternativeSet> {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['trip_id'] = Variable<int>(tripId);
-    map['date'] = Variable<DateTime>(date);
+    {
+      map['date'] = Variable<int>(
+        $AlternativeSetsTable.$converterdate.toSql(date),
+      );
+    }
     map['sort_order'] = Variable<int>(sortOrder);
     if (!nullToAbsent || label != null) {
       map['label'] = Variable<String>(label);
@@ -1486,7 +1491,7 @@ class AlternativeSetsCompanion extends UpdateCompanion<AlternativeSet> {
   static Insertable<AlternativeSet> custom({
     Expression<int>? id,
     Expression<int>? tripId,
-    Expression<DateTime>? date,
+    Expression<int>? date,
     Expression<int>? sortOrder,
     Expression<String>? label,
     Expression<int>? groupId,
@@ -1529,7 +1534,9 @@ class AlternativeSetsCompanion extends UpdateCompanion<AlternativeSet> {
       map['trip_id'] = Variable<int>(tripId.value);
     }
     if (date.present) {
-      map['date'] = Variable<DateTime>(date.value);
+      map['date'] = Variable<int>(
+        $AlternativeSetsTable.$converterdate.toSql(date.value),
+      );
     }
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
@@ -2332,15 +2339,15 @@ class $ItineraryItemsTable extends ItineraryItems
       'REFERENCES alternatives (id) ON DELETE CASCADE',
     ),
   );
-  static const VerificationMeta _dateMeta = const VerificationMeta('date');
   @override
-  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
-    'date',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumnWithTypeConverter<DateTime, int> date =
+      GeneratedColumn<int>(
+        'date',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ItineraryItemsTable.$converterdate);
   static const VerificationMeta _sortOrderMeta = const VerificationMeta(
     'sortOrder',
   );
@@ -2700,14 +2707,6 @@ class $ItineraryItemsTable extends ItineraryItems
         ),
       );
     }
-    if (data.containsKey('date')) {
-      context.handle(
-        _dateMeta,
-        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_dateMeta);
-    }
     if (data.containsKey('sort_order')) {
       context.handle(
         _sortOrderMeta,
@@ -2904,10 +2903,12 @@ class $ItineraryItemsTable extends ItineraryItems
         DriftSqlType.int,
         data['${effectivePrefix}alternative_id'],
       ),
-      date: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}date'],
-      )!,
+      date: $ItineraryItemsTable.$converterdate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}date'],
+        )!,
+      ),
       sortOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
@@ -3028,6 +3029,8 @@ class $ItineraryItemsTable extends ItineraryItems
     return $ItineraryItemsTable(attachedDatabase, alias);
   }
 
+  static TypeConverter<DateTime, int> $converterdate =
+      const CivilDayConverter();
   static JsonTypeConverter2<ItemKind, int, int> $converterkind =
       const EnumIndexConverter<ItemKind>(ItemKind.values);
   static JsonTypeConverter2<TrackDisplay, int, int> $converterchordDisplay =
@@ -3236,7 +3239,11 @@ class ItineraryItem extends DataClass implements Insertable<ItineraryItem> {
     if (!nullToAbsent || alternativeId != null) {
       map['alternative_id'] = Variable<int>(alternativeId);
     }
-    map['date'] = Variable<DateTime>(date);
+    {
+      map['date'] = Variable<int>(
+        $ItineraryItemsTable.$converterdate.toSql(date),
+      );
+    }
     map['sort_order'] = Variable<int>(sortOrder);
     {
       map['kind'] = Variable<int>(
@@ -3843,7 +3850,7 @@ class ItineraryItemsCompanion extends UpdateCompanion<ItineraryItem> {
     Expression<int>? tripId,
     Expression<int>? groupId,
     Expression<int>? alternativeId,
-    Expression<DateTime>? date,
+    Expression<int>? date,
     Expression<int>? sortOrder,
     Expression<int>? kind,
     Expression<String>? title,
@@ -3995,7 +4002,9 @@ class ItineraryItemsCompanion extends UpdateCompanion<ItineraryItem> {
       map['alternative_id'] = Variable<int>(alternativeId.value);
     }
     if (date.present) {
-      map['date'] = Variable<DateTime>(date.value);
+      map['date'] = Variable<int>(
+        $ItineraryItemsTable.$converterdate.toSql(date.value),
+      );
     }
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
@@ -4172,17 +4181,15 @@ class $CurrenciesTable extends Currencies
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _rateDateMeta = const VerificationMeta(
-    'rateDate',
-  );
   @override
-  late final GeneratedColumn<DateTime> rateDate = GeneratedColumn<DateTime>(
-    'rate_date',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> rateDate =
+      GeneratedColumn<int>(
+        'rate_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($CurrenciesTable.$converterrateDaten);
   static const VerificationMeta _isBaseMeta = const VerificationMeta('isBase');
   @override
   late final GeneratedColumn<bool> isBase = GeneratedColumn<bool>(
@@ -4255,12 +4262,6 @@ class $CurrenciesTable extends Currencies
         rate.isAcceptableOrUnknown(data['rate']!, _rateMeta),
       );
     }
-    if (data.containsKey('rate_date')) {
-      context.handle(
-        _rateDateMeta,
-        rateDate.isAcceptableOrUnknown(data['rate_date']!, _rateDateMeta),
-      );
-    }
     if (data.containsKey('is_base')) {
       context.handle(
         _isBaseMeta,
@@ -4298,9 +4299,11 @@ class $CurrenciesTable extends Currencies
         DriftSqlType.double,
         data['${effectivePrefix}rate'],
       ),
-      rateDate: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}rate_date'],
+      rateDate: $CurrenciesTable.$converterrateDaten.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}rate_date'],
+        ),
       ),
       isBase: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
@@ -4317,6 +4320,11 @@ class $CurrenciesTable extends Currencies
   $CurrenciesTable createAlias(String alias) {
     return $CurrenciesTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<DateTime, int> $converterrateDate =
+      const CivilDayConverter();
+  static TypeConverter<DateTime?, int?> $converterrateDaten =
+      NullAwareTypeConverter.wrap($converterrateDate);
 }
 
 class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
@@ -4375,7 +4383,9 @@ class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
       map['rate'] = Variable<double>(rate);
     }
     if (!nullToAbsent || rateDate != null) {
-      map['rate_date'] = Variable<DateTime>(rateDate);
+      map['rate_date'] = Variable<int>(
+        $CurrenciesTable.$converterrateDaten.toSql(rateDate),
+      );
     }
     map['is_base'] = Variable<bool>(isBase);
     map['sort_order'] = Variable<int>(sortOrder);
@@ -4516,7 +4526,7 @@ class CurrenciesCompanion extends UpdateCompanion<CurrencyRow> {
     Expression<String>? code,
     Expression<String>? symbol,
     Expression<double>? rate,
-    Expression<DateTime>? rateDate,
+    Expression<int>? rateDate,
     Expression<bool>? isBase,
     Expression<int>? sortOrder,
   }) {
@@ -4567,7 +4577,9 @@ class CurrenciesCompanion extends UpdateCompanion<CurrencyRow> {
       map['rate'] = Variable<double>(rate.value);
     }
     if (rateDate.present) {
-      map['rate_date'] = Variable<DateTime>(rateDate.value);
+      map['rate_date'] = Variable<int>(
+        $CurrenciesTable.$converterrateDaten.toSql(rateDate.value),
+      );
     }
     if (isBase.present) {
       map['is_base'] = Variable<bool>(isBase.value);
@@ -7662,15 +7674,15 @@ class $CollapsedDaysTable extends CollapsedDays
       'REFERENCES trips (id) ON DELETE CASCADE',
     ),
   );
-  static const VerificationMeta _dayMeta = const VerificationMeta('day');
   @override
-  late final GeneratedColumn<DateTime> day = GeneratedColumn<DateTime>(
-    'day',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumnWithTypeConverter<DateTime, int> day =
+      GeneratedColumn<int>(
+        'day',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($CollapsedDaysTable.$converterday);
   @override
   List<GeneratedColumn> get $columns => [tripId, day];
   @override
@@ -7693,14 +7705,6 @@ class $CollapsedDaysTable extends CollapsedDays
     } else if (isInserting) {
       context.missing(_tripIdMeta);
     }
-    if (data.containsKey('day')) {
-      context.handle(
-        _dayMeta,
-        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_dayMeta);
-    }
     return context;
   }
 
@@ -7714,10 +7718,12 @@ class $CollapsedDaysTable extends CollapsedDays
         DriftSqlType.int,
         data['${effectivePrefix}trip_id'],
       )!,
-      day: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}day'],
-      )!,
+      day: $CollapsedDaysTable.$converterday.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}day'],
+        )!,
+      ),
     );
   }
 
@@ -7725,6 +7731,8 @@ class $CollapsedDaysTable extends CollapsedDays
   $CollapsedDaysTable createAlias(String alias) {
     return $CollapsedDaysTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<DateTime, int> $converterday = const CivilDayConverter();
 }
 
 class CollapsedDay extends DataClass implements Insertable<CollapsedDay> {
@@ -7737,7 +7745,9 @@ class CollapsedDay extends DataClass implements Insertable<CollapsedDay> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['trip_id'] = Variable<int>(tripId);
-    map['day'] = Variable<DateTime>(day);
+    {
+      map['day'] = Variable<int>($CollapsedDaysTable.$converterday.toSql(day));
+    }
     return map;
   }
 
@@ -7809,7 +7819,7 @@ class CollapsedDaysCompanion extends UpdateCompanion<CollapsedDay> {
        day = Value(day);
   static Insertable<CollapsedDay> custom({
     Expression<int>? tripId,
-    Expression<DateTime>? day,
+    Expression<int>? day,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -7838,7 +7848,9 @@ class CollapsedDaysCompanion extends UpdateCompanion<CollapsedDay> {
       map['trip_id'] = Variable<int>(tripId.value);
     }
     if (day.present) {
-      map['day'] = Variable<DateTime>(day.value);
+      map['day'] = Variable<int>(
+        $CollapsedDaysTable.$converterday.toSql(day.value),
+      );
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -11482,15 +11494,17 @@ class $$TripsTableFilterComposer extends Composer<_$AppDatabase, $TripsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get startDate => $composableBuilder(
-    column: $table.startDate,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get startDate =>
+      $composableBuilder(
+        column: $table.startDate,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
-  ColumnFilters<DateTime> get endDate => $composableBuilder(
-    column: $table.endDate,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get endDate =>
+      $composableBuilder(
+        column: $table.endDate,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
@@ -11851,12 +11865,12 @@ class $$TripsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get startDate => $composableBuilder(
+  ColumnOrderings<int> get startDate => $composableBuilder(
     column: $table.startDate,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get endDate => $composableBuilder(
+  ColumnOrderings<int> get endDate => $composableBuilder(
     column: $table.endDate,
     builder: (column) => ColumnOrderings(column),
   );
@@ -11940,10 +11954,10 @@ class $$TripsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<DateTime> get startDate =>
+  GeneratedColumnWithTypeConverter<DateTime?, int> get startDate =>
       $composableBuilder(column: $table.startDate, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get endDate =>
+  GeneratedColumnWithTypeConverter<DateTime?, int> get endDate =>
       $composableBuilder(column: $table.endDate, builder: (column) => column);
 
   GeneratedColumn<String> get notes =>
@@ -13464,10 +13478,11 @@ class $$AlternativeSetsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get date =>
+      $composableBuilder(
+        column: $table.date,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
@@ -13565,7 +13580,7 @@ class $$AlternativeSetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get date => $composableBuilder(
+  ColumnOrderings<int> get date => $composableBuilder(
     column: $table.date,
     builder: (column) => ColumnOrderings(column),
   );
@@ -13639,7 +13654,7 @@ class $$AlternativeSetsTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get date =>
+  GeneratedColumnWithTypeConverter<DateTime, int> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
 
   GeneratedColumn<int> get sortOrder =>
@@ -14821,10 +14836,11 @@ class $$ItineraryItemsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get date =>
+      $composableBuilder(
+        column: $table.date,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
@@ -15140,7 +15156,7 @@ class $$ItineraryItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get date => $composableBuilder(
+  ColumnOrderings<int> get date => $composableBuilder(
     column: $table.date,
     builder: (column) => ColumnOrderings(column),
   );
@@ -15380,7 +15396,7 @@ class $$ItineraryItemsTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get date =>
+  GeneratedColumnWithTypeConverter<DateTime, int> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
 
   GeneratedColumn<int> get sortOrder =>
@@ -16094,10 +16110,11 @@ class $$CurrenciesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get rateDate => $composableBuilder(
-    column: $table.rateDate,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get rateDate =>
+      $composableBuilder(
+        column: $table.rateDate,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<bool> get isBase => $composableBuilder(
     column: $table.isBase,
@@ -16164,7 +16181,7 @@ class $$CurrenciesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get rateDate => $composableBuilder(
+  ColumnOrderings<int> get rateDate => $composableBuilder(
     column: $table.rateDate,
     builder: (column) => ColumnOrderings(column),
   );
@@ -16201,7 +16218,7 @@ class $$CurrenciesTableAnnotationComposer
   GeneratedColumn<double> get rate =>
       $composableBuilder(column: $table.rate, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get rateDate =>
+  GeneratedColumnWithTypeConverter<DateTime?, int> get rateDate =>
       $composableBuilder(column: $table.rateDate, builder: (column) => column);
 
   GeneratedColumn<bool> get isBase =>
@@ -19853,10 +19870,11 @@ class $$CollapsedDaysTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<DateTime> get day => $composableBuilder(
-    column: $table.day,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get day =>
+      $composableBuilder(
+        column: $table.day,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   $$TripsTableFilterComposer get tripId {
     final $$TripsTableFilterComposer composer = $composerBuilder(
@@ -19891,7 +19909,7 @@ class $$CollapsedDaysTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<DateTime> get day => $composableBuilder(
+  ColumnOrderings<int> get day => $composableBuilder(
     column: $table.day,
     builder: (column) => ColumnOrderings(column),
   );
@@ -19929,7 +19947,7 @@ class $$CollapsedDaysTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<DateTime> get day =>
+  GeneratedColumnWithTypeConverter<DateTime, int> get day =>
       $composableBuilder(column: $table.day, builder: (column) => column);
 
   $$TripsTableAnnotationComposer get tripId {

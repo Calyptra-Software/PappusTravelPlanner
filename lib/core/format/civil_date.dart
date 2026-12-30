@@ -12,6 +12,16 @@ library;
 DateTime normalizeDay(DateTime date) =>
     DateTime(date.year, date.month, date.day);
 
+/// The day whose midnight is nearest to [date].
+///
+/// For a day that was written as a midnight in one time zone and read in
+/// another: it is right while the two are up to twelve hours apart. Noon counts
+/// as the day it is on.
+DateTime nearestDay(DateTime date) {
+  final afternoon = date.hour * 60 + date.minute > 12 * 60;
+  return DateTime(date.year, date.month, date.day + (afternoon ? 1 : 0));
+}
+
 /// [date] moved by [days] whole calendar days.
 ///
 /// Not `add(Duration(days: n))`: a local day is 23 or 25 hours across a

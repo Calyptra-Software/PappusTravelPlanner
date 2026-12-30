@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../app_database.dart';
+import '../civil_day.dart';
 import '../item_copy.dart';
 import '../run_slots.dart';
 import '../tables.dart';
@@ -489,7 +490,7 @@ class AlternativeDao extends DatabaseAccessor<AppDatabase>
         variables: [
           Variable.withInt(shift),
           Variable.withInt(set.tripId),
-          Variable.withDateTime(set.date),
+          Variable.withInt(const CivilDayConverter().toSql(set.date)),
           Variable.withInt(set.sortOrder),
         ],
         updates: {itineraryItems},
@@ -500,7 +501,7 @@ class AlternativeDao extends DatabaseAccessor<AppDatabase>
         variables: [
           Variable.withInt(shift),
           Variable.withInt(set.tripId),
-          Variable.withDateTime(set.date),
+          Variable.withInt(const CivilDayConverter().toSql(set.date)),
           Variable.withInt(set.sortOrder),
         ],
         updates: {alternativeSets},

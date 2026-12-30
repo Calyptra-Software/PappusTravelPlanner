@@ -37,6 +37,10 @@ change passes `skip: skipWithoutEuropeanDst` (`test/support/dst.dart`): elsewher
 was skipped instead of passing without testing anything. Run such a file locally with
 `TZ=Europe/Berlin flutter test …` if the machine is set to another zone.
 
+A test that has to *change* zones calls `setTimeZone` (`test/support/time_zone.dart`), which
+works on Linux only, and builds its dates after the call: a `DateTime` made before it is
+another instant than the same day made after.
+
 Three smaller traps, each found by a test that had to be written twice:
 
 - **A stubbed stream has to replay its last value.** A `StreamController.broadcast` gives a

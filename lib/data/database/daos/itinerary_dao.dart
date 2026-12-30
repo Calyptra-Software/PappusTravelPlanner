@@ -235,7 +235,7 @@ class ItineraryDao extends DatabaseAccessor<AppDatabase>
       ..addColumns([itemMax])
       ..where(
         itineraryItems.tripId.equals(tripId) &
-            itineraryItems.date.equals(date) &
+            itineraryItems.date.equalsValue(date) &
             itineraryItems.alternativeId.isNull(),
       );
     final setMax = alternativeSets.sortOrder.max();
@@ -243,7 +243,7 @@ class ItineraryDao extends DatabaseAccessor<AppDatabase>
       ..addColumns([setMax])
       ..where(
         alternativeSets.tripId.equals(tripId) &
-            alternativeSets.date.equals(date),
+            alternativeSets.date.equalsValue(date),
       );
 
     final itemRow = await itemQuery.getSingleOrNull();
@@ -365,7 +365,7 @@ class ItineraryDao extends DatabaseAccessor<AppDatabase>
     } else {
       await (delete(
         collapsedDays,
-      )..where((d) => d.tripId.equals(tripId) & d.day.equals(day))).go();
+      )..where((d) => d.tripId.equals(tripId) & d.day.equalsValue(day))).go();
     }
   }
 }

@@ -54,9 +54,8 @@ how the history is stored and sent, all in `features/sharing/merge/`.
   line is represented by its hash and a photo by its id, as its bytes never change.
 - **Private are** tags, everything folded away, and when a row was created. A test fails on
   a new column until somebody has decided which side it is on.
-- **A day is compared as a calendar day** (`civilDay`). The database holds the instant of
-  its midnight, which another time zone reads as another hour, and westwards as the day
-  before.
+- **A day is compared as a calendar day** (`civilDay`), since the instant of its midnight
+  differs between two devices in different time zones.
 - `trip_merge_test.dart` plays random histories, with stale files and repeated deliveries,
   and checks that every device ends in the same, complete trip. Extend its model when a
   record type gets a rule of its own.

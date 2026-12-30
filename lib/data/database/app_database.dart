@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/database/database_location.dart';
 import '../../features/sharing/merge/trip_history.dart';
+import 'civil_day.dart';
 import 'daos/alternative_dao.dart';
 import 'daos/attachment_dao.dart';
 import 'daos/checklist_dao.dart';
@@ -96,7 +97,7 @@ class AppDatabase extends _$AppDatabase {
   final String replicaId = newUid();
 
   @override
-  int get schemaVersion => 48;
+  int get schemaVersion => 49;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -558,6 +559,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 48) {
         await m.createTable(tripHistories);
       }
+      // v49 stores a day as a day instead of as the instant of its midnight,
+      // which moved when the device changed its time zone.
+      if (from < 49) {
+        await _storeDaysWithoutZone();
+      }
     },
     beforeOpen: (details) async {
       // Enforce ON DELETE CASCADE for itinerary items and costs.
@@ -566,6 +572,41 @@ class AppDatabase extends _$AppDatabase {
       await _enableAutoVacuum();
     },
   );
+
+  /// Rewrites every day still stored as the instant of a midnight as the day it
+  /// stands for (see [CivilDayConverter]). The columns are integers either way,
+  /// so no table is rebuilt.
+  Future<void> _storeDaysWithoutZone() => transaction(() async {
+    const columns = [
+      ('trips', 'start_date'),
+      ('trips', 'end_date'),
+      ('itinerary_items', 'date'),
+      ('alternative_sets', 'date'),
+      ('collapsed_days', 'day'),
+      ('currencies', 'rate_date'),
+    ];
+    for (final (table, column) in columns) {
+      if (!await _hasTable(table)) continue;
+      final stored = await customSelect(
+        'SELECT DISTINCT $column AS v FROM $table WHERE $column IS NOT NULL',
+      ).get();
+      for (final row in stored) {
+        final old = row.read<int>('v');
+        if (isStoredDay(old)) continue;
+        // OR REPLACE for collapsed_days, whose key holds the day: one day
+        // collapsed in two time zones was two rows and is now one.
+        await customStatement(
+          'UPDATE OR REPLACE $table SET $column = ? WHERE $column = ?',
+          [const CivilDayConverter().toSql(dayOfStoredMidnight(old)), old],
+        );
+      }
+    }
+  });
+
+  /// Has every watched query run again, so that the days in memory are made
+  /// anew: a [DateTime] read before the device changed its time zone is no
+  /// longer midnight after.
+  void rereadDays() => markTablesUpdated(allTables);
 
   /// Writes [kApplicationId] into the file header unless something already
   /// claimed it.
