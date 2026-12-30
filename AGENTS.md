@@ -159,7 +159,8 @@ Each one is explained in the design note named after it.
 
 ### Data model essentials
 
-- Times are stored as **minutes since midnight** (int, 0–1439); money as **minor units**
+- Times are stored as **minutes since midnight** (int, 0–1439), days as the number
+  `yyyymmdd` (`CivilDayConverter`, never `dateTime()`, `database.md`); money as **minor units**
   (int cents) to avoid float rounding, and amounts may be negative (refunds/income). The
   SharedPreferences-backed `CostReasonDisplay` / `ExpenseScope` enums are persisted by
   **integer index** — only ever append new values at the end, never reorder.
@@ -179,7 +180,7 @@ Each one is explained in the design note named after it.
 - Everything hangs off `Trips` and cascades on delete (`ItineraryItems`, `Costs`, checklists,
   participant/beneficiary links). Cascades rely on `PRAGMA foreign_keys = ON`, set in
   `AppDatabase.migration`'s `beforeOpen`.
-- Bump `AppDatabase.schemaVersion` (currently 48) and add an `onUpgrade` branch for **any**
+- Bump `AppDatabase.schemaVersion` (currently 49) and add an `onUpgrade` branch for **any**
   table/column change — real user databases are migrated in place, not recreated.
 
 ## Testing essentials

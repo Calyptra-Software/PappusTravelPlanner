@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import 'civil_day.dart';
+
 /// The two kinds of entry that make up an itinerary. Keeping both in one table
 /// lets a trip read as a natural timeline: place -> transport leg -> place ...
 enum ItemKind { place, transport }
@@ -111,7 +113,10 @@ enum TripKind {
 /// null check into every query, every day block, the now-marker and the widget
 /// to serve one kind), so day *n* sits on this day plus *n*. The absolute value
 /// is never shown: a routine's days read as "Day 1", "Day 2".
-final DateTime kRoutineAnchorDay = DateTime(1970, 1, 1);
+///
+/// Made anew on each read: a [DateTime] kept from before the device changed its
+/// time zone is another instant than the same day read from the database after.
+DateTime get kRoutineAnchorDay => DateTime(1970, 1, 1);
 
 /// A planned trip. Dates are optional so a trip can be sketched out before the
 /// exact days are known — and a [TripKind.routine] has none at all.
@@ -119,8 +124,10 @@ class Trips extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get title => text().withLength(min: 1, max: 120)();
   TextColumn get destination => text().withDefault(const Constant(''))();
-  DateTimeColumn get startDate => dateTime().nullable()();
-  DateTimeColumn get endDate => dateTime().nullable()();
+  IntColumn get startDate =>
+      integer().map(const CivilDayConverter()).nullable()();
+  IntColumn get endDate =>
+      integer().map(const CivilDayConverter()).nullable()();
   TextColumn get notes => text().nullable()();
 
   /// Whether this is a trip or a template for one. Defaults to [TripKind.trip]
@@ -232,7 +239,7 @@ class AlternativeSets extends Table {
   /// The day this decision sits on (normalized to midnight, like
   /// [ItineraryItems.date]). Branches are day-scoped: every item in every branch
   /// belongs to this day.
-  DateTimeColumn get date => dateTime()();
+  IntColumn get date => integer().map(const CivilDayConverter())();
 
   /// The set's position within its day, sharing one ordering space with that
   /// day's loose items — the whole set is a single block in the timeline.
@@ -313,7 +320,7 @@ class ItineraryItems extends Table {
   )();
 
   /// The day this entry belongs to (time component ignored, normalised to midnight).
-  DateTimeColumn get date => dateTime()();
+  IntColumn get date => integer().map(const CivilDayConverter())();
 
   /// Manual ordering, used for reordering the timeline. For a loose item this
   /// orders it within its day, in one space shared with that day's
@@ -574,7 +581,7 @@ class CollapsedDays extends Table {
       integer().references(Trips, #id, onDelete: KeyAction.cascade)();
 
   /// The day, normalized to midnight (see `normalizeDay`).
-  DateTimeColumn get day => dateTime()();
+  IntColumn get day => integer().map(const CivilDayConverter())();
 
   @override
   Set<Column> get primaryKey => {tripId, day};
@@ -890,7 +897,8 @@ class Currencies extends Table {
   /// The day [rate] was published by the server it was fetched from (see
   /// `ExchangeRateClient`), or null when the user typed it. Normalized to
   /// midnight, like [ItineraryItems.date]. Setting a rate by hand clears it.
-  DateTimeColumn get rateDate => dateTime().nullable()();
+  IntColumn get rateDate =>
+      integer().map(const CivilDayConverter()).nullable()();
 
   /// Marks the single currency every rate is expressed in. At most one row is
   /// true, enforced in `CurrencyDao` rather than by the schema (mirroring

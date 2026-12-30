@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../core/format/civil_date.dart';
 import '../../core/format/money_format.dart';
 import '../../data/database/tables.dart'
     show
@@ -261,7 +262,7 @@ class TripBundle {
       attachments: _decodeAttachments(json['attachments']),
       collapsedDays: [
         for (final d in (json['collapsedDays'] as List? ?? const []))
-          _decodeDate(d as String)!,
+          _decodeDay(d as String)!,
       ],
       participants: [
         for (final p in (json['participants'] as List? ?? const []))
@@ -374,8 +375,8 @@ class BundleTrip {
   factory BundleTrip.fromJson(Map<String, dynamic> json) => BundleTrip(
     title: json['title'] as String,
     destination: json['destination'] as String? ?? '',
-    startDate: _decodeDate(json['startDate'] as String?),
-    endDate: _decodeDate(json['endDate'] as String?),
+    startDate: _decodeDay(json['startDate'] as String?),
+    endDate: _decodeDay(json['endDate'] as String?),
     notes: json['notes'] as String?,
     // An unknown kind from a newer sender reads as an ordinary trip rather
     // than throwing: the plan is all there, and a trip is the shape that shows
@@ -478,7 +479,7 @@ class BundleAlternativeSet {
       BundleAlternativeSet(
         uid: json['uid'] as String?,
         localId: json['localId'] as int,
-        date: _decodeDate(json['date'] as String)!,
+        date: _decodeDay(json['date'] as String)!,
         sortOrder: json['sortOrder'] as int? ?? 0,
         label: json['label'] as String?,
         groupLocalId: json['groupLocalId'] as int?,
@@ -723,7 +724,7 @@ class BundleItem {
     localId: json['localId'] as int,
     groupLocalId: json['groupLocalId'] as int?,
     alternativeLocalId: json['alternativeLocalId'] as int?,
-    date: _decodeDate(json['date'] as String)!,
+    date: _decodeDay(json['date'] as String)!,
     sortOrder: json['sortOrder'] as int? ?? 0,
     kind: _enumByName(ItemKind.values, json['kind'] as String),
     title: json['title'] as String?,
@@ -1242,6 +1243,11 @@ class BundleChecklistItem {
 String? _encodeDate(DateTime? d) => d?.toIso8601String();
 
 DateTime? _decodeDate(String? s) => s == null ? null : DateTime.parse(s);
+
+/// A calendar day. Older apps wrote another hour than midnight when the
+/// device had changed its time zone, westwards on the day before.
+DateTime? _decodeDay(String? s) =>
+    s == null ? null : nearestDay(_decodeDate(s)!);
 
 T _enumByName<T extends Enum>(List<T> values, String name) {
   for (final v in values) {

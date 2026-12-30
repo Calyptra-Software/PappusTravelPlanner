@@ -33,6 +33,30 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   that screen moves it, and a drift stream in a widget tree is one more thing every test
   that pumps it has to stub.
 
+## Days
+
+- **A day is stored as the number `yyyymmdd`** (`CivilDayConverter`, v49): the dates of a
+  trip, an entry, a decision, a collapsed day and an exchange rate. Until then it was a
+  drift `dateTime()`, the instant of the local midnight, and changing the device's time zone
+  moved every day of every trip: Berlin's 20 February is 19 February, 18:00 in Lima.
+  Eastwards the day was right but no longer midnight, so equality failed all the same, in
+  SQL and in Dart. Rounding on read would have left SQL comparing instants, and is wrong
+  from twelve hours on. A column for a **moment** (`createdAt`) stays a `dateTime()`; a new
+  column for a **day** takes the converter. Compare it with `equalsValue`; raw SQL has to
+  convert its variable by hand, which the compiler does not notice.
+- **In Dart a day is a `DateTime` at local midnight**, so one kept in memory goes stale when
+  the zone changes. `PappusApp` therefore has every watched query run again
+  (`AppDatabase.rereadDays`) when it is resumed in another zone. Don't keep a day in a
+  top-level `final`, which nothing makes anew.
+- **The migration reads the zone off the instant** (`dayOfStoredMidnight`): the time of day
+  of a midnight in UTC is its offset, so a day comes out right wherever the device is by
+  then. Checked against every zone of the tz database for 2015 to 2034, only -11 and +14
+  are ambiguous, and there the device's own zone decides. A stored midnight can never look
+  like a `yyyymmdd`, so running it twice is harmless.
+- A `.tpt` always carried the wall clock, so an older app abroad wrote 18:00 on the day
+  before. The importer takes the nearest midnight (`nearestDay`), which is right up to
+  twelve hours; the file does not say more.
+
 ## Database portability & schema changes
 
 - Data is one SQLite file. Desktop can open/create a DB at any path; Android imports/exports.
@@ -45,5 +69,5 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   default path can be sent back to it; elsewhere it would be a no-op wearing a destructive
   label. WAL mode writes `-wal`/`-shm` sidecars; call `checkpoint()`
   before copying and `deleteSidecars()` before replacing a file (see `core/database/database_location.dart`).
-- Bump `AppDatabase.schemaVersion` (currently 48) and add an `onUpgrade` branch for **any**
+- Bump `AppDatabase.schemaVersion` (currently 49) and add an `onUpgrade` branch for **any**
   table/column change — real user databases are migrated in place, not recreated.

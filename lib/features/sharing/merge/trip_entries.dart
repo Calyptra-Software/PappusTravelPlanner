@@ -280,16 +280,10 @@ Map<String, MergeEntry> tripEntries(
   return entries;
 }
 
-/// The calendar day [date] stands for, as `2027-02-20`.
-///
-/// The database holds a day as the instant of its midnight, which reads as
-/// another hour once the phone has moved to another time zone. The nearest
-/// midnight is the one that was meant as long as the zones are less than twelve
-/// hours apart; without this, a flight would change every day of the trip.
+/// The calendar day [date] is, as `2027-02-20`.
 String civilDay(DateTime date) {
-  final day = DateTime(date.year, date.month, date.day, date.hour + 12);
   String pad(int value, int width) => '$value'.padLeft(width, '0');
-  return '${pad(day.year, 4)}-${pad(day.month, 2)}-${pad(day.day, 2)}';
+  return '${pad(date.year, 4)}-${pad(date.month, 2)}-${pad(date.day, 2)}';
 }
 
 String _lineHash(BundleTrack track) =>

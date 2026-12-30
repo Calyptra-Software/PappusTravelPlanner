@@ -524,7 +524,7 @@ class RoutineDao extends DatabaseAccessor<AppDatabase> with _$RoutineDaoMixin {
         await (select(itineraryItems)..where(
               (i) =>
                   i.tripId.equals(tripId) &
-                  i.date.equals(day) &
+                  i.date.equalsValue(day) &
                   i.sortOrder.isBiggerThanValue(after) &
                   (branchId == null
                       ? i.alternativeId.isNull()
@@ -541,7 +541,7 @@ class RoutineDao extends DatabaseAccessor<AppDatabase> with _$RoutineDaoMixin {
         await (select(alternativeSets)..where(
               (s) =>
                   s.tripId.equals(tripId) &
-                  s.date.equals(day) &
+                  s.date.equalsValue(day) &
                   s.sortOrder.isBiggerThanValue(after),
             ))
             .get();
@@ -570,7 +570,8 @@ class RoutineDao extends DatabaseAccessor<AppDatabase> with _$RoutineDaoMixin {
   Future<List<Trip>> tripsFromRoutineOn(int routineId, DateTime day) {
     final date = DateTime(day.year, day.month, day.day);
     return (select(trips)..where(
-          (t) => t.fromRoutineId.equals(routineId) & t.startDate.equals(date),
+          (t) =>
+              t.fromRoutineId.equals(routineId) & t.startDate.equalsValue(date),
         ))
         .get();
   }
