@@ -6,8 +6,6 @@ import 'package:travelplanner/features/transport_search/data/journey_mapper.dart
 void main() {
   setUpAll(loadTimeZones);
 
-  // The router names a stop's zone by its own city, also where that zone is
-  // only a link to another one by now.
   test('zones that are links to another are known', () {
     for (final name in [
       'Europe/Stockholm',

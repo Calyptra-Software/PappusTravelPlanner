@@ -5,8 +5,9 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 ///
 /// All of them, not the package's default selection: that one leaves out every
 /// name that is only a link to another zone, such as `Europe/Stockholm` or
-/// `Europe/Amsterdam`, and the router uses those. A stop in a zone the app does
-/// not know is read in the device's.
+/// `Europe/Amsterdam`. The place search answers with those. The connections of
+/// Transitous name the zone linked to instead (`Europe/Berlin` for Stockholm),
+/// but a stop in a zone the app does not know would be read in the device's.
 void loadTimeZones() => tzdata.initializeTimeZones();
 
 /// Tells whether the device has changed its time zone.
