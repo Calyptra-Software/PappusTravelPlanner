@@ -15,6 +15,7 @@ import 'core/theme/app_theme.dart';
 import 'core/time_zone.dart';
 import 'features/attachments/camera_flow.dart';
 import 'features/home_widget/home_widget_service.dart';
+import 'features/sharing/presentation/shared_folder_sync.dart';
 import 'features/sharing/trip_share_channel.dart';
 import 'l10n/app_localizations.dart';
 
@@ -82,8 +83,9 @@ class _PappusAppState extends ConsumerState<PappusApp> {
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: router,
-      builder: (context, child) =>
-          HomeWidgetSync(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => HomeWidgetSync(
+        child: SharedFolderSync(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

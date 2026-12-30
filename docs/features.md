@@ -962,6 +962,13 @@ untick what you do not want. Once you send the trip back, that is undone for the
 **Undo** right after merging, or **Undo merge** in the trip's ⋮ menu until you close the
 app, puts your trip back to what it was.
 
+On Linux and Windows you do not have to send files back and forth. **Shared folder** in the
+trip's ⋮ menu connects the trip with a folder you all have access to, for example with
+Syncthing or a cloud client, and the others use **Open trip from folder** on the overview.
+Each app then writes its changes there by itself, and tells you on the trip when others have
+changed something. It looks into the folder only while it is open. The files are not
+encrypted, so anyone with access to the folder can read the whole trip.
+
 Tags, and what you have folded away, stay your own. Everyone needs a version of the app that
 can merge, and copies shared with an older one cannot be merged.
 

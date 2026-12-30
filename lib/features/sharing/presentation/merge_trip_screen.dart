@@ -26,23 +26,34 @@ class MergeTripChoice {
 
 /// Shows what merging the file into the trip [offer] names would do, and asks
 /// whether to do it or to import the file beside it. Resolves to null when the
-/// user cancels.
+/// user cancels. With [fromFolder] it is a file from the shared folder of the
+/// trip, which can only be merged.
 Future<MergeTripChoice?> showMergeTrip(
   BuildContext context,
   TripMergeOffer offer, {
   required bool isRoutine,
+  bool fromFolder = false,
 }) => Navigator.of(context).push<MergeTripChoice>(
   MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => _MergeTripScreen(offer: offer, isRoutine: isRoutine),
+    builder: (_) => _MergeTripScreen(
+      offer: offer,
+      isRoutine: isRoutine,
+      fromFolder: fromFolder,
+    ),
   ),
 );
 
 class _MergeTripScreen extends StatefulWidget {
-  const _MergeTripScreen({required this.offer, required this.isRoutine});
+  const _MergeTripScreen({
+    required this.offer,
+    required this.isRoutine,
+    required this.fromFolder,
+  });
 
   final TripMergeOffer offer;
   final bool isRoutine;
+  final bool fromFolder;
 
   @override
   State<_MergeTripScreen> createState() => _MergeTripScreenState();
@@ -113,6 +124,8 @@ class _MergeTripScreenState extends State<_MergeTripScreen> {
         child: Text(
           nothing
               ? l10n.mergeTripUnchanged
+              : widget.fromFolder
+              ? l10n.mergeFolderMessage(offer.title)
               : l10n.mergeTripMessage(offer.title),
         ),
       ),
@@ -148,7 +161,11 @@ class _MergeTripScreenState extends State<_MergeTripScreen> {
         _Heading(l10n.mergeChangesTitle),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(l10n.mergeRefuseHint),
+          child: Text(
+            widget.fromFolder
+                ? l10n.mergeFolderRefuseHint
+                : l10n.mergeRefuseHint,
+          ),
         ),
         if (changes.length > 1)
           Padding(
@@ -199,11 +216,12 @@ class _MergeTripScreenState extends State<_MergeTripScreen> {
             overflowAlignment: OverflowBarAlignment.end,
             spacing: 8,
             children: [
-              TextButton(
-                onPressed: () =>
-                    Navigator.pop(context, const MergeTripChoice.copy()),
-                child: Text(l10n.mergeTripAsCopy),
-              ),
+              if (!widget.fromFolder)
+                TextButton(
+                  onPressed: () =>
+                      Navigator.pop(context, const MergeTripChoice.copy()),
+                  child: Text(l10n.mergeTripAsCopy),
+                ),
               FilledButton(
                 onPressed: () => Navigator.pop(
                   context,

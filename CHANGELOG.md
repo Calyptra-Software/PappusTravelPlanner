@@ -9,6 +9,9 @@ exact commits.
   app can now merge the changes from both sides instead of importing a copy. It shows what
   will change first, lets you leave out what you do not want, and you can undo it. This
   needs a file shared with this version or later.
+- **Shared folders on Linux and Windows.** Connect a trip with a folder that others have
+  access to as well, for example through Syncthing, and changes are exchanged without sending
+  files.
 - **Arrival after an early or late start.** On a route from the route planner, an actual
   start time you enter now moves the expected arrival with it, on the journey screen and in
   *Navigate*, instead of stretching or squeezing the time the route takes.

@@ -697,6 +697,114 @@ abstract class AppLocalizations {
   /// **'Undo'**
   String get undo;
 
+  /// No description provided for @mergeFolderMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Others have changed “{title}”.'**
+  String mergeFolderMessage(String title);
+
+  /// No description provided for @mergeFolderRefuseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What you leave out is also undone for the others.'**
+  String get mergeFolderRefuseHint;
+
+  /// No description provided for @sharedFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared folder'**
+  String get sharedFolder;
+
+  /// No description provided for @sharedFolderIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this trip up to date with others through a folder you all have access to, for example with Syncthing. The others open the trip from that folder.'**
+  String get sharedFolderIntro;
+
+  /// No description provided for @sharedFolderPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'The files in it are not encrypted. Anyone with access to the folder can read the whole trip, including photos and expenses.'**
+  String get sharedFolderPrivacy;
+
+  /// No description provided for @sharedFolderPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder…'**
+  String get sharedFolderPick;
+
+  /// No description provided for @sharedFolderCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get sharedFolderCheck;
+
+  /// No description provided for @sharedFolderStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get sharedFolderStop;
+
+  /// No description provided for @sharedFolderStopNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If you disconnect, the files in the folder stay there.'**
+  String get sharedFolderStopNote;
+
+  /// No description provided for @sharedFolderUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The shared folder cannot be reached.'**
+  String get sharedFolderUnavailable;
+
+  /// No description provided for @sharedFolderTooNew.
+  ///
+  /// In en, this message translates to:
+  /// **'A file in the shared folder needs a newer version of the app.'**
+  String get sharedFolderTooNew;
+
+  /// No description provided for @sharedFolderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The shared folder could not be read or written.'**
+  String get sharedFolderFailed;
+
+  /// No description provided for @sharedFolderChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'There are changes from others.'**
+  String get sharedFolderChanges;
+
+  /// No description provided for @sharedFolderReview.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get sharedFolderReview;
+
+  /// No description provided for @sharedFolderOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open trip from folder'**
+  String get sharedFolderOpen;
+
+  /// No description provided for @sharedFolderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no trip in this folder yet.'**
+  String get sharedFolderEmpty;
+
+  /// No description provided for @sharedFolderChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Which trip?'**
+  String get sharedFolderChoose;
+
+  /// No description provided for @sharedFolderChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Last checked: {time}'**
+  String sharedFolderChecked(String time);
+
   /// No description provided for @undoMerge.
   ///
   /// In en, this message translates to:

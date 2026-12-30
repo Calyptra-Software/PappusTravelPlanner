@@ -55,6 +55,16 @@ Anything beyond that — a crash that leaves the database inconsistent, an impor
 that writes outside the trip it was told to create, a value that ends up
 somewhere it is not escaped — is worth reporting.
 
+**It exchanges trips through a folder, where you set one up.** On Linux and Windows a trip
+can be connected with a folder that others can access too (`lib/features/sharing/folder/`).
+The app then writes that trip there, with its photos and files, **unencrypted**, and reads
+the `.tpt` files of other devices from it. It contacts nobody for this: whatever keeps the
+folder the same on several devices is another program of your choice. Anyone who can read the
+folder can read the trip, and anyone who can write to it can propose changes, which reach
+the trip only after you have seen and merged them, except for a new order of its entries.
+Disconnecting leaves the files where they are. Names of files the app writes or deletes
+there are built only from ids of a fixed form, never from other text in a file.
+
 **It keeps attached files inside the database**, not beside it, so everything
 already true of that file is true of them: see *The database is not encrypted*
 below. The one exception is **opening** a document: another program cannot read

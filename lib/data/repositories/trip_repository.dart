@@ -1,8 +1,12 @@
 import 'dart:typed_data';
+
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:latlong2/latlong.dart';
 
 import '../../features/sharing/trip_bundle.dart';
 import '../database/app_database.dart';
+import '../../features/sharing/merge/trip_entries.dart' show TripRowKind;
+import '../../features/sharing/merge/trip_merge.dart' show MergeEntry;
 import '../../features/sharing/merge/trip_refusals.dart' show ChangeKey;
 import '../database/daos/trip_merge_dao.dart'
     show ConflictKey, TripBeforeMerge, TripMergeOffer;
@@ -725,6 +729,50 @@ class TripRepository {
     Set<ConflictKey> theirs = const {},
     Set<ChangeKey> refused = const {},
   }) => _db.tripMergeDao.mergeTrip(bundle, theirs: theirs, refused: refused);
+
+  /// The trip here that is [uid] across devices, if there is one.
+  Future<int?> tripIdOf(String uid) => _db.sharingDao.tripIdOf(uid);
+
+  /// The id across devices of the trip [tripId], or null if it is gone.
+  Future<String?> uidOfTrip(int tripId) => _db.sharingDao.uidOfTrip(tripId);
+
+  /// The trip [uid] as it is written to a shared folder.
+  Future<
+    ({TripBundle bundle, Map<String, int> attachments, Set<String> deleted})?
+  >
+  folderCopy(String uid) => _db.sharingDao.shareForFolder(uid);
+
+  /// The ids across devices of the attachments the trip [tripId] has here.
+  Future<Set<String>> attachmentUids(int tripId) async {
+    final copy = await _db.sharingDao.currentCopy(tripId, files: false);
+    return {
+      for (final MapEntry(key: uid, value: entry)
+          in copy?.entries.entries ?? const <MapEntry<String, MergeEntry>>[])
+        if (entry.type == TripRowKind.attachment.type) uid,
+    };
+  }
+
+  /// The bytes of the attachment [id] and of its preview.
+  Future<({Uint8List bytes, Uint8List? thumbnail})?> attachmentFile(
+    int id,
+  ) async {
+    final row = await _db.attachmentDao.attachment(id);
+    final bytes = await _db.attachmentDao.readAttachmentBytes(id);
+    if (row == null || bytes == null) return null;
+    return (bytes: bytes, thumbnail: row.thumbnail);
+  }
+
+  /// Fires when anything that can belong to a trip was written.
+  Stream<void> get tripWrites => _db.tableUpdates(
+    TableUpdateQuery.onAllTables([
+      for (final table in _db.allTables)
+        // Written by sharing itself, and at every fix of a recording.
+        if (table != _db.tripHistories &&
+            table != _db.recordings &&
+            table != _db.recordingFixes)
+          table,
+    ]),
+  );
 
   /// Whether the trip was edited since the merge that [before] undoes.
   Future<bool> editedSinceMerge(TripBeforeMerge before) =>

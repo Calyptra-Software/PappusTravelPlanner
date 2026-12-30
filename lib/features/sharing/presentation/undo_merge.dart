@@ -1,9 +1,30 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/last_merge.dart';
+import '../application/shared_folders.dart';
+
+/// Says that a trip was merged, and offers to undo it.
+SnackBar mergedMessage(
+  AppLocalizations l10n,
+  GoRouter router,
+  ProviderContainer container,
+) => SnackBar(
+  content: Text(l10n.mergeTripSuccess),
+  // It may not time out, so it needs another way to be closed (see the message
+  // after creating a trip from a routine).
+  showCloseIcon: true,
+  action: SnackBarAction(
+    label: l10n.undo,
+    onPressed: () {
+      final context = router.routerDelegate.navigatorKey.currentContext;
+      if (context != null) undoLastMerge(context, container);
+    },
+  ),
+);
 
 /// Undoes the last merge, asking first if that would also take back edits made
 /// since.
@@ -43,6 +64,7 @@ Future<void> undoLastMerge(
     }
     await repository.undoMerge(before);
     container.read(lastMergeProvider.notifier).forget();
+    container.read(sharedFoldersProvider.notifier).reconsider(before.tripId);
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(l10n.undoMergeDone)));
