@@ -29,6 +29,12 @@ so the browser can paint the "reading" message before `compute` blocks its one t
 guarded by `kIsWeb`, because awaiting a frame from inside a callback is exactly what
 deadlocks a widget test and there is nothing to gain from it where the work is off-thread.
 
+The same goes for file I/O that a tap starts: its continuations belong to the fake zone and
+run only when a `runAsync` *ends*, so one long wait inside `runAsync` advances it by a
+single step (a `writeAsBytes` has opened the file and written nothing). Where the flow's
+future is out of reach, wait for the result in a bounded loop with one short `runAsync` per
+round, as the save test in `test/track_field_test.dart` does.
+
 **Date arithmetic is only tested where a day can be 23 hours long.** `flutter test` runs
 in the machine's zone, and in UTC a `Duration` of days is always right, so the month
 calendar once showed 25 October twice with every test green. CI therefore runs the suite

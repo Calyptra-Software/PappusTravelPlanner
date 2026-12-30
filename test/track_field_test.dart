@@ -426,19 +426,24 @@ void main() {
         debugDefaultTargetPlatformOverride = TargetPlatform.linux;
         await pumpAgainstDb(tester);
         await tester.tap(find.text('Open in another app…'));
-        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-        await tester.pumpAndSettle();
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
+        // The save was started in the fake zone, so it gets one step further
+        // each time a `runAsync` ends, never during one: a single longer wait
+        // would leave the file open and empty.
+        final file = File('${folder.path}/saved.gpx');
+        String? saved;
+        for (var i = 0; i < 500; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump();
+          saved = file.existsSync() ? file.readAsStringSync() : null;
+          if (handed.isNotEmpty && saved == handed.first.gpx) break;
+        }
         // Put back inside the body: the binding checks it before tear-downs.
         debugDefaultTargetPlatformOverride = null;
 
         expect(handed, hasLength(1));
         expect(selector.suggestedName, 'T.gpx');
-        final saved = (await tester.runAsync(
-          () => File('${folder.path}/saved.gpx').readAsString(),
-        ))!;
         expect(saved, handed.single.gpx);
       });
     }
