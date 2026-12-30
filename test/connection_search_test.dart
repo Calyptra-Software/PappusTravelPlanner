@@ -9,10 +9,10 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:travelplanner/core/providers.dart';
 import 'package:travelplanner/core/settings/locale_provider.dart'
     show sharedPreferencesProvider;
+import 'package:travelplanner/core/time_zone.dart';
 import 'package:travelplanner/data/database/app_database.dart'
     show ItineraryItem, Trip;
 import 'package:travelplanner/data/database/tables.dart'
@@ -256,7 +256,7 @@ class _FakeSearch implements TransportSearch {
 }
 
 void main() {
-  setUpAll(tzdata.initializeTimeZones);
+  setUpAll(loadTimeZones);
 
   late _FakeController fake;
   late _FakeSearch search;

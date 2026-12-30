@@ -12,6 +12,8 @@ exact commits.
   changes to another time zone.
 - **Right countdown on the home screen.** The widget no longer counts a day too few when the
   clocks go forward before, during or after a trip.
+- **Local times of more countries.** Connections in Sweden, Norway, Denmark, the Netherlands
+  and other countries now show the local time there when your device is in another time zone.
 
 ## 1.20.0 — 2026-12-24
 

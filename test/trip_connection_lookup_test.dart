@@ -8,9 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:travelplanner/core/providers.dart';
 import 'package:travelplanner/core/settings/locale_provider.dart';
+import 'package:travelplanner/core/time_zone.dart';
 import 'package:travelplanner/data/database/app_database.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/data/repositories/trip_repository.dart';
@@ -41,7 +41,7 @@ import 'package:travelplanner/l10n/app_localizations.dart';
 /// the ordinary search form for that run, where the question can be asked
 /// slightly differently: another train, a later hour.
 void main() {
-  setUpAll(tzdata.initializeTimeZones);
+  setUpAll(loadTimeZones);
 
   late AppDatabase db;
   late TripRepository repo;

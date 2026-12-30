@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:travelplanner/core/time_zone.dart';
 import 'package:travelplanner/data/database/app_database.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/data/repositories/trip_repository.dart';
@@ -19,7 +19,7 @@ import 'package:travelplanner/features/transport_search/journey_view.dart';
 /// The point of the shared [JourneyView] is that those two agree, so most of
 /// what is asserted here is asserted of both at once.
 void main() {
-  setUpAll(tzdata.initializeTimeZones);
+  setUpAll(loadTimeZones);
 
   late AppDatabase db;
   late TripRepository repo;

@@ -31,7 +31,7 @@ import '../domain/transit_mode.dart';
 ///    does. The two steps are split so a future user-defined override can slot in
 ///    at [resolveMode] without touching the fan-in.
 ///
-/// Requires the timezone database to be initialised (`initializeTimeZones()`)
+/// Requires the timezone database to be initialised (`loadTimeZones()`)
 /// before it runs; an unknown or missing zone falls back to the device's own
 /// rather than throwing, so a leg still imports (see [localParts]).
 /// Formats a platform label (e.g. "Pl. 20") for a leg's auto-notes; supply a

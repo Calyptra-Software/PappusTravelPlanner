@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:travelplanner/core/time_zone.dart';
 import 'package:travelplanner/data/database/stopovers.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/features/transport_search/data/journey_mapper.dart';
@@ -32,7 +32,7 @@ JourneyOption _oneLeg(JourneyLeg leg) => JourneyOption(
 );
 
 void main() {
-  setUpAll(tzdata.initializeTimeZones);
+  setUpAll(loadTimeZones);
 
   group('journeyToLegs (overnight Hamburg -> Wien fixture)', () {
     test('projects each end into its own zone (Berlin, +2 in July)', () {

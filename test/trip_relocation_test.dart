@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:travelplanner/core/time_zone.dart';
 import 'package:travelplanner/data/database/stopovers.dart';
 import 'package:travelplanner/features/transport_search/data/motis_parser.dart';
 import 'package:travelplanner/features/transport_search/data/trip_relocation.dart';
@@ -20,7 +20,7 @@ List<StopDeparture> _board() => parseStopTimesResponse(
 final _day = DateTime(2026, 11, 15);
 
 void main() {
-  setUpAll(tzdata.initializeTimeZones);
+  setUpAll(loadTimeZones);
 
   group('parseStopTimesResponse', () {
     test('reads each departure with its trip id, label and zone', () {

@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
 
 import 'app.dart';
 import 'core/application_id.dart';
@@ -11,13 +10,14 @@ import 'core/licenses.dart';
 import 'core/app_info.dart';
 import 'core/providers.dart';
 import 'core/settings/locale_provider.dart';
+import 'core/time_zone.dart';
 import 'features/attachments/application/media_location.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Loads the IANA timezone database so an imported connection's UTC times can
   // be turned into each stop's local wall-clock (see journey_mapper).
-  tzdata.initializeTimeZones();
+  loadTimeZones();
   // What ships inside the app beyond the packages' LICENSE files, for the
   // license page reachable from About.
   registerLicenses();
