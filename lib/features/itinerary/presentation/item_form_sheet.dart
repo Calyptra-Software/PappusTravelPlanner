@@ -36,7 +36,10 @@ import '../application/itinerary_providers.dart';
 import '../application/transport_mode_providers.dart';
 import '../entry_times.dart';
 import '../leg_clocks.dart';
+import '../live_items.dart';
+import '../time_zone_catalog.dart';
 import '../widgets/transport_mode.dart';
+import 'leg_time_zones_sheet.dart';
 
 /// Opens the add/edit sheet for an itinerary item and persists on save.
 Future<void> showItemFormSheet(
@@ -121,6 +124,19 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
   /// `ItineraryItems.endDayOffset`. Suggested as 1 the moment the times say the
   /// end comes before the start, and changed by hand beyond that.
   int _endDayOffset = 0;
+
+  /// Whether [_endDayOffset] is the form's own suggestion rather than the
+  /// user's word, so that time zones which explain the times may take it back.
+  bool _endDaySuggested = false;
+
+  /// The time zones set in this form, once [_zonesEdited]: null after they were
+  /// removed. Until then the entry's own stand — see [_zones].
+  LegZones? _editedZones;
+  bool _zonesEdited = false;
+
+  /// Whether the times are being entered or changed, not merely looked at: when
+  /// the form asks about another time zone at the destination.
+  late bool _timesTouched = widget.existing == null;
 
   /// Whether a save was refused because the end comes before the start on the
   /// day given — said under the end-day field, which is where it is corrected.
@@ -255,30 +271,278 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
         // all the same (a 25-hour journey), and only the user knows that.
         if (_endDayOffset == 0 && endsBeforeStart(_elapsedTimes)) {
           _endDayOffset = 1;
+          _endDaySuggested = true;
         }
+        _timesTouched = true;
         _endBeforeStart = false;
       });
     }
   }
 
   /// The form's times on the entry's minute line, as they would be saved.
-  EntryTimes get _entryTimes => entryTimes(
+  EntryTimes get _entryTimes => _entryTimesEnding(_endDayOffset);
+
+  EntryTimes _entryTimesEnding(int endDayOffset) => entryTimes(
     startMinutes: _times[_TimeSlot.plannedStart],
     endMinutes: _times[_TimeSlot.plannedEnd],
-    endDayOffset: _endDayOffset,
+    endDayOffset: endDayOffset,
     actualStartMinutes: _times[_TimeSlot.actualStart],
     actualEndMinutes: _times[_TimeSlot.actualEnd],
   );
 
   /// The clocks of the leg's ends, where it was given time zones that still
   /// hold.
-  LegClocks? get _clocks => _keepsZones
-      ? LegClocks.of(
-          date: _date,
-          fromTimeZone: _current?.fromTimeZone,
-          toTimeZone: _current?.toTimeZone,
-        )
-      : null;
+  LegClocks? get _clocks => _clocksOf(_zones);
+
+  LegClocks? _clocksOf(LegZones? zones) => LegClocks.of(
+    date: _date,
+    fromTimeZone: zones?.from,
+    toTimeZone: zones?.to,
+  );
+
+  /// The time zones of the leg's ends as the form holds them: the ones set
+  /// here, else the entry's own for as long as they still hold.
+  LegZones? get _zones {
+    if (!_isTransport) return null;
+    if (_zonesEdited) return _editedZones;
+    final base = _current;
+    final (from, to) = (base?.fromTimeZone, base?.toTimeZone);
+    return !_keepsZones || from == null || to == null
+        ? null
+        : (from: from, to: to);
+  }
+
+  /// The end day once the leg's clocks are [clocks]: the form's own "next day"
+  /// is taken back where they explain the times, and suggested where they no
+  /// longer do. A day the user set stays, but for the day before, which only a
+  /// leg with two clocks can end on.
+  int _endDayWith(LegClocks? clocks) {
+    if (!_hasEnd) return _endDayOffset;
+    var offset = _endDaySuggested && _endDayOffset == 1 ? 0 : _endDayOffset;
+    if (clocks == null && offset < 0) offset = 0;
+    return offset == 0 &&
+            endsBeforeStart(elapsedTimes(_entryTimesEnding(0), clocks))
+        ? 1
+        : offset;
+  }
+
+  void _setZones(LegZones? zones) => setState(() {
+    _zonesEdited = true;
+    _editedZones = zones;
+    final offset = _endDayWith(_clocks);
+    _endDaySuggested =
+        offset == 1 && (_endDaySuggested || _endDayOffset != offset);
+    _endDayOffset = offset;
+    _endBeforeStart = false;
+  });
+
+  /// How long the leg is planned to take with the clocks [clocks], ending
+  /// [endDayOffset] days on, or null while that cannot be said.
+  int? _plannedDuration(LegClocks? clocks, int endDayOffset) {
+    final times = elapsedTimes(_entryTimesEnding(endDayOffset), clocks);
+    final (start, end) = (times.plannedStart, times.plannedEnd);
+    return start == null || end == null || end < start ? null : end - start;
+  }
+
+  /// Opens the time zones of the leg's ends. [destinationFirst] starts with the
+  /// question the hint asks, and shows both ends once it is answered.
+  Future<void> _editZones({bool destinationFirst = false}) async {
+    final l10n = AppLocalizations.of(context);
+    String? named(String? text) =>
+        text == null || text.trim().isEmpty ? null : text.trim();
+
+    final items = await ref.read(repositoryProvider).itemsFor(widget.tripId);
+    if (!mounted) return;
+    final others = [
+      for (final item in items)
+        if (item.id != _existing?.id) item,
+    ];
+    final used = {
+      for (final item in others) ...[?item.fromTimeZone, ?item.toTimeZone],
+    };
+    final device =
+        deviceTimeZone(
+          preferred: used,
+          countryCodes: [
+            for (final locale
+                in WidgetsBinding.instance.platformDispatcher.locales)
+              ?locale.countryCode,
+          ],
+        ) ??
+        'UTC';
+
+    final current = _zones;
+    LegZones zones;
+    String? fromName;
+    String? toName;
+    if (current != null) {
+      zones = current;
+      // Zones chosen here are the user's own words; the entry's may be the
+      // router's, which name another city.
+      if (!_zonesEdited) {
+        fromName = named(_fromController.text);
+        toName = named(_toController.text);
+      }
+    } else {
+      final branch = _current?.alternativeId ?? widget.alternativeId;
+      final last = lastZonedLegBefore(
+        liveItems(others, {
+          ...ref.read(chosenBranchIdsProvider(widget.tripId)),
+          ?branch,
+        }),
+        _date,
+        _times[_TimeSlot.plannedStart],
+      );
+      final from = last?.toTimeZone ?? device;
+      zones = (from: from, to: from);
+      fromName = toName = named(last?.toLocation);
+    }
+
+    // Read with some clock even for a zone this build does not know.
+    DateTime departure(LegZones zones) =>
+        (_clocksOf(zones) ?? _clocksOf((from: 'UTC', to: 'UTC'))!).departure(
+          _times[_TimeSlot.plannedStart] ?? kMinutesPerDay ~/ 2,
+        );
+    final usedZones = {...used, device}.toList();
+
+    if (destinationFirst) {
+      final to = await pickTimeZone(
+        context,
+        title: l10n.timeZoneTo,
+        at: departure(zones),
+        selected: zones.to,
+        usedZones: usedZones,
+      );
+      if (to == null || !mounted) return;
+      if (to != zones.to) toName = null;
+      zones = (from: zones.from, to: to);
+    }
+    final picked = await showLegTimeZonesSheet(
+      context,
+      initial: zones,
+      fromName: fromName,
+      toName: toName,
+      usedZones: usedZones,
+      departure: departure,
+      preview: (zones) {
+        final clocks = _clocksOf(zones);
+        final endDay = _endDayWith(clocks);
+        final minutes = _plannedDuration(clocks, endDay);
+        if (minutes == null) return null;
+        final range = formatTimeRange(
+          _times[_TimeSlot.plannedStart],
+          _times[_TimeSlot.plannedEnd],
+          endDayOffset: endDay,
+        );
+        return '$range · ${formatDurationHm(minutes)}';
+      },
+    );
+    if (picked == null || !mounted || picked == current) return;
+    // One zone at both ends says nothing the leg does not say without it.
+    _setZones(picked.from == picked.to ? null : picked);
+  }
+
+  /// Whether to ask about another time zone at the destination: for a flight,
+  /// and for an arrival earlier in the day than the departure, which may be
+  /// either a night on the way or another clock.
+  bool _asksForZones(List<TransportModeRow> modes) {
+    if (!_isTransport || !_timesTouched || _zones != null) return false;
+    final mode = modes.where((m) => m.id == _mode).firstOrNull;
+    if (mode?.builtinKey == TransportMode.flight.name) return true;
+    final start = _times[_TimeSlot.plannedStart];
+    final end = _times[_TimeSlot.plannedEnd];
+    return start != null && end != null && end < start && _endDayOffset <= 1;
+  }
+
+  /// The zones the leg was given, or the question whether it has any. Null for
+  /// a leg that stays on one clock, which has nothing to say about it.
+  Widget? _zoneLine(AppLocalizations l10n) {
+    final zones = _zones;
+    if (zones == null) {
+      final modes = ref.watch(transportModesProvider).value ?? const [];
+      if (!_asksForZones(modes)) return null;
+      return TextButton.icon(
+        onPressed: () => _editZones(destinationFirst: true),
+        icon: const Icon(Icons.public),
+        label: Text(l10n.timeZoneHint),
+      );
+    }
+    // How far the clock is put forward or back on the way.
+    final ahead = -(_clocks?.shift(start: _times[_TimeSlot.plannedStart]) ?? 0);
+    if (ahead == 0 && !_zonesEdited) return null;
+
+    final language = Localizations.localeOf(context).languageCode;
+    String name(TextEditingController end, String zone) {
+      final text = end.text.trim();
+      return text.isEmpty ? timeZoneCity(zone, language) : text;
+    }
+
+    final change = ahead == 0
+        ? ''
+        : ' (${ahead > 0 ? '+' : '\u2212'}${formatDurationHm(ahead.abs())})';
+    return Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            onTap: _editZones,
+            borderRadius: BorderRadius.circular(4),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                children: [
+                  const Icon(Icons.public, size: 18),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ListenableBuilder(
+                      listenable: Listenable.merge([
+                        _fromController,
+                        _toController,
+                      ]),
+                      builder: (context, _) => Text(
+                        '${name(_fromController, zones.from)} → '
+                        '${name(_toController, zones.to)}$change',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: l10n.timeZonesRemove,
+          icon: const Icon(Icons.close),
+          onPressed: () => _setZones(null),
+        ),
+      ],
+    );
+  }
+
+  /// The heading of the planned times. A leg's says how long it takes, which
+  /// is where a wrong time zone shows, and opens its time zones.
+  Widget _plannedHeading(AppLocalizations l10n) {
+    final style = Theme.of(context).textTheme.labelLarge;
+    if (!_isTransport) return Text(l10n.plannedTimes, style: style);
+    final minutes = _plannedDuration(_clocks, _endDayOffset);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            [
+              l10n.plannedTimes,
+              if (minutes != null) formatDurationHm(minutes),
+            ].join(' · '),
+            style: style,
+          ),
+        ),
+        IconButton(
+          tooltip: l10n.timeZones,
+          icon: const Icon(Icons.public),
+          onPressed: _editZones,
+        ),
+      ],
+    );
+  }
 
   /// [_entryTimes] on one clock, on which an end before its start is one.
   EntryTimes get _elapsedTimes => elapsedTimes(_entryTimes, _clocks);
@@ -326,6 +590,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
                 ? null
                 : () => setState(() {
                     _endDayOffset--;
+                    _endDaySuggested = false;
                     _endBeforeStart = false;
                   }),
           ),
@@ -335,6 +600,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
             color: theme.colorScheme.primary,
             onPressed: () => setState(() {
               _endDayOffset++;
+              _endDaySuggested = false;
               _endBeforeStart = false;
             }),
           ),
@@ -357,6 +623,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
             ? null
             : () => setState(() {
                 _times[slot] = null;
+                _timesTouched = true;
                 _endBeforeStart = false;
                 // The last end gone takes its day with it, rather than leaving
                 // "next day" standing over an entry that no longer says when
@@ -620,8 +887,21 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
           fromPlaceId: Value(_isTransport ? _fromPlaceId : null),
           toPlaceId: Value(_isTransport ? _toPlaceId : null),
           // Moved to another place, an end may be in another zone.
-          fromTimeZone: Value(_keepsZones ? base.fromTimeZone : null),
-          toTimeZone: Value(_keepsZones ? base.toTimeZone : null),
+          // Zones set in this form hold wherever its ends are now.
+          fromTimeZone: Value(
+            _zonesEdited
+                ? _editedZones?.from
+                : _keepsZones
+                ? base.fromTimeZone
+                : null,
+          ),
+          toTimeZone: Value(
+            _zonesEdited
+                ? _editedZones?.to
+                : _keepsZones
+                ? base.toTimeZone
+                : null,
+          ),
           stopovers: Value(_isTransport ? base.stopovers : null),
           runStops: Value(_isTransport ? base.runStops : null),
         ),
@@ -658,6 +938,8 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
           fromLon: Value(_isTransport ? _fromPosition?.lon : null),
           toLat: Value(_isTransport ? _toPosition?.lat : null),
           toLon: Value(_isTransport ? _toPosition?.lon : null),
+          fromTimeZone: Value(_zones?.from),
+          toTimeZone: Value(_zones?.to),
           colorValue: Value(_colorValue),
         ),
       );
@@ -1128,7 +1410,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
                     ),
                   ),
                 const SizedBox(height: 16),
-                Text(l10n.plannedTimes, style: theme.textTheme.labelLarge),
+                _plannedHeading(l10n),
                 const SizedBox(height: 8),
                 _timeRow(l10n, _TimeSlot.plannedStart, _TimeSlot.plannedEnd),
                 // Beside the planned end, which it dates; an actual end with no
@@ -1137,6 +1419,7 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
                   const SizedBox(height: 12),
                   _endDayField(l10n, localeName),
                 ],
+                ?_zoneLine(l10n),
                 const SizedBox(height: 16),
                 Text(l10n.actualTimes, style: theme.textTheme.labelLarge),
                 const SizedBox(height: 4),

@@ -763,6 +763,60 @@ abstract class AppLocalizations {
   /// **'One day later'**
   String get endDayLaterButton;
 
+  /// Title of the sheet with the time zones a transport leg departs and arrives in, and tooltip of the button that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zones'**
+  String get timeZones;
+
+  /// Title of the search for the time zone a transport leg departs in.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone at departure'**
+  String get timeZoneFrom;
+
+  /// Title of the search for the time zone a transport leg arrives in.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone at the destination'**
+  String get timeZoneTo;
+
+  /// Button in the form of a transport leg that may arrive in another time zone, such as a flight.
+  ///
+  /// In en, this message translates to:
+  /// **'Different time zone at the destination?'**
+  String get timeZoneHint;
+
+  /// Label of the search field for a time zone.
+  ///
+  /// In en, this message translates to:
+  /// **'City or country'**
+  String get timeZoneSearch;
+
+  /// Shown when no time zone matches the search. Time zones are named after a few cities only.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches. Try the country or a larger city.'**
+  String get timeZoneNoMatch;
+
+  /// Heading over the time zones this trip already uses, and the device's, at the top of the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Already used'**
+  String get timeZonesUsed;
+
+  /// Button that takes over the time zones chosen for a transport leg.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get timeZonesApply;
+
+  /// Tooltip of the button that removes the time zones of a transport leg.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove time zones'**
+  String get timeZonesRemove;
+
   /// No description provided for @endBeforeStart.
   ///
   /// In en, this message translates to:

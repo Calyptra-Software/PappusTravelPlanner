@@ -97,3 +97,13 @@ String formatSignedMinutes(int delta) {
   if (abs < 60) return '$sign$abs';
   return '$sign${abs ~/ 60}:${(abs % 60).toString().padLeft(2, '0')}';
 }
+
+/// An offset from UTC as the pickers name it: "UTC+02:00", "UTC−03:30", "UTC".
+String formatUtcOffset(int minutes) {
+  if (minutes == 0) return 'UTC';
+  final sign = minutes > 0 ? '+' : '\u2212';
+  final abs = minutes.abs();
+  final h = (abs ~/ 60).toString().padLeft(2, '0');
+  final m = (abs % 60).toString().padLeft(2, '0');
+  return 'UTC$sign$h:$m';
+}

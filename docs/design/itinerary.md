@@ -249,9 +249,24 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   to group with.
 - **A leg may say which time zones its ends are in** (`fromTimeZone` / `toTimeZone`, v50),
   both or neither. The times stay wall-clock; the zones say on which clock. The connection
-  import fills them in, a live-times refresh does so for a leg imported earlier, and moving
-  an end in the form drops them. The names are the router's and may be
-  another city's (`Europe/Berlin` for Stockholm), so they are never shown as places.
+  import fills them in, a live-times refresh does so for a leg imported earlier, the form
+  sets them by hand, and moving an end drops the ones it was opened with. The router's names
+  may be another city's (`Europe/Berlin` for Stockholm), so the form calls each end by the
+  leg's own name and by the zone's city only where it has none or the zone was just picked.
+- **The form asks for zones only where they matter.** Most legs stay on one clock, so there
+  are no fields for them: a globe button beside the planned times, and a line with both ends
+  only once zones are set and the clocks differ. The question "Different time zone at the
+  destination?" stands under a flight, and under an arrival earlier in the day than the
+  departure, while the times are being entered, not when a saved leg is opened. The planned
+  duration is always shown, because a wrong one is how a missing zone gets noticed. Zones do
+  not change the times entered; they take back the "next day" the form itself suggested if
+  they explain the times. One zone at both ends is not stored.
+- **Zones are found by city or country in a bundled catalog** (`time_zone_catalog.dart`, built
+  by `tool/build_time_zone_catalog.dart` from the IANA `zone.tab` and CLDR names), so the
+  search asks no server. It knows only the cities zones are named after: Munich is not found,
+  Germany is. The departure is prefilled with the zone the last leg arrived in, else the
+  device's. Dart does not tell that zone's name, so `deviceTimeZone` takes one with the same
+  offsets all year, preferring the trip's zones and the device's country.
 - **What prints reads the wall clock, what measures reads `leg_clocks.dart`.** `item.times`
   is what stands on the clock at each end; `item.elapsed` and `item.clockShift` put both
   ends on one clock, for the statistics, the journey screen, a run's span, a ferry's

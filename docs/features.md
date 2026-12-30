@@ -967,11 +967,11 @@ remembered for next time.
 Export a trip as a standard `.ics` file: one event per place and transport leg, plus an
 all-day banner for the trip itself.
 
-Times are **floating**, so 09:30 stays 09:30 wherever the file is read — the app stores no
-timezone at all, which is exactly what iCalendar's floating time means, so nothing is
-converted and nothing can be converted wrongly. What a calendar cannot hold is dropped
-rather than faked: an untimed entry becomes an all-day event, and costs ride along as
-readable description text.
+Times are **floating**, so 09:30 stays 09:30 wherever the file is read. The exception is a
+connection from one time zone to another: its legs are exported as fixed points in time,
+which your calendar shows in its own zone. What a calendar cannot hold is dropped rather
+than faked: an untimed entry becomes an all-day event, and costs ride along as readable
+description text.
 
 ---
 
