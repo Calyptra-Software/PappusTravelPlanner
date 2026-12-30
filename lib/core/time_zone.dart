@@ -1,4 +1,5 @@
 import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 /// Loads the time zones of the IANA database, which turn the UTC times of a
 /// connection into the local time at each stop.
@@ -9,6 +10,17 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 /// Transitous name the zone linked to instead (`Europe/Berlin` for Stockholm),
 /// but a stop in a zone the app does not know would be read in the device's.
 void loadTimeZones() => tzdata.initializeTimeZones();
+
+/// The time zone of the IANA name [name], or null where there is none or this
+/// build does not know it.
+tz.Location? timeZoneNamed(String? name) {
+  if (name == null) return null;
+  try {
+    return tz.getLocation(name);
+  } on tz.LocationNotFoundException {
+    return null;
+  }
+}
 
 /// Tells whether the device has changed its time zone.
 class TimeZoneWatch {

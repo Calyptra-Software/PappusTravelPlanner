@@ -6,6 +6,7 @@ import '../../../data/database/route_plan.dart';
 import '../../../data/database/tables.dart';
 import '../../../data/database/track_points.dart';
 import '../../itinerary/entry_times.dart';
+import '../../itinerary/leg_clocks.dart';
 import '../../map/map_features.dart';
 import '../domain/pace.dart';
 import '../domain/piste_difficulty.dart';
@@ -772,10 +773,10 @@ RoutedPath? _storedRun(
 }
 
 /// How long the ferry [item] takes by its planned times, or null where it does
-/// not have both. Read as they stand: an entry says nothing about time zones,
-/// so a crossing between two is off by their difference.
+/// not have both. A crossing between two time zones is off by their difference
+/// unless the entry says which they are.
 int? _crossingSeconds(ItineraryItem item) {
-  final EntryTimes(:plannedStart, :plannedEnd) = item.times;
+  final EntryTimes(:plannedStart, :plannedEnd) = item.elapsed;
   return plannedStart != null && plannedEnd != null && plannedEnd > plannedStart
       ? (plannedEnd - plannedStart) * 60
       : null;

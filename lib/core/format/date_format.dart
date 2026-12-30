@@ -79,10 +79,12 @@ String formatTimeRange(
 }
 
 /// The mark after a time that falls [days] days after the entry's own date:
-/// " +1", " +2", or '' on the entry's date. Written without a unit and without
+/// " +1", " +2", " −1" for a flight over the date line that lands the day
+/// before it left, or '' on the entry's date. Written without a unit and without
 /// parentheses, which is what keeps it apart from a delay's "(+15)" beside it;
 /// the timetables it is copied from print it the same way.
-String formatDayMark(int days) => days > 0 ? ' +$days' : '';
+String formatDayMark(int days) =>
+    days == 0 ? '' : ' ${days > 0 ? '+' : '−'}${days.abs()}';
 
 /// Formats how far an actual time missed its planned one, in minutes: "+15"
 /// (a quarter of an hour late), "−5" (five minutes early), "±0" (to the minute).

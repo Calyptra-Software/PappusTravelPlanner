@@ -12,6 +12,9 @@ exact commits.
   changes to another time zone.
 - **Right countdown on the home screen.** The widget no longer counts a day too few when the
   clocks go forward before, during or after a trip.
+- **Right durations across time zones.** For connections imported from now on, the travel
+  time, the mark for what is happening now and the calendar export take the time zones at
+  both ends into account. Refreshing the live times adds the zones to an earlier import.
 
 ## 1.20.0 — 2026-12-24
 

@@ -98,6 +98,32 @@ void main() {
       expect(row.toTimeZone.value, 'Europe/Berlin');
     });
 
+    test('a flight over the date line arrives the day before', () {
+      for (final (from, offset) in [
+        ('Pacific/Auckland', -1),
+        // Without both zones, an end before its start has no other reading.
+        (null, 0),
+      ]) {
+        final mapped = journeyToLegs(
+          _oneLeg(
+            JourneyLeg(
+              mode: TransitMode.highSpeedRail,
+              // 01:00 on the 20th in Auckland, 11:00 on the 19th in Honolulu.
+              from: _point('Auckland', DateTime.utc(2027, 2, 19, 12), from),
+              to: _point(
+                'Honolulu',
+                DateTime.utc(2027, 2, 19, 21),
+                'Pacific/Honolulu',
+              ),
+              realTime: false,
+            ),
+          ),
+          resolveMode: _stubResolve,
+        ).single;
+        expect(mapped.endDayOffset, offset);
+      }
+    });
+
     test('a leg keeps no zone unless both are known', () {
       for (final (from, to) in [
         ('Europe/London', null),
@@ -197,21 +223,6 @@ void main() {
       expect(mapped.endMinutes, 7 * 60);
       // It used to read "the next day", whatever the timetable said.
       expect(mapped.endDayOffset, 2);
-    });
-
-    test('a flight landing on an earlier date ends on its own day', () {
-      // Tokyo 10:00 on the 28th to Los Angeles 04:00 on the 27th.
-      final leg = JourneyLeg(
-        mode: TransitMode.other,
-        from: _point('HND', DateTime.utc(2026, 7, 28, 1), 'Asia/Tokyo'),
-        to: _point('LAX', DateTime.utc(2026, 7, 27, 11), 'America/Los_Angeles'),
-        realTime: false,
-      );
-      final mapped = journeyToLegs(
-        _oneLeg(leg),
-        resolveMode: _stubResolve,
-      ).single;
-      expect(mapped.endDayOffset, 0);
     });
 
     test('composes notes from direction and platforms (neutral labels)', () {

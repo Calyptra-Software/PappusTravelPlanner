@@ -188,6 +188,18 @@ void main() {
       expect(start, DateTime.utc(2026, 7, 1, 11).subtract(kRelocationSlack));
     });
 
+    test('the zone the leg departs in goes before any stop\'s', () {
+      final start = relocationWindowStart(
+        date: DateTime(2026, 7, 1),
+        startMinutes: 12 * 60,
+        stopovers: const [
+          Stopover(name: 'Madrid', minutes: 900, timeZone: 'Europe/Madrid'),
+        ],
+        timeZone: 'Europe/Lisbon',
+      );
+      expect(start, DateTime.utc(2026, 7, 1, 11).subtract(kRelocationSlack));
+    });
+
     test('a zone this build does not know is passed over', () {
       final start = relocationWindowStart(
         date: _day,

@@ -9,17 +9,17 @@ import 'data/journey_mapper.dart' show localParts;
 ///
 /// One shape, two sources. The search knows a journey as [JourneyOption]s of UTC
 /// instants plus timezones; the trip knows the same journey as [ItineraryItems]
-/// rows of wall-clock minutes, having thrown the zones away (this app stores no
-/// timezone anywhere — see the `.ics` export). Neither is a good input to read a
+/// rows of wall-clock minutes, with the zones of a leg's ends beside them at
+/// best. Neither is a good input to read a
 /// journey *from*, and reading them twice would be two chances to disagree, so
 /// both are mapped onto this and [journeyPreview] folds the rows once.
 ///
 /// The arithmetic that survives that fan-in is [ViewPoint.absolute]: a monotone
 /// minute count each adapter defines in *its own* terms — real UTC minutes for a
-/// routed journey, wall-clock minutes for a stored one. Differences of it are
-/// therefore exact where the source is exact: a change straddling a change of
-/// offset comes out right from the router, and comes out as the clock reads it
-/// from the trip, which is all a database without timezones can say.
+/// routed journey, minutes on the clock it starts on for a stored one.
+/// Differences of it are therefore exact where the source is exact: a leg into
+/// another time zone comes out right from the router, and from the trip where
+/// the leg says its zones; without them it comes out as the clocks read.
 class JourneyView {
   const JourneyView({
     required this.legs,

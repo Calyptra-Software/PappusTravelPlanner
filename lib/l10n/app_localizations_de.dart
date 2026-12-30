@@ -398,6 +398,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get endDaySame => 'Am selben Tag';
 
   @override
+  String get endDayBefore => 'Am Vortag';
+
+  @override
   String endDayLater(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

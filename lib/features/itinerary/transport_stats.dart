@@ -5,6 +5,7 @@ import '../../data/database/tables.dart';
 import '../map/elevation.dart';
 import '../map/map_features.dart';
 import 'entry_times.dart';
+import 'leg_clocks.dart';
 
 /// Statistics derived from a trip's transport legs, split out as pure functions
 /// (like `trip_stats.dart`) so the aggregation is unit-testable without a
@@ -240,17 +241,20 @@ TransportStats computeTransportStats(
     // Both axes on the entry's own minute line, which is what dates an end
     // on a later day — and an actual time a few minutes over midnight from its
     // plan — rather than a guess made from the order of the two numbers.
+    // The ends are on the clock of the start, so that the difference is the
+    // time the leg takes between two time zones as well.
     final times = item.times;
+    final shift = item.clockShift;
     planned
         .putIfAbsent(mode, () => [])
-        .add(_Span(day, times.plannedStart, times.plannedEnd));
+        .add(_Span.of(day, times.plannedStart, times.plannedEnd, shift));
 
     if (item.actualStartMinutes != null || item.actualEndMinutes != null) {
       actualCount.update(mode, (v) => v + 1);
     }
     actual
         .putIfAbsent(mode, () => [])
-        .add(_Span(day, times.actualStart, times.actualEnd));
+        .add(_Span.of(day, times.actualStart, times.actualEnd, shift));
 
     distance
         .putIfAbsent(mode, _Distance.new)
@@ -349,6 +353,14 @@ int _byUsage(TransportModeStat a, TransportModeStat b) {
 /// null.
 class _Span {
   const _Span(this.day, this.start, this.end);
+
+  /// The span of a leg whose arrival clock is [shift] minutes behind its
+  /// departure clock. A leg without an end is read on the arrival clock
+  /// instead, the one the leg that completes it goes on with.
+  factory _Span.of(int day, int? start, int? end, int shift) => end == null
+      ? _Span(day, start == null ? null : start - shift, null)
+      : _Span(day, start, end + shift);
+
   final int day;
   final int? start;
   final int? end;

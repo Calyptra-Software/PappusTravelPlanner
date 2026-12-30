@@ -250,9 +250,20 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
 - **A leg may say which time zones its ends are in** (`fromTimeZone` / `toTimeZone`, v50),
   both or neither. The times stay wall-clock; the zones say on which clock. The connection
   import fills them in, a live-times refresh does so for a leg imported earlier, and moving
-  an end in the form drops them. So far they are only kept and shared: durations, "you are
-  here" and the `.ics` export do not read them yet. The names are the router's and may be
+  an end in the form drops them. The names are the router's and may be
   another city's (`Europe/Berlin` for Stockholm), so they are never shown as places.
+- **What prints reads the wall clock, what measures reads `leg_clocks.dart`.** `item.times`
+  is what stands on the clock at each end; `item.elapsed` and `item.clockShift` put both
+  ends on one clock, for the statistics, the journey screen, a run's span, a ferry's
+  crossing and the form's check that an end is not before its start. "You are here"
+  compares with the device's clock, so there the ends become instants. In a run, each leg
+  moves the clock for those after it: entries without zones are read as staying where the
+  last leg arrived.
+- **`endDayOffset` is −1 for a flight that lands the day before it left** (Auckland to
+  Honolulu), printed as `−1`. Only a leg with zones can say so, as nothing else explains it.
+  The day it lands on is not added to the plan (`daysCovered`).
+- **A routine's leg is measured with today's offsets**, its days being no dates; the trip
+  made from it uses its own.
 
 ## Transport modes
 

@@ -228,19 +228,21 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
       // An entry running through two or more nights forces v7: an older app
       // knows only "ends the next day" and would land it days early.
       // A leg that arrives before it left by the local clocks forces v8: an app
-      // that knows no zones reads that arrival as the next morning.
+      // that knows no zones reads that arrival as the next morning. So does one
+      // that arrives the day before, over the date line.
       formatVersion:
           itemRows.any(
             (i) =>
+                i.endDayOffset < 0 ||
                 i.fromTimeZone != null &&
-                i.endDayOffset !=
-                    settledEndDayOffset(
-                      startMinutes: i.startMinutes,
-                      endMinutes: i.endMinutes,
-                      endDayOffset: i.endDayOffset,
-                      actualStartMinutes: i.actualStartMinutes,
-                      actualEndMinutes: i.actualEndMinutes,
-                    ),
+                    i.endDayOffset !=
+                        settledEndDayOffset(
+                          startMinutes: i.startMinutes,
+                          endMinutes: i.endMinutes,
+                          endDayOffset: i.endDayOffset,
+                          actualStartMinutes: i.actualStartMinutes,
+                          actualEndMinutes: i.actualEndMinutes,
+                        ),
           )
           ? 8
           : itemRows.any((i) => i.endDayOffset > 1)

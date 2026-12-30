@@ -1103,6 +1103,12 @@ void main() {
       }
     });
 
+    test('an arrival the day before forces v8 and travels', () async {
+      final bundle = (await db.sharingDao.exportTrip(await tripWithLeg(-1)))!;
+      expect(bundle.formatVersion, 8);
+      expect((await roundTrip(bundle)).single.endDayOffset, -1);
+    });
+
     test('an ordinary entry writes no count at all', () async {
       final bundle = (await db.sharingDao.exportTrip(await tripWithLeg(0)))!;
       final json = bundle.items.single.toJson();

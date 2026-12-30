@@ -2,6 +2,7 @@ import '../../../data/database/app_database.dart';
 import '../../../data/database/stopovers.dart';
 import '../../../data/database/tables.dart';
 import '../../itinerary/entry_times.dart';
+import '../../itinerary/leg_clocks.dart';
 import '../journey_view.dart';
 
 /// Reads itinerary rows back as the journey they were imported from — the
@@ -14,7 +15,9 @@ import '../journey_view.dart';
 /// resolved through [modesById] — the user's own [TransportModes] rows — which is
 /// what decides whether a stretch is walked or ridden.
 ///
-/// Times come out on a wall-clock scale, since that is all the rows hold. Each
+/// Times come out on the clock the journey starts on: a leg that says its ends
+/// are in two time zones moves the ones after it by the difference, and a leg
+/// that says nothing is read as staying in one. Each
 /// day is counted in whole days from the epoch and each entry's times are placed
 /// by `entry_times.dart`, so an overnight leg still runs forwards, a change
 /// across midnight still comes out positive, and a departure planned for 23:55
@@ -23,10 +26,14 @@ JourneyView journeyViewFromItems(
   List<ItineraryItem> items,
   Map<int, TransportModeRow> modesById,
 ) {
-  final legs = [
-    for (final item in items)
-      if (item.kind == ItemKind.transport) _storedLeg(item, modesById),
-  ];
+  final legs = <ViewLeg>[];
+  var behind = 0;
+  for (final item in items) {
+    if (item.kind != ItemKind.transport) continue;
+    final arrivesBehind = behind + item.clockShift;
+    legs.add(_storedLeg(item, modesById, behind, arrivesBehind));
+    behind = arrivesBehind;
+  }
   final services = legs.where((leg) => !leg.ownSteam).length;
   final start = legs.isEmpty ? null : legs.first.from.absolute;
   final end = legs.isEmpty ? null : legs.last.to.absolute;
@@ -39,12 +46,20 @@ JourneyView journeyViewFromItems(
   );
 }
 
-ViewLeg _storedLeg(ItineraryItem item, Map<int, TransportModeRow> modesById) {
+/// [departsBehind] and [arrivesBehind] are how many minutes the local clocks at
+/// the leg's ends are behind the one the journey starts on.
+ViewLeg _storedLeg(
+  ItineraryItem item,
+  Map<int, TransportModeRow> modesById,
+  int departsBehind,
+  int arrivesBehind,
+) {
   final builtin = modesById[item.mode]?.builtinKey;
   final endDate = endDateOf(item);
   final day = _absolute(item.date, 0)!;
   final times = item.times;
-  int? onLine(int? minutes) => minutes == null ? null : day + minutes;
+  int? onLine(int? minutes, int behind) =>
+      minutes == null ? null : day + minutes + behind;
   return ViewLeg(
     mode: StoredMode(item.mode),
     ownSteam:
@@ -55,15 +70,15 @@ ViewLeg _storedLeg(ItineraryItem item, Map<int, TransportModeRow> modesById) {
       name: item.fromLocation ?? '',
       date: item.date,
       minutes: item.startMinutes,
-      absolute: onLine(times.plannedStart),
-      actualAbsolute: onLine(times.actualStart),
+      absolute: onLine(times.plannedStart, departsBehind),
+      actualAbsolute: onLine(times.actualStart, departsBehind),
     ),
     to: ViewPoint(
       name: item.toLocation ?? '',
       date: endDate,
       minutes: item.endMinutes,
-      absolute: onLine(times.plannedEnd),
-      actualAbsolute: onLine(times.actualEnd),
+      absolute: onLine(times.plannedEnd, arrivesBehind),
+      actualAbsolute: onLine(times.actualEnd, arrivesBehind),
     ),
     line: item.title,
     notes: item.notes,
@@ -90,8 +105,7 @@ ViewStop _viewStop(Stopover stop) => ViewStop(
   cancelled: stop.cancelled,
 );
 
-/// [minutes] into [date] as one count of minutes, on the wall-clock scale this
-/// view does its arithmetic on. The day is taken as a whole number of days from
+/// [minutes] into [date] as one count of minutes, by the wall clock. The day is taken as a whole number of days from
 /// the epoch — not as the local instant of its midnight, which the clocks going
 /// forward would make an hour short.
 int? _absolute(DateTime date, int? minutes) {

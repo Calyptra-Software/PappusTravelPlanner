@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travelplanner/core/providers.dart';
+import 'package:travelplanner/core/time_zone.dart';
 import 'package:travelplanner/core/settings/locale_provider.dart';
 import 'package:travelplanner/data/database/app_database.dart';
 import 'package:travelplanner/data/database/route_plan.dart';
@@ -57,6 +58,8 @@ void main() {
     Stopover(name: 'Tonndorf', minutes: 456),
     Stopover(name: 'Hasselbrook', minutes: 462, delayMinutes: 1),
   ]);
+
+  setUpAll(loadTimeZones);
 
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -824,6 +827,8 @@ void main() {
       int start = 22 * 60 + 14,
       int end = 7 * 60 + 12,
       int endDayOffset = 0,
+      String? fromTimeZone,
+      String? toTimeZone,
     }) async {
       final id = await db.itineraryDao.addItem(
         ItineraryItemsCompanion.insert(
@@ -836,6 +841,8 @@ void main() {
           startMinutes: Value(start),
           endMinutes: Value(end),
           endDayOffset: Value(endDayOffset),
+          fromTimeZone: Value(fromTimeZone),
+          toTimeZone: Value(toTimeZone),
         ),
       );
       return reread(id);
@@ -875,6 +882,46 @@ void main() {
       await save(tester);
 
       expect((await reread(leg.id)).endDayOffset, 2);
+    });
+
+    testWidgets('an arrival by an earlier clock is saved as it is', (
+      tester,
+    ) async {
+      final leg = await handLeg(
+        start: 8 * 60,
+        end: 7 * 60 + 55,
+        fromTimeZone: 'Europe/Helsinki',
+        toTimeZone: 'Europe/Stockholm',
+      );
+      await open(tester, leg);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Vienna'),
+        'Arlanda',
+      );
+      await tester.pumpAndSettle();
+      await save(tester);
+
+      final saved = await reread(leg.id);
+      expect(saved.toLocation, 'Arlanda');
+      expect(saved.endDayOffset, 0);
+      expect(saved.endMinutes, 7 * 60 + 55);
+    });
+
+    testWidgets('a flight over the date line can arrive the day before', (
+      tester,
+    ) async {
+      final leg = await handLeg(
+        start: 60,
+        end: 11 * 60,
+        fromTimeZone: 'Pacific/Auckland',
+        toTimeZone: 'Pacific/Honolulu',
+      );
+      await open(tester, leg);
+
+      await tapTooltip(tester, 'One day earlier');
+      expect(find.text('Previous day · Sun, Aug 2'), findsOneWidget);
+      await save(tester);
+      expect((await reread(leg.id)).endDayOffset, -1);
     });
 
     testWidgets('an end before its start on the same day is refused', (

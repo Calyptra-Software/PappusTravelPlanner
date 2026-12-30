@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/format/civil_date.dart';
+import '../../core/time_zone.dart';
 import '../../data/database/app_database.dart';
 import '../../data/database/route_plan.dart';
 import '../../data/database/stopovers.dart';
@@ -90,10 +91,9 @@ class RunCall {
 /// [shift] moves the leg's planned ends by that many minutes, for a leg of a
 /// planned route that set off early or late ([routeShifts]).
 ///
-/// Every time is read in the zone of its own stop. The leg's ends store none,
-/// so they take the zone of the nearest stop that has one, and without any
-/// the device's own, as a time from the router without one does
-/// (`localParts`).
+/// Every time is read in the zone of its own stop or end. One that stores none
+/// takes the zone of the nearest that has one, and without any the device's
+/// own, as a time from the router without one does (`localParts`).
 List<RunCall> legCalls(ItineraryItem leg, {int shift = 0}) {
   final times = leg.times;
   int? moved(int? planned) => planned == null ? null : planned + shift;
@@ -112,6 +112,7 @@ List<RunCall> legCalls(ItineraryItem leg, {int shift = 0}) {
       part: CallPart.board,
       point: _point(leg.fromLat, leg.fromLon),
       departs: start,
+      zone: leg.fromTimeZone,
     ),
     for (final stop in decodeStopovers(leg.stopovers))
       _RawCall.stop(stop, CallPart.through),
@@ -120,6 +121,7 @@ List<RunCall> legCalls(ItineraryItem leg, {int shift = 0}) {
       part: CallPart.alight,
       point: _point(leg.toLat, leg.toLon),
       arrives: end,
+      zone: leg.toTimeZone,
     ),
     for (final (i, stop) in after.indexed)
       _RawCall.stop(stop, CallPart.after, terminus: i == after.length - 1),
@@ -161,7 +163,7 @@ Map<int, int> routeShifts(Iterable<ItineraryItem> legs) {
 
 /// The zone each call is read in: its own, else the nearest one's.
 List<tz.Location?> _zones(List<_RawCall> calls) {
-  final own = [for (final call in calls) _location(call.zone)];
+  final own = [for (final call in calls) timeZoneNamed(call.zone)];
   return [
     for (var i = 0; i < calls.length; i++) own[i] ?? _nearestZone(own, i),
   ];
@@ -174,15 +176,6 @@ tz.Location? _nearestZone(List<tz.Location?> zones, int at) {
     }
   }
   return null;
-}
-
-tz.Location? _location(String? name) {
-  if (name == null) return null;
-  try {
-    return tz.getLocation(name);
-  } on tz.LocationNotFoundException {
-    return null;
-  }
 }
 
 /// A call as stored, before its times are made instants: minutes on the

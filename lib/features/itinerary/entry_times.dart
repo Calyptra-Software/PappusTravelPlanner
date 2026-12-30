@@ -13,6 +13,9 @@ import '../../data/database/app_database.dart';
 /// end. This file is that derivation, once. Pure, so the rule is unit-tested
 /// without a widget or a database.
 ///
+/// The line is wall-clock: an end is read on the clock where the entry ends. For
+/// a leg between two time zones, what measures goes through `leg_clocks.dart`.
+///
 /// The line counts minutes from midnight of the day the entry **starts** on:
 /// 0 is that midnight, 1440 the next one, and an actual departure a few
 /// minutes before a planned 00:05 is legitimately negative.
@@ -139,9 +142,11 @@ DateTime endDateOf(ItineraryItem item) => addDays(item.date, item.endDayOffset);
 /// days later touches, [start] included — the days a plan's timeline has to
 /// show for it. A night train is on the day it leaves *and* the morning it
 /// arrives, and that morning is part of the trip whether or not anything else
-/// is planned on it.
+/// is planned on it. An arrival on the day before ([endDayOffset] −1, over the
+/// date line) adds none.
 Iterable<DateTime> daysCovered(DateTime start, int endDayOffset) sync* {
-  for (var i = 0; i <= endDayOffset; i++) {
+  yield start;
+  for (var i = 1; i <= endDayOffset; i++) {
     yield addDays(start, i);
   }
 }

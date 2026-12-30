@@ -122,6 +122,7 @@
   "endDayArrives": "Ankunft",
   "endDayEnds": "Ende",
   "endDaySame": "Am selben Tag",
+  "endDayBefore": "Am Vortag",
   "endDayLater": "{count, plural, =1{Am nächsten Tag} other{{count} Tage später}}",
   "endDayEarlier": "Einen Tag früher",
   "endDayLaterButton": "Einen Tag später",
