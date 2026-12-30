@@ -153,7 +153,8 @@ void main() {
       await pumpImporter(tester, await changedFile());
       await tester.tap(find.text('import'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Rome'), findsOneWidget);
+      expect(find.textContaining('“Rome” is already here'), findsOneWidget);
+      expect(find.text('Title: Rome → Roma'), findsOneWidget);
       // Nothing to decide.
       expect(find.byType(RadioListTile<MergeSide>), findsNothing);
 
@@ -174,11 +175,38 @@ void main() {
       expect(await titles(), ['Rome', 'Roma']);
     });
 
+    testWidgets('can be put back right after merging', (tester) async {
+      await pumpImporter(tester, await changedFile());
+      await tester.tap(find.text('import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Merge'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Merge undone.'), findsOneWidget);
+      expect(await titles(), ['Rome']);
+    });
+
+    testWidgets('asks before undoing takes later edits along', (tester) async {
+      await pumpImporter(tester, await changedFile());
+      await tester.tap(find.text('import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Merge'));
+      await tester.pumpAndSettle();
+      await db.update(db.trips).write(const TripsCompanion(notes: Value('!')));
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Undo the merge?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(await titles(), ['Roma']);
+    });
+
     testWidgets('is left alone on cancel', (tester) async {
       await pumpImporter(tester, await changedFile());
       await tester.tap(find.text('import'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.byType(CloseButton));
       await tester.pumpAndSettle();
       expect(find.text('import'), findsOneWidget);
       expect(await titles(), ['Rome']);
@@ -192,7 +220,10 @@ void main() {
         await pumpImporter(tester, await changedFile(mine: 'Rom'));
         await tester.tap(find.text('import'));
         await tester.pumpAndSettle();
-        expect(find.textContaining('One detail was changed'), findsOneWidget);
+        expect(find.textContaining('1 detail was changed'), findsOneWidget);
+        expect(find.text('Rome: Title'), findsNothing);
+        expect(find.text('Rom: Title'), findsOneWidget);
+        expect(find.text('Roma'), findsOneWidget);
         if (choice != null) {
           await tester.tap(find.text(choice));
           await tester.pump();

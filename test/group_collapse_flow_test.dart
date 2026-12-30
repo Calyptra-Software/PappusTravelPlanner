@@ -1,6 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
@@ -19,6 +19,8 @@ import 'package:travelplanner/features/checklist/application/checklist_providers
 import 'package:travelplanner/features/costs/application/cost_providers.dart';
 import 'package:travelplanner/features/itinerary/application/itinerary_providers.dart';
 import 'package:travelplanner/features/itinerary/application/transport_mode_providers.dart';
+import 'package:travelplanner/features/sharing/application/last_merge.dart';
+import 'package:travelplanner/features/sharing/trip_bundle.dart';
 import 'package:travelplanner/features/trips/application/trip_providers.dart';
 import 'package:travelplanner/features/trips/presentation/trip_detail_screen.dart';
 import 'package:travelplanner/l10n/app_localizations.dart';
@@ -27,7 +29,8 @@ import 'currency_fixture.dart';
 import 'support/attachment_overrides.dart';
 
 /// Folding a run from the trip screen: the label of a run on a day and of a
-/// run inside an option writes the state the band is drawn from.
+/// run inside an option writes the state the band is drawn from. Also the menu
+/// entry that undoes a merge, which needs the same screen over a real database.
 void main() {
   late AppDatabase db;
   late TripRepository repo;
@@ -35,6 +38,7 @@ void main() {
   late int tripId;
   final day = DateTime(2026, 5, 1);
 
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     repo = TripRepository(db);
@@ -214,5 +218,48 @@ void main() {
 
     expect(find.text('Gondola'), findsNothing);
     expect(find.textContaining('2 entries'), findsOneWidget);
+  });
+
+  testWidgets('the menu undoes the last merge of this trip', (tester) async {
+    Future<String> title() async => (await db.tripDao.findTrip(tripId))!.title;
+
+    final before = (await tester.runAsync(() async {
+      final otherDb = AppDatabase.forTesting(NativeDatabase.memory());
+      final other = TripRepository(otherDb);
+      final theirs = await other.importTrip((await repo.exportTrip(tripId))!);
+      await (otherDb.update(otherDb.trips)..where((t) => t.id.equals(theirs)))
+          .write(const TripsCompanion(title: Value('Wetterstein')));
+      final merge = await repo.mergeTrip(
+        TripBundle.decode((await other.exportTrip(theirs))!),
+      );
+      await otherDb.close();
+      return merge.before;
+    }))!;
+    expect(await tester.runAsync(title), 'Wetterstein');
+    await pumpDetail(tester);
+
+    final menu = find.byIcon(Icons.more_vert).first;
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete trip'), findsOneWidget);
+    expect(find.text('Undo merge'), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+
+    ProviderScope.containerOf(
+      tester.element(find.byType(TripDetailScreen)),
+    ).read(lastMergeProvider.notifier).remember(before);
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Undo merge'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.text('Merge undone.'), findsOneWidget);
+    expect(await tester.runAsync(title), 'Karwendel');
   });
 }

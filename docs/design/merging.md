@@ -3,9 +3,9 @@
 Read this for combining two copies of one trip that were edited on different devices. The
 file such a copy travels in is the trip bundle ([`sharing.md`](sharing.md)).
 
-**Status: opening a file of a trip that is here already offers to merge it.** Conflicts are
-settled all one way, and there is no undo yet. `trip_merge.dart` is the merge,
-`trip_entries.dart` says what a trip looks like to it, `trip_history.dart` is how the
+**Status: opening a file of a trip that is here already offers to merge it**, with an
+overview first and an undo after. Files are exchanged by hand. `trip_merge.dart` is the
+merge, `trip_entries.dart` says what a trip looks like to it, `trip_history.dart` is how the
 history is stored and sent, and `trip_tidy.dart` makes the result a valid plan, all in
 `features/sharing/merge/`. `TripMergeDao` writes it into the rows.
 
@@ -69,6 +69,17 @@ history is stored and sent, and `trip_tidy.dart` makes the result a valid plan, 
   the entry that is left or else to the trip, since money must not vanish in a merge.
 - **A conflict is settled before deleted records are emptied** (`MergeResult.resolve`):
   keeping an entry where it was can need the option the other side deleted.
+- **The overview is the merge, not a guess at it**: `offerFor` runs the same code up to the
+  writing and compares the two plans (`trip_changes.dart`). It names the trip as it is
+  called here, since that says which one is about to change; a new title is one of the
+  changes. Conflicts start on this side's version. A new order is not listed, nor what comes
+  or goes with its owner.
+- **An undo restores rows and history, it is not an edit** (`TripMergeDao.undoMerge`). An
+  edit would reach the others and take back there what they had changed. As if the file had
+  never come, it can be merged again. Edits made after the merge are dropped, which the app
+  asks about, but may have been shared, so the device goes on under a new name
+  (`renewReplicaId`). What it needs stays in memory (`lastMergeProvider`): it holds the
+  deleted photos, and is for a mistake noticed right away.
 - **Not caught:** when one side moves an entry to another day and the other records its
   actual times, the times end up on the new day, where a move on one device drops them.
 - **Private are** tags, everything folded away, and when a row was created. A test fails on

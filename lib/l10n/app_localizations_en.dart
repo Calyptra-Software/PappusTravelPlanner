@@ -243,7 +243,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importTripFailed => 'Could not import this trip.';
 
   @override
-  String get mergeTripTitle => 'Merge trips?';
+  String get mergeTripTitle => 'Merge trips';
 
   @override
   String mergeTripMessage(String title) {
@@ -251,12 +251,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String mergeTripConflicts(int count) {
+  String mergeConflictsTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count details were changed on both sides. Keep:',
-      one: 'One detail was changed on both sides. Keep:',
+      other: '$count details were changed on both sides',
+      one: '1 detail was changed on both sides',
     );
     return '$_temp0';
   }
@@ -266,6 +266,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mergeKeepTheirs => 'The version from the file';
+
+  @override
+  String get mergeKeepAllMine => 'All mine';
+
+  @override
+  String get mergeKeepAllTheirs => 'All from the file';
+
+  @override
+  String get mergeChangesTitle => 'Changes from the file';
+
+  @override
+  String get mergeKeptTitle => 'Kept although deleted';
+
+  @override
+  String get mergeKeptDeletedHere => 'Deleted here, but changed in the file';
+
+  @override
+  String get mergeKeptDeletedThere => 'Deleted in the file, but changed here';
+
+  @override
+  String get mergeAdded => 'New';
+
+  @override
+  String get mergeDeleted => 'Will be deleted';
+
+  @override
+  String get mergeEmpty => 'Empty';
+
+  @override
+  String get mergeYes => 'Yes';
+
+  @override
+  String get mergeNo => 'No';
+
+  @override
+  String get mergeTypeEntry => 'Entry';
+
+  @override
+  String get mergeTypeGroup => 'Group';
+
+  @override
+  String get mergeTypeOption => 'Option';
+
+  @override
+  String get mergeTypeCost => 'Expense';
+
+  @override
+  String get mergeTypeAttachment => 'Attachment';
+
+  @override
+  String get mergeTypeChecklistItem => 'Checklist item';
+
+  @override
+  String get mergeTypeTrack => 'Line on the map';
+
+  @override
+  String get mergeTypeParticipant => 'Participant';
+
+  @override
+  String get mergeFieldName => 'Name';
+
+  @override
+  String get mergeFieldColor => 'Color';
+
+  @override
+  String get mergeFieldCover => 'Cover photo';
+
+  @override
+  String get mergeFieldTimes => 'Times';
+
+  @override
+  String get mergeFieldRoute => 'Route';
+
+  @override
+  String get mergeFieldDisplay => 'Display on the map';
+
+  @override
+  String get mergeFieldSplit => 'Split';
+
+  @override
+  String get mergeFieldPosition => 'Position';
+
+  @override
+  String get mergeFieldAssignment => 'Belongs to';
+
+  @override
+  String get mergeFieldDone => 'Ticked off';
 
   @override
   String get mergeTripAsCopy => 'Import as a copy';
@@ -278,6 +365,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mergeTripUnchanged => 'The file has nothing new.';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get undoMerge => 'Undo merge';
+
+  @override
+  String get undoMergeQuestion => 'Undo the merge?';
+
+  @override
+  String get undoMergeBody =>
+      'You have edited the trip since then. Those changes will be lost too.';
+
+  @override
+  String get undoMergeDone => 'Merge undone.';
+
+  @override
+  String get undoMergeFailed => 'Could not undo the merge.';
 
   @override
   String get fieldTitle => 'Title';

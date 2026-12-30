@@ -38,6 +38,8 @@ import '../../itinerary/presentation/item_form_sheet.dart';
 import '../../itinerary/widgets/alternative_card.dart';
 import '../../itinerary/widgets/itinerary_timeline.dart';
 import '../../itinerary/widgets/transport_mode.dart';
+import '../../sharing/application/last_merge.dart';
+import '../../sharing/presentation/undo_merge.dart';
 import '../../sharing/application/pdf_sections_provider.dart';
 import '../../sharing/presentation/pdf_sections_sheet.dart';
 import '../../sharing/trip_bundle.dart';
@@ -65,6 +67,7 @@ enum _TripAction {
   pdf,
   ics,
   gpx,
+  undoMerge,
   delete,
 }
 
@@ -693,6 +696,11 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   _exportIcs(context, ref, title);
                 case _TripAction.gpx:
                   _exportGpx(context, ref, title);
+                case _TripAction.undoMerge:
+                  undoLastMerge(
+                    context,
+                    ProviderScope.containerOf(context, listen: false),
+                  );
                 case _TripAction.delete:
                   _confirmDelete(context, ref);
               }
@@ -734,6 +742,8 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
               // line needs no dates to be a line, and a commute's route is
               // exactly the kind of thing worth opening somewhere else.
               _menuItem(_TripAction.gpx, Icons.timeline, l10n.exportGpx),
+              if (ref.read(lastMergeProvider)?.tripId == tripId)
+                _menuItem(_TripAction.undoMerge, Icons.undo, l10n.undoMerge),
               _menuItem(
                 _TripAction.delete,
                 Icons.delete_outline,
