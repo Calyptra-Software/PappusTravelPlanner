@@ -160,6 +160,47 @@ void main() {
     expect(choice()!.theirs, isEmpty);
   });
 
+  testWidgets('returns the changes that are not wanted', (tester) async {
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await bothEdit();
+    bool? isTicked(String text) => tester
+        .widget<CheckboxListTile>(
+          find.ancestor(
+            of: find.text(text),
+            matching: find.byType(CheckboxListTile),
+          ),
+        )
+        .value;
+
+    var choice = await open(tester);
+    expect(isTicked('Title: Rome → Roma'), isTrue);
+    await tester.tap(find.text('Title: Rome → Roma'));
+    await tester.pump();
+    expect(isTicked('Title: Rome → Roma'), isFalse);
+    // Each detail of an entry on its own.
+    await tester.tap(find.textContaining('80.00 → '));
+    await tester.pump();
+    expect(isTicked('Split: Unassigned → Paid by Bob'), isTrue);
+    await tester.tap(find.text('Merge'));
+    await tester.pumpAndSettle();
+    expect(choice()!.refused.map((c) => c.field), {'title', 'amount'});
+
+    choice = await open(tester);
+    await tester.tap(find.text('Take none'));
+    await tester.pump();
+    expect(isTicked('Participant: New'), isFalse);
+    await tester.tap(find.text('Title: Rome → Roma'));
+    await tester.pump();
+    expect(isTicked('Title: Rome → Roma'), isTrue);
+    expect(isTicked('Participant: New'), isFalse);
+    await tester.tap(find.text('Take all'));
+    await tester.tap(find.text('Merge'));
+    await tester.pumpAndSettle();
+    expect(choice()!.refused, isEmpty);
+  });
+
   testWidgets('says so when the file has nothing new', (tester) async {
     await open(tester);
     expect(

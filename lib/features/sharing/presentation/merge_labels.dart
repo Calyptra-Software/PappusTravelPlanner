@@ -5,6 +5,7 @@ import '../../../data/database/tables.dart' show kRoutineAnchorDay;
 import '../../../l10n/app_localizations.dart';
 import '../../itinerary/widgets/transport_mode.dart';
 import '../merge/trip_changes.dart';
+import '../merge/trip_refusals.dart' show ChangeKey;
 
 /// Puts the records and fields of a merge into words.
 ///
@@ -143,15 +144,27 @@ class MergeLabels {
     _ => null,
   };
 
-  /// What happened to one record, a line for each detail.
-  List<String> change(TripChange change) => switch (change.kind) {
-    TripChangeKind.added => ['${type(change.type)}: ${l10n.mergeAdded}'],
-    TripChangeKind.deleted => ['${type(change.type)}: ${l10n.mergeDeleted}'],
-    TripChangeKind.changed => [
-      for (final name in change.fields)
-        _detail(name, change.before[name], change.after[name]),
-    ],
-  };
+  /// What happened to one record, a line for each detail that can be refused.
+  Map<ChangeKey, String> change(TripChange change) {
+    final id = change.recordId;
+    return switch (change.kind) {
+      TripChangeKind.added => {
+        (recordId: id, field: null): '${type(change.type)}: ${l10n.mergeAdded}',
+      },
+      TripChangeKind.deleted => {
+        (recordId: id, field: null):
+            '${type(change.type)}: ${l10n.mergeDeleted}',
+      },
+      TripChangeKind.changed => {
+        for (final name in change.fields)
+          (recordId: id, field: name): _detail(
+            name,
+            change.before[name],
+            change.after[name],
+          ),
+      },
+    };
+  }
 
   String _detail(String name, Object? before, Object? after) {
     final label = field(name, before, after);

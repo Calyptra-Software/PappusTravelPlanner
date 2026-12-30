@@ -493,6 +493,24 @@ abstract class AppLocalizations {
   /// **'Changes from the file'**
   String get mergeChangesTitle;
 
+  /// No description provided for @mergeRefuseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What you leave out is also undone for the others once you send them the trip.'**
+  String get mergeRefuseHint;
+
+  /// No description provided for @mergeTakeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Take all'**
+  String get mergeTakeAll;
+
+  /// No description provided for @mergeTakeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Take none'**
+  String get mergeTakeNone;
+
   /// No description provided for @mergeKeptTitle.
   ///
   /// In en, this message translates to:

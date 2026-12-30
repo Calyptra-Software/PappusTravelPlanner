@@ -79,6 +79,7 @@ Future<void> importTripBytes(
       final (:before, :changed) = await repository.mergeTrip(
         bundle,
         theirs: theirs,
+        refused: choice.refused,
       );
       id = before.tripId;
       if (changed) {

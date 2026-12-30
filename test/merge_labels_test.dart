@@ -6,6 +6,7 @@ import 'package:travelplanner/data/database/daos/trip_merge_dao.dart';
 import 'package:travelplanner/features/sharing/merge/trip_changes.dart';
 import 'package:travelplanner/features/sharing/merge/trip_entries.dart';
 import 'package:travelplanner/features/sharing/merge/trip_merge.dart';
+import 'package:travelplanner/features/sharing/merge/trip_refusals.dart';
 import 'package:travelplanner/features/sharing/presentation/merge_labels.dart';
 import 'package:travelplanner/l10n/app_localizations.dart';
 
@@ -51,14 +52,15 @@ void main() {
   MergeLabels labels({bool isRoutine = false}) => MergeLabels(
     l10n,
     'en',
-    const TripMergeOffer(
+    TripMergeOffer(
       tripId: 1,
       title: 'Rome',
-      conflicts: [],
-      changes: [],
-      kept: [],
+      conflicts: const [],
+      changes: const [],
+      refusals: TripRefusals(const {}, const {}),
+      kept: const [],
       entries: entries,
-      currencies: {'EUR': CurrencyInfo(code: 'EUR', symbol: '€')},
+      currencies: const {'EUR': CurrencyInfo(code: 'EUR', symbol: '€')},
     ),
     isRoutine: isRoutine,
   );
@@ -121,6 +123,7 @@ void main() {
             after: {field: after},
           ),
         )
+        .values
         .single;
 
     Map<String, Object?> place(String day, {String? group, String? option}) => {

@@ -956,8 +956,8 @@ When the file holds a trip you already have, because you imported it from the sa
 sent it to them, the app offers to **merge** it instead of importing a copy. Changes from
 both sides are kept, and what one side deleted disappears, unless the other has edited it
 since. Where both changed the same detail, you choose for each whether your version or the
-one from the file counts. An overview shows all of it before anything happens. To go on
-together, send the merged trip back.
+one from the file counts. An overview shows all of it before anything happens, and you can
+untick what you do not want. Once you send the trip back, that is undone for the others too.
 
 **Undo** right after merging, or **Undo merge** in the trip's ⋮ menu until you close the
 app, puts your trip back to what it was.
