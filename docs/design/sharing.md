@@ -12,8 +12,11 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   minutes since midnight — which is exactly iCalendar's *floating* time (`DTSTART` with neither a
   `Z` nor a `TZID`), so nothing is converted and nothing can be converted wrongly. The exception
   is a leg between two time zones whose clocks differ: it goes out in UTC, since floating times
-  are read on one clock and would give it a wrong length or an end before its start. The price is
-  that the calendar shows it in the reader's zone. What a calendar
+  are read on one clock and would give it a wrong length or an end before its start. The price
+  is that the calendar shows it in the reader's zone, so the legs with zones in the same group
+  go out in UTC too: with only the Eurostar converted, the walk to St Pancras ended an hour
+  before it left. Everything outside such a group stays floating, since a place has no zone and
+  a lone tube ride in UTC would be sorted wrongly among the places around it. What a calendar
   cannot hold is dropped rather than faked: an untimed entry becomes an all-day event and thereby
   loses its `sortOrder` (a calendar orders by time or not at all), and groups, checklists,
   participants, and actual times have no mapping (costs ride along as description text, readable

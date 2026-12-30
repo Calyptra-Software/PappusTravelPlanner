@@ -227,7 +227,11 @@ void main() {
   });
 
   group('the calendar', () {
-    Future<List<String>> times(ItineraryItem item) async {
+    Future<List<String>> exported(
+      List<ItineraryItem> items, {
+      Set<int> grouped = const {},
+      Set<int> decided = const {},
+    }) async {
       final ics = buildTripIcs(
         bundle: TripBundle(
           schemaVersion: 50,
@@ -237,18 +241,33 @@ void main() {
             colorValue: 0,
             createdAt: DateTime.utc(2027),
           ),
-          items: [
-            BundleItem(
+          groups: const [BundleGroup(localId: 1)],
+          // A decision inside the group.
+          alternativeSets: [
+            BundleAlternativeSet(
               localId: 1,
-              date: item.date,
-              sortOrder: 0,
-              kind: item.kind,
-              startMinutes: item.startMinutes,
-              endMinutes: item.endMinutes,
-              endDayOffset: item.endDayOffset,
-              fromTimeZone: item.fromTimeZone,
-              toTimeZone: item.toTimeZone,
+              date: day,
+              groupLocalId: 1,
+              alternatives: const [
+                BundleAlternative(localId: 1, sortOrder: 0, chosen: true),
+              ],
             ),
+          ],
+          items: [
+            for (final item in items)
+              BundleItem(
+                localId: item.id,
+                groupLocalId: grouped.contains(item.id) ? 1 : null,
+                alternativeLocalId: decided.contains(item.id) ? 1 : null,
+                date: item.date,
+                sortOrder: 0,
+                kind: item.kind,
+                startMinutes: item.startMinutes,
+                endMinutes: item.endMinutes,
+                endDayOffset: item.endDayOffset,
+                fromTimeZone: item.fromTimeZone,
+                toTimeZone: item.toTimeZone,
+              ),
           ],
         ),
         l10n: await AppLocalizations.delegate.load(const Locale('en')),
@@ -259,6 +278,47 @@ void main() {
           if (line.startsWith('DTSTART') || line.startsWith('DTEND')) line,
       ];
     }
+
+    Future<List<String>> times(ItineraryItem item) => exported([item]);
+
+    test('gets the whole journey around such a leg as instants', () async {
+      const london = 'Europe/London';
+      const paris = 'Europe/Paris';
+      final walk = leg(start: 861, end: 870, from: london, to: london);
+      final train = leg(id: 2, start: 871, end: 1069, from: london, to: paris);
+      final metro = leg(id: 3, start: 1076, end: 1081, from: paris, to: paris);
+      final unzoned = leg(id: 4, start: 1090, end: 1100);
+      const walkInstants = [
+        'DTSTART:20270220T142100Z',
+        'DTEND:20270220T143000Z',
+      ];
+      const trainInstants = [
+        'DTSTART:20270220T143100Z',
+        'DTEND:20270220T164900Z',
+      ];
+
+      expect(
+        await exported(
+          [walk, train, metro, unzoned],
+          grouped: {1, 2, 4},
+          decided: {3},
+        ),
+        [
+          ...walkInstants,
+          ...trainInstants,
+          'DTSTART:20270220T165600Z',
+          'DTEND:20270220T170100Z',
+          'DTSTART:20270220T181000',
+          'DTEND:20270220T182000',
+        ],
+      );
+      // Outside the group, the walk stays with the places around it.
+      expect(await exported([walk, train], grouped: {2}), [
+        'DTSTART:20270220T142100',
+        'DTEND:20270220T143000',
+        ...trainInstants,
+      ]);
+    });
 
     test('gets a leg between two clocks as instants', () async {
       expect(await times(westward), [

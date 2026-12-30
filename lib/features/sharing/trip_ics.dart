@@ -34,7 +34,9 @@ const String tripIcsExtension = 'ics';
 /// - **A leg between two time zones is the exception** and is written in UTC
 ///   (`DTSTART:20260724T060000Z`). Floating times are all read on one clock, on
 ///   which such a leg is too long, too short or ends before it starts. The
-///   calendar shows it in the zone it is read in.
+///   calendar shows it in the zone it is read in, so the other legs of its
+///   group that know their zones go with it: left floating, they would stand
+///   hours away from the leg they connect to.
 /// - **An untimed entry becomes an all-day event**, since a calendar has no way
 ///   to say "some time this day, after that other thing". This is the one real
 ///   loss: `sortOrder` has no representation in iCalendar — a calendar orders by
@@ -84,6 +86,46 @@ class _TripIcsBuilder {
 
   /// Local ids of the chosen option of every decision — the ones that count.
   final Set<int> chosenBranchIds;
+
+  /// The live legs written as instants, by local id, each with its clocks: those
+  /// between two clocks that differ, and the legs with zones in one group with
+  /// such a leg.
+  late final Map<int, LegClocks> _instants = () {
+    final branchGroups = {
+      for (final set in bundle.alternativeSets)
+        for (final branch in set.alternatives) branch.localId: set.groupLocalId,
+    };
+    // A decision inside a group belongs to it, though its entries say only
+    // which option they are in.
+    int? groupOf(BundleItem i) =>
+        i.groupLocalId ?? branchGroups[i.alternativeLocalId];
+
+    final zoned = [
+      for (final item in bundle.items)
+        if (_itemIsLive(item))
+          if (LegClocks.of(
+                date: item.date,
+                fromTimeZone: item.fromTimeZone,
+                toTimeZone: item.toTimeZone,
+              )
+              case final clocks?)
+            (
+              item: item,
+              clocks: clocks,
+              // Without a time, noon stands in for it.
+              crosses: clocks.differAt(item.startMinutes ?? 12 * 60),
+            ),
+    ];
+    final crossing = {
+      for (final leg in zoned)
+        if (leg.crosses) ?groupOf(leg.item),
+    };
+    return {
+      for (final leg in zoned)
+        if (leg.crosses || crossing.contains(groupOf(leg.item)))
+          leg.item.localId: leg.clocks,
+    };
+  }();
 
   final StringBuffer _out = StringBuffer();
 
@@ -158,14 +200,7 @@ class _TripIcsBuilder {
       final endOnLine = end == null
           ? null
           : item.endDayOffset * kMinutesPerDay + end;
-      final clocks = LegClocks.of(
-        date: item.date,
-        fromTimeZone: item.fromTimeZone,
-        toTimeZone: item.toTimeZone,
-      );
-      // Two zones that agree need no instants: floating is right there and
-      // stays right on every device.
-      final instants = clocks != null && clocks.differAt(start) ? clocks : null;
+      final instants = _instants[item.localId];
       _line(
         'DTSTART',
         instants == null
@@ -316,7 +351,7 @@ class _TripIcsBuilder {
       '${_dateOnly(day)}T${_pad(minutes ~/ 60, 2)}${_pad(minutes % 60, 2)}00';
 
   /// `yyyyMMddTHHmmssZ` — DTSTAMP is always UTC, an event's own times only for a
-  /// leg between two time zones.
+  /// journey between two time zones.
   static String _utcStamp(DateTime t) {
     final u = t.toUtc();
     return '${_dateOnly(u)}T${_pad(u.hour, 2)}${_pad(u.minute, 2)}'
