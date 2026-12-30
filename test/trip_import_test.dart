@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:travelplanner/core/providers.dart';
 import 'package:travelplanner/data/database/app_database.dart';
 import 'package:travelplanner/data/repositories/trip_repository.dart';
+import 'package:travelplanner/features/sharing/merge/trip_merge.dart';
 import 'package:travelplanner/features/sharing/presentation/trip_import.dart';
 import 'package:travelplanner/features/sharing/trip_bundle.dart';
 import 'package:travelplanner/l10n/app_localizations.dart';
@@ -15,6 +17,7 @@ import 'package:travelplanner/l10n/app_localizations.dart';
 void main() {
   late AppDatabase db;
 
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
   tearDown(() => db.close());
 
@@ -38,7 +41,7 @@ void main() {
         GoRoute(
           path: '/trip/:id',
           builder: (context, state) =>
-              Text('trip ${state.pathParameters['id']}'),
+              Scaffold(body: Text('trip ${state.pathParameters['id']}')),
         ),
       ],
     );
@@ -120,5 +123,99 @@ void main() {
     expect(find.byType(SnackBar), findsOneWidget);
     final trips = await db.select(db.trips).get();
     expect(trips, isEmpty);
+  });
+
+  group('a trip that is here already', () {
+    /// A file of the trip 'Rome' here, which the other side has renamed 'Roma'
+    /// and which is called [mine] here by now.
+    Future<Uint8List> changedFile({String? mine}) async {
+      final other = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(other.close);
+      final repository = TripRepository(other);
+      final id = await other.tripDao.createTrip(
+        TripsCompanion.insert(title: 'Rome'),
+      );
+      await TripRepository(db).importTrip((await repository.exportTrip(id))!);
+      await other
+          .update(other.trips)
+          .write(const TripsCompanion(title: Value('Roma')));
+      if (mine != null) {
+        await db.update(db.trips).write(TripsCompanion(title: Value(mine)));
+      }
+      return (await repository.exportTrip(id))!;
+    }
+
+    Future<List<String>> titles() async => [
+      for (final trip in await db.select(db.trips).get()) trip.title,
+    ];
+
+    testWidgets('can be merged', (tester) async {
+      await pumpImporter(tester, await changedFile());
+      await tester.tap(find.text('import'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Rome'), findsOneWidget);
+      // Nothing to decide.
+      expect(find.byType(RadioListTile<MergeSide>), findsNothing);
+
+      await tester.tap(find.text('Merge'));
+      await tester.pumpAndSettle();
+      expect(find.text('trip 1'), findsOneWidget);
+      expect(find.text('Trip merged.'), findsOneWidget);
+      expect(await titles(), ['Roma']);
+    });
+
+    testWidgets('can be imported beside it', (tester) async {
+      await pumpImporter(tester, await changedFile());
+      await tester.tap(find.text('import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Import as a copy'));
+      await tester.pumpAndSettle();
+      expect(find.text('trip 2'), findsOneWidget);
+      expect(await titles(), ['Rome', 'Roma']);
+    });
+
+    testWidgets('is left alone on cancel', (tester) async {
+      await pumpImporter(tester, await changedFile());
+      await tester.tap(find.text('import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('import'), findsOneWidget);
+      expect(await titles(), ['Rome']);
+    });
+
+    for (final (choice, title) in [
+      (null, 'Rom'),
+      ('The version from the file', 'Roma'),
+    ]) {
+      testWidgets('asks whose version to keep: $title', (tester) async {
+        await pumpImporter(tester, await changedFile(mine: 'Rom'));
+        await tester.tap(find.text('import'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('One detail was changed'), findsOneWidget);
+        if (choice != null) {
+          await tester.tap(find.text(choice));
+          await tester.pump();
+        }
+        await tester.tap(find.text('Merge'));
+        await tester.pumpAndSettle();
+        expect(await titles(), [title]);
+      });
+    }
+
+    testWidgets('fits a narrow screen with large text', (tester) async {
+      tester.view
+        ..physicalSize = const Size(320, 480)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await pumpImporter(tester, await changedFile(mine: 'Rom'));
+      await tester.tap(find.text('import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Merge'));
+      await tester.pumpAndSettle();
+      expect(await titles(), ['Rom']);
+    });
   });
 }

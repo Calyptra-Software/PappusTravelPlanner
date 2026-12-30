@@ -51,7 +51,7 @@ class Device {
     final result = mergeDocs(share(), file, schema: schema);
     doc = choose == null
         ? result.doc
-        : result.doc.resolve({
+        : result.resolve({
             for (final c in result.conflicts) c: choose,
           }, replica: name);
     trip = doc.liveEntries(schema);
@@ -267,6 +267,28 @@ void main() {
       expect(a.trip, isNot(contains('g')));
       expect(a.read('x', 'place'), {'option': null, 'group': null});
     });
+  });
+
+  test('staying in an option that was deleted there brings it back', () {
+    final a = Device('a'), b = Device('b');
+    a.trip = {
+      'o1': const MergeEntry('option', {'label': 'Museum'}),
+      'o2': const MergeEntry('option', {'label': 'Beach'}),
+      'i': item('Lunch', option: 'o1'),
+    };
+    b.receive(a.share());
+    a.edit('i', 'place', {'option': 'o1', 'group': 'g'});
+    a.trip['g'] = const MergeEntry('group', {'label': null});
+    b.edit('i', 'place', {'option': 'o2', 'group': null});
+    b.trip.remove('o1');
+    for (final (device, file, side) in [
+      (a, b.share(), MergeSide.local),
+      (b, a.share(), MergeSide.remote),
+    ]) {
+      expect(device.receive(file, choose: side).conflicts, hasLength(1));
+      expect((device.read('i', 'place')! as Map)['option'], 'o1');
+      expect(device.read('o1', 'label'), 'Museum');
+    }
   });
 
   group('a newer app version', () {

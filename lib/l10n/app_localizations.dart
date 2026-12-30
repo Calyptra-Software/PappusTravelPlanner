@@ -445,6 +445,60 @@ abstract class AppLocalizations {
   /// **'Could not import this trip.'**
   String get importTripFailed;
 
+  /// No description provided for @mergeTripTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge trips?'**
+  String get mergeTripTitle;
+
+  /// No description provided for @mergeTripMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” is already here. Merging brings the changes from the file into it.'**
+  String mergeTripMessage(String title);
+
+  /// No description provided for @mergeTripConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One detail was changed on both sides. Keep:} other{{count} details were changed on both sides. Keep:}}'**
+  String mergeTripConflicts(int count);
+
+  /// No description provided for @mergeKeepMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My version'**
+  String get mergeKeepMine;
+
+  /// No description provided for @mergeKeepTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'The version from the file'**
+  String get mergeKeepTheirs;
+
+  /// No description provided for @mergeTripAsCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Import as a copy'**
+  String get mergeTripAsCopy;
+
+  /// No description provided for @mergeTripAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get mergeTripAction;
+
+  /// No description provided for @mergeTripSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip merged.'**
+  String get mergeTripSuccess;
+
+  /// No description provided for @mergeTripUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The file has nothing new.'**
+  String get mergeTripUnchanged;
+
   /// No description provided for @fieldTitle.
   ///
   /// In en, this message translates to:

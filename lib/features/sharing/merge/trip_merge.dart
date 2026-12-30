@@ -6,7 +6,7 @@
 ///
 /// The cycle on a device is: [MergeDoc.stamp] the trip as it is now against the
 /// last document, [mergeDocs] with a received one, optionally
-/// [MergeDoc.resolve], write [MergeDoc.liveEntries] back.
+/// [MergeResult.resolve], write [MergeDoc.liveEntries] back.
 library;
 
 /// Marks one round of edits on one device: a Lamport clock with the device's id
@@ -273,28 +273,6 @@ class MergeDoc {
     );
   }
 
-  /// Settles [choices] by hand, where the merge had picked the other side.
-  MergeDoc resolve(
-    Map<MergeConflict, MergeSide> choices, {
-    required String replica,
-  }) {
-    final stamp = _nextStamp(replica);
-    final updated = {...records};
-    var edited = false;
-    for (final MapEntry(key: conflict, value: side) in choices.entries) {
-      final record = updated[conflict.recordId]!;
-      final value = conflict.valueOf(side);
-      if (jsonEquals(record.fields[conflict.field]!.value, value)) continue;
-      updated[conflict.recordId] = record._with(
-        fields: {...record.fields, conflict.field: MergeField(value, stamp)},
-        touched: record.touched.including(stamp),
-      );
-      edited = true;
-    }
-    if (!edited) return this;
-    return MergeDoc(seen: seen.including(stamp), records: updated);
-  }
-
   /// This document without any knowledge of the records in [ids]. Unlike
   /// records missing from what is stamped, they do not count as deleted.
   MergeDoc forget(Set<String> ids) => MergeDoc(
@@ -369,15 +347,50 @@ class MergeRestoration {
 }
 
 class MergeResult {
-  const MergeResult({
+  const MergeResult._({
     required this.doc,
     required this.conflicts,
     required this.restorations,
+    required this._joined,
+    required this._schema,
   });
 
   final MergeDoc doc;
   final List<MergeConflict> conflicts;
   final List<MergeRestoration> restorations;
+
+  /// [doc]'s records with the values of those that do not exist.
+  final Map<String, MergeRecord> _joined;
+  final MergeSchema _schema;
+
+  /// [doc] with [choices] settled by hand, where the merge had picked the other
+  /// side.
+  ///
+  /// A choice can need a record that [doc] no longer has, such as the option an
+  /// entry stays in, so this starts from before the deleted ones were emptied.
+  MergeDoc resolve(
+    Map<MergeConflict, MergeSide> choices, {
+    required String replica,
+  }) {
+    final stamp = doc._nextStamp(replica);
+    final updated = {..._joined};
+    var edited = false;
+    for (final MapEntry(key: conflict, value: side) in choices.entries) {
+      final record = updated[conflict.recordId]!;
+      final value = conflict.valueOf(side);
+      if (jsonEquals(record.fields[conflict.field]!.value, value)) continue;
+      updated[conflict.recordId] = record._with(
+        fields: {...record.fields, conflict.field: MergeField(value, stamp)},
+        touched: record.touched.including(stamp),
+      );
+      edited = true;
+    }
+    if (!edited) return doc;
+    return MergeDoc(
+      seen: doc.seen.including(stamp),
+      records: _settle(updated, _schema),
+    );
+  }
 }
 
 /// Merges two copies of the same trip. Both must have been stamped, or edits
@@ -443,10 +456,12 @@ MergeResult mergeDocs(
     }
   }
 
-  return MergeResult(
+  return MergeResult._(
     doc: MergeDoc(seen: local.seen.join(remote.seen), records: records),
     conflicts: conflicts,
     restorations: restorations,
+    joined: joined,
+    schema: schema,
   );
 }
 

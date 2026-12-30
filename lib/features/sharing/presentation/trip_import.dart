@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/providers.dart';
 import '../../../l10n/app_localizations.dart';
 import '../trip_bundle.dart';
+import 'merge_trip_dialog.dart';
 
 /// Desktop platforms use file_selector (like the database open in settings) so
 /// the chooser parents to the app window on Linux; mobile/web use file_picker.
@@ -39,7 +40,8 @@ Future<void> pickAndImportTrip(BuildContext context, WidgetRef ref) async {
   await importTripBytes(context, ref, bytes);
 }
 
-/// Imports a shared trip bundle's [bytes] as a new trip and opens it. The single
+/// Imports a shared trip bundle's [bytes] and opens the trip: as a new one, or
+/// merged into the copy that is here already, if the user wants that. The single
 /// entry point for both the manual file picker and opening a received `.tpt`
 /// file, so both surface the same localized errors: an invalid file, or one
 /// shared from a newer app version.
@@ -52,10 +54,32 @@ Future<void> importTripBytes(
   final router = GoRouter.of(context);
   final messenger = ScaffoldMessenger.of(context);
   try {
-    final id = await ref.read(repositoryProvider).importTrip(bytes);
+    final repository = ref.read(repositoryProvider);
+    final bundle = TripBundle.decode(bytes);
+    final offer = await repository.mergeOffer(bundle);
+    var choice = const MergeTripChoice.copy();
+    if (offer != null) {
+      if (!context.mounted) return;
+      final chosen = await showMergeTripDialog(context, offer);
+      if (chosen == null) return;
+      choice = chosen;
+    }
+
+    final int id;
+    final String message;
+    if (choice.prefer case final prefer?) {
+      final merged = await repository.mergeTrip(bundle, prefer: prefer);
+      id = merged.tripId;
+      message = merged.changed
+          ? l10n.mergeTripSuccess
+          : l10n.mergeTripUnchanged;
+    } else {
+      id = await repository.importBundle(bundle);
+      message = l10n.importTripSuccess;
+    }
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.importTripSuccess)));
+      ..showSnackBar(SnackBar(content: Text(message)));
     router.go('/trip/$id');
   } on IncompatibleBundleException {
     messenger.showSnackBar(SnackBar(content: Text(l10n.importTripTooNew)));

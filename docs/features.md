@@ -942,6 +942,17 @@ or a mail attachment, goes straight into the same import.
 Either way the bundle recreates the trip with its itinerary, decisions, groups, costs,
 checklists, and tags. A **routine** shares just as well as a dated trip.
 
+#### Editing a trip together
+
+When the file holds a trip you already have, because you imported it from the same person or
+sent it to them, the app offers to **merge** it instead of importing a copy. Changes from
+both sides are kept, and what one side deleted disappears, unless the other has edited it
+since. Where both changed the same detail, you choose whether your version or the one from
+the file counts. To go on together, send the merged trip back.
+
+Tags, and what you have folded away, stay your own. Everyone needs a version of the app that
+can merge, and copies shared with an older one cannot be merged.
+
 The format is independent of the local database's IDs, so sender and recipient need no
 matching data: a currency or a transport mode the recipient does not have is created from
 the bundle, and one they already have keeps their own symbol and rate. A bundle only stamps

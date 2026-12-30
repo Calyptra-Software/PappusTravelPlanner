@@ -247,6 +247,43 @@ class AppLocalizationsDe extends AppLocalizations {
   String get importTripFailed => 'Diese Reise konnte nicht importiert werden.';
 
   @override
+  String get mergeTripTitle => 'Reisen zusammenführen?';
+
+  @override
+  String mergeTripMessage(String title) {
+    return '„$title“ gibt es hier schon. Beim Zusammenführen werden die Änderungen aus der Datei übernommen.';
+  }
+
+  @override
+  String mergeTripConflicts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Angaben wurden auf beiden Seiten geändert. Behalten:',
+      one: 'Eine Angabe wurde auf beiden Seiten geändert. Behalten:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mergeKeepMine => 'Meine Version';
+
+  @override
+  String get mergeKeepTheirs => 'Version aus der Datei';
+
+  @override
+  String get mergeTripAsCopy => 'Als Kopie importieren';
+
+  @override
+  String get mergeTripAction => 'Zusammenführen';
+
+  @override
+  String get mergeTripSuccess => 'Reise zusammengeführt.';
+
+  @override
+  String get mergeTripUnchanged => 'Die Datei enthält nichts Neues.';
+
+  @override
   String get fieldTitle => 'Titel';
 
   @override

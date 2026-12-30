@@ -100,6 +100,21 @@
   "importTripInvalid": "This file isn't a valid shared trip.",
   "importTripTooNew": "This trip was shared from a newer version of the app. Please update to import it.",
   "importTripFailed": "Could not import this trip.",
+  "mergeTripTitle": "Merge trips?",
+  "mergeTripMessage": "“{title}” is already here. Merging brings the changes from the file into it.",
+  "@mergeTripMessage": {
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "mergeTripConflicts": "{count, plural, =1{One detail was changed on both sides. Keep:} other{{count} details were changed on both sides. Keep:}}",
+  "@mergeTripConflicts": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "mergeKeepMine": "My version",
+  "mergeKeepTheirs": "The version from the file",
+  "mergeTripAsCopy": "Import as a copy",
+  "mergeTripAction": "Merge",
+  "mergeTripSuccess": "Trip merged.",
+  "mergeTripUnchanged": "The file has nothing new.",
   "fieldTitle": "Title",
   "titleHint": "e.g. Summer in Italy",
   "titleValidator": "Enter a title",
