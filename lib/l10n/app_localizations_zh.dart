@@ -241,6 +241,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importTripFailed => '无法导入此旅行。';
 
   @override
+  String get mergeTripTitle => 'Merge trips?';
+
+  @override
+  String mergeTripMessage(String title) {
+    return '“$title” is already here. Merging brings the changes from the file into it.';
+  }
+
+  @override
+  String mergeTripConflicts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count details were changed on both sides. Keep:',
+      one: 'One detail was changed on both sides. Keep:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mergeKeepMine => 'My version';
+
+  @override
+  String get mergeKeepTheirs => 'The version from the file';
+
+  @override
+  String get mergeTripAsCopy => 'Import as a copy';
+
+  @override
+  String get mergeTripAction => 'Merge';
+
+  @override
+  String get mergeTripSuccess => 'Trip merged.';
+
+  @override
+  String get mergeTripUnchanged => 'The file has nothing new.';
+
+  @override
   String get fieldTitle => '标题';
 
   @override

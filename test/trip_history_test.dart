@@ -7,13 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:travelplanner/data/database/app_database.dart';
-import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/features/sharing/merge/trip_entries.dart';
 import 'package:travelplanner/features/sharing/merge/trip_history.dart';
 import 'package:travelplanner/features/sharing/merge/trip_merge.dart';
 import 'package:travelplanner/features/sharing/trip_bundle.dart';
 
-import 'currency_fixture.dart';
+import 'support/shared_trip.dart';
 
 /// Sharing a trip gives it an identity and a history, and importing the file
 /// takes both over (`docs/design/merging.md`).
@@ -39,7 +38,7 @@ void main() {
       doc.liveEntries(tripMergeSchema).values.where((e) => e.type == type);
 
   test('an imported trip has the history of the one that was sent', () async {
-    final file = await share(a, await _createTrip(a));
+    final file = await share(a, await createSharedTrip(a));
     final copy = await share(b, await b.sharingDao.importTrip(file));
     // Nothing changed, so the recipient has no edit to their name.
     expect(docOf(copy).seen, docOf(file).seen);
@@ -51,7 +50,7 @@ void main() {
   });
 
   test('two edited copies merge', () async {
-    final tripA = await _createTrip(a);
+    final tripA = await createSharedTrip(a);
     final tripB = await b.sharingDao.importTrip(await share(a, tripA));
     await (a.update(a.itineraryItems)
           ..where((i) => i.title.equals('Colosseum')))
@@ -86,13 +85,13 @@ void main() {
   });
 
   test('sharing again changes nothing unless the trip did', () async {
-    final tripId = await _createTrip(a);
+    final tripId = await createSharedTrip(a);
     final first = await share(a, tripId);
     expect((await share(a, tripId)).history, first.history);
   });
 
   test('something new and something deleted are recognized', () async {
-    final tripId = await _createTrip(a);
+    final tripId = await createSharedTrip(a);
     final before = docOf(await share(a, tripId));
     await (a.delete(a.costs)..where((c) => c.reason.equals('Tickets'))).go();
     await a.tripDao.addParticipant(tripId, 'Carol');
@@ -102,7 +101,7 @@ void main() {
   });
 
   test('nothing deleted can still be read in the file', () async {
-    final tripId = await _createTrip(a);
+    final tripId = await createSharedTrip(a);
     await share(a, tripId);
     await (a.delete(
       a.itineraryItems,
@@ -116,7 +115,7 @@ void main() {
   });
 
   test('an older app reads the file as it always did', () async {
-    final tripId = await _createTrip(a);
+    final tripId = await createSharedTrip(a);
     final plain = (await a.sharingDao.exportTrip(tripId))!;
     final shared = await share(a, tripId);
     expect(shared.formatVersion, plain.formatVersion);
@@ -127,7 +126,7 @@ void main() {
   });
 
   test('exports other than sharing leave no trace', () async {
-    final tripId = await _createTrip(a);
+    final tripId = await createSharedTrip(a);
     final plain = utf8.decode(
       (await a.sharingDao.exportTrip(tripId))!.encode(),
     );
@@ -136,7 +135,7 @@ void main() {
   });
 
   test('a trip that is already here is imported as its own copy', () async {
-    final file = await share(a, await _createTrip(a));
+    final file = await share(a, await createSharedTrip(a));
     await b.sharingDao.importTrip(file);
     final second = await b.sharingDao.importTrip(file);
     expect(await b.select(b.tripHistories).get(), hasLength(1));
@@ -147,7 +146,7 @@ void main() {
   });
 
   test('a duplicate of a shared trip has an identity of its own', () async {
-    final tripId = await _createTrip(a);
+    final tripId = await createSharedTrip(a);
     final original = TripHistory.of(await share(a, tripId))!;
     final copy = await a.tripPlanDao.duplicateTrip(
       tripId,
@@ -165,14 +164,14 @@ void main() {
   });
 
   test('deleting the trip deletes its history', () async {
-    final tripId = await _createTrip(a);
+    final tripId = await createSharedTrip(a);
     await share(a, tripId);
     await a.tripDao.deleteTrip(tripId);
     expect(await a.select(a.tripHistories).get(), isEmpty);
   });
 
   test('a photo that could not be read is not taken for deleted', () async {
-    final file = await share(a, await _createTrip(a));
+    final file = await share(a, await createSharedTrip(a));
     final json = file.toJson();
     (json['attachments'] as List).cast<Map<String, dynamic>>().single['bytes'] =
         '%';
@@ -203,7 +202,7 @@ void main() {
     };
     for (final MapEntry(key: name, value: damage) in damages.entries) {
       test(name, () async {
-        final file = await share(a, await _createTrip(a));
+        final file = await share(a, await createSharedTrip(a));
         final json = jsonDecode(utf8.decode(file.encode()));
         damage((json as Map<String, dynamic>)['history']);
         await b.sharingDao.importTrip(TripBundle.fromJson(json));
@@ -285,7 +284,7 @@ void main() {
 
     test('a restored backup does not edit under a used name', () async {
       var db = AppDatabase.forTesting(NativeDatabase(file));
-      final tripId = await _createTrip(db);
+      final tripId = await createSharedTrip(db);
       await share(db, tripId);
       await db.close();
       final backup = file.readAsBytesSync();
@@ -310,7 +309,7 @@ void main() {
 
     test('v47 -> v48 keeps the trips and can share them', () async {
       var db = AppDatabase.forTesting(NativeDatabase(file));
-      final tripId = await _createTrip(db);
+      final tripId = await createSharedTrip(db);
       final before = (await db.sharingDao.exportTrip(tripId))!.encode();
       await db.close();
       sqlite3.open(file.path)
@@ -334,113 +333,3 @@ Object? _without(Object? json, Set<String> keys) => switch (json) {
   final List<dynamic> list => [for (final e in list) _without(e, keys)],
   _ => json,
 };
-
-/// A trip holding at least one of everything that is merged.
-Future<int> _createTrip(AppDatabase db) async {
-  final day = DateTime(2026, 5, 1);
-  final tripId = await db.tripDao.createTrip(
-    TripsCompanion.insert(
-      title: 'Rome',
-      destination: const Value('Italy'),
-      startDate: Value(day),
-      endDate: Value(DateTime(2026, 5, 7)),
-    ),
-  );
-  Future<int> item(
-    String title, {
-    ItemKind kind = ItemKind.place,
-    int? option,
-  }) => db
-      .into(db.itineraryItems)
-      .insert(
-        ItineraryItemsCompanion.insert(
-          tripId: tripId,
-          date: day,
-          kind: kind,
-          title: Value(title),
-          alternativeId: Value(option),
-          lat: const Value(41.89),
-          lon: const Value(12.0),
-          startMinutes: const Value(600),
-        ),
-      );
-  final place = await item('Colosseum');
-  final leg = await item('Train', kind: ItemKind.transport);
-  final groupId = await db.groupDao.groupItems(place, leg);
-
-  final set = await db
-      .into(db.alternativeSets)
-      .insert(AlternativeSetsCompanion.insert(tripId: tripId, date: day));
-  for (final (i, label) in ['Museum', 'Beach'].indexed) {
-    final option = await db
-        .into(db.alternatives)
-        .insert(
-          AlternativesCompanion.insert(
-            setId: set,
-            label: Value(label),
-            sortOrder: Value(i),
-            chosen: Value(i == 1),
-          ),
-        );
-    await item(label, option: option);
-  }
-
-  await db
-      .into(db.tracks)
-      .insert(
-        TracksCompanion.insert(
-          itemId: leg,
-          points: '_p~iF~ps|U_ulLnnqC',
-          source: const Value(TrackSource.recorded),
-        ),
-      );
-  final photo = await db
-      .into(db.attachments)
-      .insert(
-        AttachmentsCompanion.insert(
-          tripId: Value(tripId),
-          kind: AttachmentKind.photo,
-          mimeType: 'image/jpeg',
-          byteSize: 3,
-        ),
-      );
-  await db
-      .into(db.attachmentBlobs)
-      .insert(
-        AttachmentBlobsCompanion.insert(
-          attachmentId: Value(photo),
-          bytes: Uint8List.fromList([1, 2, 3]),
-        ),
-      );
-  await (db.update(db.trips)..where((t) => t.id.equals(tripId))).write(
-    TripsCompanion(coverAttachmentId: Value(photo)),
-  );
-
-  await db.tripDao.addParticipant(tripId, 'Bob');
-  await db.tripDao.addParticipant(tripId, 'Alice');
-  final cost = await db.costDao.addCost(
-    CostsCompanion.insert(
-      itemId: Value(place),
-      amountMinor: 1600,
-      currency: eurId,
-      reason: 'Tickets',
-      paidBy: const Value('Alice'),
-    ),
-  );
-  await db.costDao.setBeneficiaries(cost, ['Bob', 'Alice']);
-  await db.costDao.addCost(
-    CostsCompanion.insert(
-      groupId: Value(groupId),
-      amountMinor: 8000,
-      currency: usdId,
-      reason: 'Train',
-    ),
-  );
-  final checklist = await db.checklistDao.addChecklist(
-    ChecklistsCompanion.insert(tripId: tripId, title: const Value('Packing')),
-  );
-  await db.checklistDao.addItem(
-    ChecklistItemsCompanion.insert(checklistId: checklist, label: 'Passport'),
-  );
-  return tripId;
-}

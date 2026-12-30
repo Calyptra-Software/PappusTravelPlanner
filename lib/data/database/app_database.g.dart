@@ -11087,6 +11087,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this as AppDatabase,
   );
   late final SharingDao sharingDao = SharingDao(this as AppDatabase);
+  late final TripMergeDao tripMergeDao = TripMergeDao(this as AppDatabase);
   late final TransportModeDao transportModeDao = TransportModeDao(
     this as AppDatabase,
   );

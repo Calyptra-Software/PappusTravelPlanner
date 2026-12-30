@@ -18,6 +18,7 @@ import 'daos/track_dao.dart';
 import 'daos/visited_country_dao.dart';
 import 'daos/transport_mode_dao.dart';
 import 'daos/trip_dao.dart';
+import 'daos/trip_merge_dao.dart';
 import 'daos/trip_plan_dao.dart';
 import 'tables.dart';
 
@@ -76,6 +77,7 @@ const int kApplicationId = 0x5452504C;
     AttachmentDao,
     VisitedCountryDao,
     SharingDao,
+    TripMergeDao,
     TransportModeDao,
     CurrencyDao,
     TripPlanDao,

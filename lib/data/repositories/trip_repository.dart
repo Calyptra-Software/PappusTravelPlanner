@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 import 'package:latlong2/latlong.dart';
 
+import '../../features/sharing/merge/trip_merge.dart' show MergeSide;
 import '../../features/sharing/trip_bundle.dart';
 import '../database/app_database.dart';
+import '../database/daos/trip_merge_dao.dart' show TripMergeOffer;
 import '../database/tables.dart';
 import '../database/daos/attachment_dao.dart'
     show AttachmentTally, CoverCandidate;
@@ -704,5 +706,21 @@ class TripRepository {
   /// Throws [FormatException] if the bytes aren't a valid bundle, or
   /// [IncompatibleBundleException] if they came from a newer app version.
   Future<int> importTrip(Uint8List bytes) =>
-      _db.sharingDao.importTrip(TripBundle.decode(bytes));
+      importBundle(TripBundle.decode(bytes));
+
+  /// [importTrip] for a bundle that has been read already.
+  Future<int> importBundle(TripBundle bundle) =>
+      _db.sharingDao.importTrip(bundle);
+
+  /// The trip here that [bundle] can be merged into, or null when it is not a
+  /// copy of any. Throws [IncompatibleBundleException] like [importTrip].
+  Future<TripMergeOffer?> mergeOffer(TripBundle bundle) =>
+      _db.tripMergeDao.offerFor(bundle);
+
+  /// Merges [bundle] into the trip here that it is a copy of, keeping
+  /// [prefer]'s version of what both sides changed.
+  Future<({int tripId, bool changed})> mergeTrip(
+    TripBundle bundle, {
+    required MergeSide prefer,
+  }) => _db.tripMergeDao.mergeTrip(bundle, prefer: prefer);
 }

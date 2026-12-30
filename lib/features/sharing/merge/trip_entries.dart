@@ -98,7 +98,7 @@ Map<String, Object?> _drop(
   if (id is! String || isLive(id)) return fields;
   return {
     ...fields,
-    field: {...fields[field]! as Map, part: null},
+    field: <String, Object?>{...(fields[field]! as Map).cast(), part: null},
   };
 }
 
@@ -221,7 +221,7 @@ Map<String, MergeEntry> tripEntries(
         'item': uid,
         'order': t.sortOrder,
         'name': t.name,
-        'line': {'source': t.source.name, 'hash': _lineHash(t)},
+        'line': {'source': t.source.name, 'hash': lineHash(t)},
         'display': t.display.name,
       });
     }
@@ -261,10 +261,9 @@ Map<String, MergeEntry> tripEntries(
   }
 
   for (final name in bundle.participants) {
-    entries['participant:${_hash('$tripUid $name')}'] = MergeEntry(
-      'participant',
-      {'name': name},
-    );
+    entries[participantId(tripUid, name)] = MergeEntry('participant', {
+      'name': name,
+    });
   }
 
   final trip = bundle.trip;
@@ -282,13 +281,18 @@ Map<String, MergeEntry> tripEntries(
   return entries;
 }
 
+/// The id of the participant [name] in the trip [tripUid].
+String participantId(String tripUid, String name) =>
+    'participant:${_hash('$tripUid $name')}';
+
 /// The calendar day [date] is, as `2027-02-20`.
 String civilDay(DateTime date) {
   String pad(int value, int width) => '$value'.padLeft(width, '0');
   return '${pad(date.year, 4)}-${pad(date.month, 2)}-${pad(date.day, 2)}';
 }
 
-String _lineHash(BundleTrack track) =>
+/// Stands for the line itself, which is too long to be kept in a history.
+String lineHash(BundleTrack track) =>
     _hash('${track.points}\n${track.elevations ?? ''}');
 
 /// Short, but long enough that two values never share one by accident.

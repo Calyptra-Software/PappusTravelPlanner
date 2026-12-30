@@ -73,6 +73,21 @@
   "importTripInvalid": "Diese Datei ist keine gültige geteilte Reise.",
   "importTripTooNew": "Diese Reise wurde mit einer neueren Version der App geteilt. Bitte aktualisiere die App, um sie zu importieren.",
   "importTripFailed": "Diese Reise konnte nicht importiert werden.",
+  "mergeTripTitle": "Reisen zusammenführen?",
+  "mergeTripMessage": "„{title}“ gibt es hier schon. Beim Zusammenführen werden die Änderungen aus der Datei übernommen.",
+  "@mergeTripMessage": {
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "mergeTripConflicts": "{count, plural, =1{Eine Angabe wurde auf beiden Seiten geändert. Behalten:} other{{count} Angaben wurden auf beiden Seiten geändert. Behalten:}}",
+  "@mergeTripConflicts": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "mergeKeepMine": "Meine Version",
+  "mergeKeepTheirs": "Version aus der Datei",
+  "mergeTripAsCopy": "Als Kopie importieren",
+  "mergeTripAction": "Zusammenführen",
+  "mergeTripSuccess": "Reise zusammengeführt.",
+  "mergeTripUnchanged": "Die Datei enthält nichts Neues.",
   "fieldTitle": "Titel",
   "titleHint": "z. B. Sommer in Italien",
   "titleValidator": "Bitte einen Titel eingeben",

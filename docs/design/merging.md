@@ -3,9 +3,11 @@
 Read this for combining two copies of one trip that were edited on different devices. The
 file such a copy travels in is the trip bundle ([`sharing.md`](sharing.md)).
 
-**Status: a shared trip carries its history, but nothing merges yet.** `trip_merge.dart` is
-the merge, `trip_entries.dart` says what a trip looks like to it, and `trip_history.dart` is
-how the history is stored and sent, all in `features/sharing/merge/`.
+**Status: opening a file of a trip that is here already offers to merge it.** Conflicts are
+settled all one way, and there is no undo yet. `trip_merge.dart` is the merge,
+`trip_entries.dart` says what a trip looks like to it, `trip_history.dart` is how the
+history is stored and sent, and `trip_tidy.dart` makes the result a valid plan, all in
+`features/sharing/merge/`. `TripMergeDao` writes it into the rows.
 
 - **The unit is a trip, passed around as whole files.** A shared database file cannot work:
   a file syncer or cloud folder keeps one version of it and drops the other, and it would
@@ -54,10 +56,28 @@ how the history is stored and sent, all in `features/sharing/merge/`.
   not reach the others as a deletion.
 - **In a `.tpt` the history holds stamps, not values**, which are in the trip beside it. A
   line is represented by its hash and a photo by its id, as its bytes never change.
+- **A merge changes rows in place** (`TripMergeDao`), so that what is private stays, and
+  deletes last: deletions cascade, and by then everything that stays has been moved off what
+  goes. What a document does not hold (a photo's bytes, a line's points, when a row was
+  created) comes from the file. A leg keeps its `sourceTripId` only while day, times, mode
+  and ends are the same, or a refresh would read another ride's times onto it.
+- **Edits that are fine on their own can combine into a plan the app never writes**: a
+  decision with one option, a run split between a day and an option, two entries in one
+  slot. `tidyTrip` settles that the way `GroupDao` and `AlternativeDao` do after a deletion.
+  It works on the merged entries, before anything is written, and breaks ties by id, never
+  by row: every device has to arrive at the same plan. Shared costs whose run is gone go to
+  the entry that is left or else to the trip, since money must not vanish in a merge.
+- **A conflict is settled before deleted records are emptied** (`MergeResult.resolve`):
+  keeping an entry where it was can need the option the other side deleted.
+- **Not caught:** when one side moves an entry to another day and the other records its
+  actual times, the times end up on the new day, where a move on one device drops them.
 - **Private are** tags, everything folded away, and when a row was created. A test fails on
   a new column until somebody has decided which side it is on.
 - **A day is compared as a calendar day** (`civilDay`), since the instant of its midnight
   differs between two devices in different time zones.
+- `trip_merge_dao_test.dart` makes random edits through the DAOs on three databases and
+  checks after every merge that the plan keeps the app's rules and that the history says
+  what the rows say. `MERGE_SEEDS` and `MERGE_FIRST` (`--dart-define`) run more of them.
 - `trip_merge_test.dart` plays random histories, with stale files and repeated deliveries,
   and checks that every device ends in the same, complete trip. Extend its model when a
   record type gets a rule of its own.
