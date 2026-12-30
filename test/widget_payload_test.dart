@@ -6,6 +6,8 @@ import 'package:travelplanner/features/home_widget/widget_payload.dart';
 import 'package:travelplanner/features/itinerary/day_blocks.dart';
 import 'package:travelplanner/l10n/app_localizations_en.dart';
 
+import 'support/dst.dart';
+
 void main() {
   final l10n = AppLocalizationsEn();
   final now = DateTime(2026, 7, 5, 10);
@@ -85,6 +87,51 @@ void main() {
       expect(isTripOngoing(t, DateTime(2026, 7, 12, 0, 1)), isFalse);
     });
   });
+
+  // The clocks go forward on 29 March 2026, a day of 23 hours.
+  group('the countdown across a change of clocks', () {
+    String countdown(DateTime now, {required DateTime start, DateTime? end}) =>
+        buildWidgetPayload(
+          [trip(id: 1, title: 'T', start: start, end: end)],
+          const [],
+          now,
+          l10n,
+          'en',
+        ).countdown;
+
+    test('to the start', () {
+      expect(
+        countdown(DateTime(2026, 3, 27, 10), start: DateTime(2026, 3, 30)),
+        'in 3 days',
+      );
+      expect(
+        countdown(DateTime(2026, 3, 29, 10), start: DateTime(2026, 3, 30)),
+        'Starts tomorrow',
+      );
+    });
+
+    test('during the trip', () {
+      expect(
+        countdown(
+          DateTime(2026, 3, 30, 10),
+          start: DateTime(2026, 3, 28),
+          end: DateTime(2026, 3, 31),
+        ),
+        'Day 3 of 4',
+      );
+    });
+
+    test('since the end', () {
+      expect(
+        countdown(DateTime(2026, 3, 30, 10), start: DateTime(2026, 3, 29)),
+        'Ended yesterday',
+      );
+      expect(
+        countdown(DateTime(2026, 4, 1, 10), start: DateTime(2026, 3, 28)),
+        'Ended 4 days ago',
+      );
+    });
+  }, skip: skipWithoutEuropeanDst);
 
   group('pickFeaturedTrip', () {
     test('prefers an ongoing trip over a sooner-starting upcoming one', () {
