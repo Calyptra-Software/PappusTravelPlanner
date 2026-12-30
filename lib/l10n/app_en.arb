@@ -143,7 +143,7 @@
   "mergeTripAsCopy": "Import as a copy",
   "mergeTripAction": "Merge",
   "mergeTripSuccess": "Trip merged.",
-  "mergeTripUnchanged": "The file has nothing new.",
+  "mergeTripUnchanged": "All changes in this file have already been taken into account.",
   "undo": "Undo",
   "undoMerge": "Undo merge",
   "undoMergeQuestion": "Undo the merge?",

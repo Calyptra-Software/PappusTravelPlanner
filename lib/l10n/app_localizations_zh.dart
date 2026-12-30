@@ -362,7 +362,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mergeTripSuccess => 'Trip merged.';
 
   @override
-  String get mergeTripUnchanged => 'The file has nothing new.';
+  String get mergeTripUnchanged =>
+      'All changes in this file have already been taken into account.';
 
   @override
   String get undo => 'Undo';

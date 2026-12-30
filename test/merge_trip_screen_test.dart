@@ -162,6 +162,11 @@ void main() {
 
   testWidgets('says so when the file has nothing new', (tester) async {
     await open(tester);
-    expect(find.text('The file has nothing new.'), findsOneWidget);
+    expect(
+      find.text(
+        'All changes in this file have already been taken into account.',
+      ),
+      findsOneWidget,
+    );
   });
 }

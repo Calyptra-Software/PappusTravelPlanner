@@ -670,7 +670,7 @@ abstract class AppLocalizations {
   /// No description provided for @mergeTripUnchanged.
   ///
   /// In en, this message translates to:
-  /// **'The file has nothing new.'**
+  /// **'All changes in this file have already been taken into account.'**
   String get mergeTripUnchanged;
 
   /// No description provided for @undo.

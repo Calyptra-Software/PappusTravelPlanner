@@ -116,7 +116,7 @@
   "mergeTripAsCopy": "Als Kopie importieren",
   "mergeTripAction": "Zusammenführen",
   "mergeTripSuccess": "Reise zusammengeführt.",
-  "mergeTripUnchanged": "Die Datei enthält nichts Neues.",
+  "mergeTripUnchanged": "Alle Änderungen aus dieser Datei wurden bereits berücksichtigt.",
   "undo": "Rückgängig",
   "undoMerge": "Zusammenführen rückgängig machen",
   "undoMergeQuestion": "Zusammenführen rückgängig machen?",

@@ -370,7 +370,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mergeTripSuccess => 'Reise zusammengeführt.';
 
   @override
-  String get mergeTripUnchanged => 'Die Datei enthält nichts Neues.';
+  String get mergeTripUnchanged =>
+      'Alle Änderungen aus dieser Datei wurden bereits berücksichtigt.';
 
   @override
   String get undo => 'Rückgängig';
