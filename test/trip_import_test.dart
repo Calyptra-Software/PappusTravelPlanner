@@ -202,6 +202,34 @@ void main() {
       expect(await titles(), ['Roma']);
     });
 
+    for (final (name, breakIt, message, title) in [
+      ('takes them along if told to', false, 'Merge undone.', 'Rome'),
+      ('says so if undoing fails', true, 'Could not undo the merge.', 'Roma'),
+    ]) {
+      testWidgets(name, (tester) async {
+        await pumpImporter(tester, await changedFile());
+        await tester.tap(find.text('import'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Merge'));
+        await tester.pumpAndSettle();
+        await db
+            .update(db.trips)
+            .write(const TripsCompanion(notes: Value('!')));
+        if (breakIt) {
+          await db.customStatement(
+            'CREATE TRIGGER broken BEFORE UPDATE ON trips '
+            "BEGIN SELECT RAISE(ABORT, 'broken'); END",
+          );
+        }
+        await tester.tap(find.text('Undo'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Undo'));
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsOneWidget);
+        expect(await titles(), [title]);
+      });
+    }
+
     testWidgets('is left alone on cancel', (tester) async {
       await pumpImporter(tester, await changedFile());
       await tester.tap(find.text('import'));

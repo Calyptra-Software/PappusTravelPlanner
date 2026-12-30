@@ -131,7 +131,8 @@ class MergeLabels {
     'position' => _coordinates(value) ?? l10n.attachmentPositionNone,
     'mode' =>
       value is String ? labelForTransportModeKey(value, l10n) : l10n.mergeEmpty,
-    'route' => _ends(value),
+    // An arrow already stands between the two versions.
+    'route' => _ends(value, separator: '–'),
     'on' => switch (_part(value, 'item') ?? _part(value, 'group')) {
       final String id => this.name(id),
       _ => offer.title,
@@ -191,14 +192,16 @@ class MergeLabels {
     return [
       times.isEmpty ? l10n.mergeEmpty : times,
       if (_part(value, 'zones') case final List<dynamic> zones)
-        zones.join(' → '),
+        zones.join(' – '),
     ].join(', ');
   }
 
-  String? _ends(Object? route) {
+  String? _ends(Object? route, {String separator = '→'}) {
     final from = _text(_part(_part(route, 'from'), 'name'));
     final to = _text(_part(_part(route, 'to'), 'name'));
-    return from == null && to == null ? null : '${from ?? '?'} → ${to ?? '?'}';
+    return from == null && to == null
+        ? null
+        : '${from ?? '?'} $separator ${to ?? '?'}';
   }
 
   String? _amount(Object? value) => switch (value) {
