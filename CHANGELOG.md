@@ -10,6 +10,8 @@ exact commits.
   *Navigate*, instead of stretching or squeezing the time the route takes.
 - **Days stay put when you travel.** The days of a trip no longer shift when your device
   changes to another time zone.
+- **Right countdown on the home screen.** The widget no longer counts a day too few when the
+  clocks go forward before, during or after a trip.
 
 ## 1.20.0 — 2026-12-24
 

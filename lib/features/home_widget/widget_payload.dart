@@ -221,12 +221,12 @@ WidgetPayload buildWidgetPayload(
   if (ongoing) {
     final start = normalizeDay(trip.startDate!);
     final end = normalizeDay(trip.endDate ?? trip.startDate!);
-    final dayNumber = today.difference(start).inDays + 1;
-    final total = end.difference(start).inDays + 1;
+    final dayNumber = daysBetween(start, today) + 1;
+    final total = daysBetween(start, end) + 1;
     countdown = l10n.widgetDayXofY(dayNumber, total);
   } else if (trip.startDate != null) {
     final start = normalizeDay(trip.startDate!);
-    final daysUntil = start.difference(today).inDays;
+    final daysUntil = daysBetween(today, start);
     if (daysUntil > 1) {
       countdown = l10n.widgetInDays(daysUntil);
     } else if (daysUntil == 1) {
@@ -236,7 +236,7 @@ WidgetPayload buildWidgetPayload(
       // featured only because nothing is ongoing or ahead; without a line
       // saying it has ended it reads as the current trip.
       final end = normalizeDay(trip.endDate ?? trip.startDate!);
-      final daysSince = today.difference(end).inDays;
+      final daysSince = daysBetween(end, today);
       countdown = daysSince == 1
           ? l10n.widgetEndedYesterday
           : l10n.widgetEndedDaysAgo(daysSince);
