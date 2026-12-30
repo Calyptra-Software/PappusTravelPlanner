@@ -1,7 +1,7 @@
 import '../../../core/format/civil_date.dart';
 import '../../../data/database/stopovers.dart';
 import '../domain/journey.dart';
-import 'journey_mapper.dart' show localParts;
+import 'journey_mapper.dart' show LegTimeZones, localParts, zonesOfEnds;
 
 /// What the live trip says about a stored leg: its actual times, in
 /// minutes-since-midnight (the same encoding as the itinerary), or that the
@@ -140,6 +140,34 @@ Stopover _refreshedStopover(
   );
 }
 
+/// The zones a stored leg departs and arrives in, read off its trip's [stops],
+/// for a leg imported before they were kept.
+///
+/// Only from ends found by their planned local time. A stop found by its name
+/// alone runs at another time than the leg says, so nothing shows that the
+/// leg's times are in its zone.
+LegTimeZones? zonesOfLeg({
+  required List<TripStop> stops,
+  required DateTime date,
+  required int startMinutes,
+  required int endMinutes,
+  required int endDayOffset,
+}) {
+  final board = _match(
+    stops,
+    wantDate: date,
+    wantMinutes: startMinutes,
+    scheduled: (s) => s.scheduledDeparture,
+  );
+  final alight = _match(
+    stops,
+    wantDate: addDays(date, endDayOffset),
+    wantMinutes: endMinutes,
+    scheduled: (s) => s.scheduledArrival,
+  );
+  return zonesOfEnds(board?.timeZone, alight?.timeZone);
+}
+
 /// The rest of the vehicle's run around a stored leg, read off the same live
 /// [stops] its times are refreshed from: every stop before the one the leg
 /// boards at, and every stop after the one it gets off at.
@@ -220,7 +248,7 @@ int? _dwell(TripStop stop) {
 /// falls back to a name match if the schedule has since shifted.
 TripStop? _match(
   List<TripStop> stops, {
-  required String name,
+  String? name,
   required DateTime wantDate,
   required int wantMinutes,
   required DateTime? Function(TripStop) scheduled,
@@ -238,7 +266,7 @@ TripStop? _match(
 /// Where in [stops] [_match] finds its stop.
 int? _matchIndex(
   List<TripStop> stops, {
-  required String name,
+  String? name,
   required DateTime wantDate,
   required int wantMinutes,
   required DateTime? Function(TripStop) scheduled,

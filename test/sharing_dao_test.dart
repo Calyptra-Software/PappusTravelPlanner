@@ -1074,6 +1074,35 @@ void main() {
       expect((await roundTrip(bundle)).single.endDayOffset, 2);
     });
 
+    test('time zones travel, and force v8 only where the arrival would '
+        'move', () async {
+      for (final (arrives, version) in [(8 * 60 + 5, 1), (7 * 60 + 55, 8)]) {
+        final tripId = await db
+            .into(db.trips)
+            .insert(TripsCompanion.insert(title: 'Stockholm'));
+        await db
+            .into(db.itineraryItems)
+            .insert(
+              ItineraryItemsCompanion.insert(
+                tripId: tripId,
+                date: DateTime(2027, 2, 20),
+                kind: ItemKind.transport,
+                startMinutes: const Value(8 * 60),
+                endMinutes: Value(arrives),
+                fromTimeZone: const Value('Europe/Helsinki'),
+                toTimeZone: const Value('Europe/Stockholm'),
+              ),
+            );
+        final bundle = (await db.sharingDao.exportTrip(tripId))!;
+        expect(bundle.formatVersion, version);
+        final leg = (await roundTrip(bundle)).single;
+        expect(leg.endDayOffset, 0);
+        expect(leg.endMinutes, arrives);
+        expect(leg.fromTimeZone, 'Europe/Helsinki');
+        expect(leg.toTimeZone, 'Europe/Stockholm');
+      }
+    });
+
     test('an ordinary entry writes no count at all', () async {
       final bundle = (await db.sharingDao.exportTrip(await tripWithLeg(0)))!;
       final json = bundle.items.single.toJson();

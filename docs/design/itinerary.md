@@ -247,6 +247,12 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   editors, which write straight through the repository. Grouping, moving and copying are
   not offered there: a new entry is added at the end of its list, so it has no next entry
   to group with.
+- **A leg may say which time zones its ends are in** (`fromTimeZone` / `toTimeZone`, v50),
+  both or neither. The times stay wall-clock; the zones say on which clock. The connection
+  import fills them in, a live-times refresh does so for a leg imported earlier, and moving
+  an end in the form drops them. So far they are only kept and shared: durations, "you are
+  here" and the `.ics` export do not read them yet. The names are the router's and may be
+  another city's (`Europe/Berlin` for Stockholm), so they are never shown as places.
 
 ## Transport modes
 

@@ -227,7 +227,23 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
       // the guest owing the payer the share they were invited to.
       // An entry running through two or more nights forces v7: an older app
       // knows only "ends the next day" and would land it days early.
-      formatVersion: itemRows.any((i) => i.endDayOffset > 1)
+      // A leg that arrives before it left by the local clocks forces v8: an app
+      // that knows no zones reads that arrival as the next morning.
+      formatVersion:
+          itemRows.any(
+            (i) =>
+                i.fromTimeZone != null &&
+                i.endDayOffset !=
+                    settledEndDayOffset(
+                      startMinutes: i.startMinutes,
+                      endMinutes: i.endMinutes,
+                      endDayOffset: i.endDayOffset,
+                      actualStartMinutes: i.actualStartMinutes,
+                      actualEndMinutes: i.actualEndMinutes,
+                    ),
+          )
+          ? 8
+          : itemRows.any((i) => i.endDayOffset > 1)
           ? 7
           : invitedByCost.isNotEmpty
           ? 6
@@ -316,6 +332,8 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
             routePlan: i.routePlan,
             fromPlaceId: i.fromPlaceId,
             toPlaceId: i.toPlaceId,
+            fromTimeZone: i.fromTimeZone,
+            toTimeZone: i.toTimeZone,
             // The line the entry followed. Read in one query above rather than
             // one per item, since an itinerary is mostly entries with none.
             tracks: [
@@ -591,14 +609,17 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
             // A bundle written before an end day could be given may hold a
             // hand-entered night train that ends before it starts; it is read
             // the way the v40 migration read the same record in a database.
+            // With time zones an earlier arrival needs no such reading.
             endDayOffset: Value(
-              settledEndDayOffset(
-                startMinutes: i.startMinutes,
-                endMinutes: i.endMinutes,
-                endDayOffset: i.endDayOffset,
-                actualStartMinutes: i.actualStartMinutes,
-                actualEndMinutes: i.actualEndMinutes,
-              ),
+              i.fromTimeZone != null
+                  ? i.endDayOffset
+                  : settledEndDayOffset(
+                      startMinutes: i.startMinutes,
+                      endMinutes: i.endMinutes,
+                      endDayOffset: i.endDayOffset,
+                      actualStartMinutes: i.actualStartMinutes,
+                      actualEndMinutes: i.actualEndMinutes,
+                    ),
             ),
             notes: Value(i.notes),
             colorValue: Value(i.colorValue),
@@ -618,6 +639,8 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
             routePlan: Value(i.routePlan),
             fromPlaceId: Value(i.fromPlaceId),
             toPlaceId: Value(i.toPlaceId),
+            fromTimeZone: Value(i.fromTimeZone),
+            toTimeZone: Value(i.toTimeZone),
           ),
         );
         remember(TripRowKind.item, i.uid, itemIds[i.localId]!);

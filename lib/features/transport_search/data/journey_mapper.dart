@@ -132,6 +132,8 @@ ItineraryItemsCompanion mappedLegToCompanion(
   toLat: Value(leg.toLat),
   toLon: Value(leg.toLon),
   stopovers: Value(encodeStopovers(leg.stopovers)),
+  fromTimeZone: Value(leg.timeZones?.from),
+  toTimeZone: Value(leg.timeZones?.to),
 );
 
 MappedLeg _mapLeg(
@@ -173,6 +175,7 @@ MappedLeg _mapLeg(
     toLat: leg.to.lat,
     toLon: leg.to.lon,
     stopovers: _mapStops(leg, from.date),
+    timeZones: zonesOfEnds(leg.from.timeZone, leg.to.timeZone),
     // Carried through untouched, still at the router's precision: the import
     // writes it, and nothing between here and there needs the points.
     shape: leg.shape,
@@ -276,6 +279,20 @@ String? _trackOrNull(String? track) =>
   );
 }
 
+/// The IANA zones a leg departs and arrives in.
+typedef LegTimeZones = ({String from, String to});
+
+/// [from] and [to] as a leg stores them: both, or nothing where either is
+/// missing or unknown to this build, whose time was then read in the device's
+/// zone ([localParts]) and is not in the one named.
+LegTimeZones? zonesOfEnds(String? from, String? to) =>
+    from == null ||
+        to == null ||
+        _locationOrNull(from) == null ||
+        _locationOrNull(to) == null
+    ? null
+    : (from: from, to: to);
+
 tz.Location? _locationOrNull(String? tzName) {
   if (tzName == null) return null;
   try {
@@ -308,6 +325,7 @@ class MappedLeg {
     required this.toLat,
     required this.toLon,
     this.stopovers = const [],
+    this.timeZones,
     this.shape,
   });
 
@@ -342,6 +360,9 @@ class MappedLeg {
   /// The stops passed through between the two ends, kept so the journey can be
   /// read back offline (see [Stopover]).
   final List<Stopover> stopovers;
+
+  /// The zones the leg departs and arrives in; null unless both are known.
+  final LegTimeZones? timeZones;
 
   /// The route the leg takes, as the router's encoded polyline at *its*
   /// precision. Unlike everything else here this is not a column: it becomes a

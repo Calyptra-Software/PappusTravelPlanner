@@ -807,6 +807,8 @@ class RoutineDao extends DatabaseAccessor<AppDatabase> with _$RoutineDaoMixin {
             toLon: Value(item.fromLon),
             fromPlaceId: Value(item.toPlaceId),
             toPlaceId: Value(item.fromPlaceId),
+            fromTimeZone: Value(item.toTimeZone),
+            toTimeZone: Value(item.fromTimeZone),
             // The times, the live stops and the service this came from all
             // describe one dated run in one direction. Kept, they would say the
             // evening train leaves at the morning train's minute and calls at

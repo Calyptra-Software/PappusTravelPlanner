@@ -189,6 +189,8 @@ Map<String, MergeEntry> tripEntries(
         'start': i.startMinutes,
         'end': i.endMinutes,
         'endDay': i.endDayOffset,
+        // With the times, since they decide together which day the leg ends on.
+        if (i.fromTimeZone != null) 'zones': [i.fromTimeZone, i.toTimeZone],
       },
       'actual': {'start': i.actualStartMinutes, 'end': i.actualEndMinutes},
       'notes': i.notes,

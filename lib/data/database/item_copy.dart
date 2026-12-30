@@ -80,6 +80,9 @@ ItineraryItemsCompanion copyItemPlan(
   // What the route planner made the entry from. Plan like the rest: the copy
   // is the same route on another day, and can be opened in the planner too.
   routePlan: Value(item.routePlan),
+  // Which clocks the times are read on, which another day does not change.
+  fromTimeZone: Value(item.fromTimeZone),
+  toTimeZone: Value(item.toTimeZone),
 );
 
 /// What putting [item] onto [day] writes, besides its place in a list.

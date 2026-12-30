@@ -229,6 +229,39 @@ void main() {
       ]);
     });
 
+    test(
+      'time zones go with their ends, on a trip and on the way back',
+      () async {
+        final routineId = await makeRoutine();
+        await db.itineraryDao.setTimeZones(
+          await makeLeg(routineId),
+          from: 'Europe/Helsinki',
+          to: 'Europe/Stockholm',
+        );
+        Future<(String?, String?)> zonesOf(int tripId) async {
+          final leg =
+              (await db.itineraryDao.watchItemsForTrip(tripId).first).single;
+          return (leg.fromTimeZone, leg.toTimeZone);
+        }
+
+        expect(
+          await zonesOf(
+            await db.routineDao.materializeRoutine(
+              routineId,
+              startDate: DateTime(2027, 2, 20),
+            ),
+          ),
+          ('Europe/Helsinki', 'Europe/Stockholm'),
+        );
+        expect(
+          await zonesOf(
+            await db.routineDao.duplicateReversed(routineId, title: 'back'),
+          ),
+          ('Europe/Stockholm', 'Europe/Helsinki'),
+        );
+      },
+    );
+
     test('keeps no times: the way home is not the way out backwards', () async {
       final routineId = await makeRoutine();
       await makeLeg(routineId, start: 462, end: 495);

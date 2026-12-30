@@ -96,6 +96,8 @@ void main() {
         fromPlaceId: const Value('de-DELFI_de:02000:81501:1:2'),
         toPlaceId: const Value('de-DELFI_de:02000:10951:1:6'),
         stopovers: Value(stops),
+        fromTimeZone: const Value('Europe/Berlin'),
+        toTimeZone: const Value('Europe/Berlin'),
       ),
     );
     return (db.select(
@@ -197,6 +199,8 @@ void main() {
     expect(saved.fromPlaceId, leg.fromPlaceId);
     expect(saved.toPlaceId, leg.toPlaceId);
     expect(saved.sourceTripId, leg.sourceTripId);
+    expect(saved.fromTimeZone, 'Europe/Berlin');
+    expect(saved.toTimeZone, 'Europe/Berlin');
     expect(saved.fromLat, leg.fromLat);
     expect(saved.toLon, leg.toLon);
     expect(saved.endDayOffset, leg.endDayOffset);
@@ -205,6 +209,32 @@ void main() {
     expect(saved.startMinutes, 452);
     expect(saved.endMinutes, 468);
     expect(saved.notes, leg.notes);
+  });
+
+  testWidgets('an end put elsewhere takes the time zones with it', (
+    tester,
+  ) async {
+    final leg = await importedLeg();
+    await tester.pumpWidget(
+      wrap(
+        ItemFormSheet(tripId: 1, kind: ItemKind.transport, existing: leg),
+        items: [leg],
+      ),
+    );
+    await tester.pump();
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    final clear = find.byTooltip(l10n.coordinatesClear).last;
+    await tester.ensureVisible(clear);
+    await tester.pump();
+    await tester.tap(clear);
+    await tester.pump();
+    await save(tester);
+
+    final saved = await reread(leg.id);
+    expect(saved.toPlaceId, isNull);
+    expect(saved.fromTimeZone, isNull);
+    expect(saved.toTimeZone, isNull);
+    expect(saved.stopovers, stops);
   });
 
   testWidgets('recording the delay leaves the stops it calls at alone', (

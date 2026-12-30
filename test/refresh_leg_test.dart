@@ -227,6 +227,43 @@ void main() {
     expect(after.actualEndMinutes, 17 * 60); // on time
   });
 
+  test('a leg without time zones learns them from the same answer', () async {
+    final item = await seedLeg(sourceTripId: 'trip-1');
+    await containerWith(
+      _FakeSearch(stopsWithDelay()),
+    ).read(transportSearchControllerProvider).refreshLeg(item);
+    final after = await db.select(db.itineraryItems).getSingle();
+    expect(after.fromTimeZone, 'Europe/Berlin');
+    expect(after.toTimeZone, 'Europe/Berlin');
+  });
+
+  test('zones the leg already has are left alone', () async {
+    final item = await seedLeg(sourceTripId: 'trip-1');
+    await db.itineraryDao.setTimeZones(
+      item.id,
+      from: 'Europe/Paris',
+      to: 'Europe/Berlin',
+    );
+    await containerWith(_FakeSearch(stopsWithDelay()))
+        .read(transportSearchControllerProvider)
+        .refreshLeg(await db.select(db.itineraryItems).getSingle());
+    final after = await db.select(db.itineraryItems).getSingle();
+    expect(after.fromTimeZone, 'Europe/Paris');
+  });
+
+  test('a stop found by its name alone gives no zone', () async {
+    final item = await seedLeg(sourceTripId: 'trip-1');
+    await db.itineraryDao.updateItem(
+      item.copyWith(startMinutes: const Value(900)),
+    );
+    await containerWith(_FakeSearch(stopsWithDelay()))
+        .read(transportSearchControllerProvider)
+        .refreshLeg(await db.select(db.itineraryItems).getSingle());
+    final after = await db.select(db.itineraryItems).getSingle();
+    expect(after.fromTimeZone, isNull);
+    expect(after.toTimeZone, isNull);
+  });
+
   test('the stops in between are refreshed with the ends', () async {
     // One tap, one leg — all of it: the stop's delay comes from the same live
     // trip the ends do, so the journey sheet cannot show a fresh departure over

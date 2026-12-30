@@ -601,6 +601,9 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
           sourceTripId: Value(_isTransport ? base.sourceTripId : null),
           fromPlaceId: Value(_isTransport ? _fromPlaceId : null),
           toPlaceId: Value(_isTransport ? _toPlaceId : null),
+          // Moved to another place, an end may be in another zone.
+          fromTimeZone: Value(_keepsZones ? base.fromTimeZone : null),
+          toTimeZone: Value(_keepsZones ? base.toTimeZone : null),
           stopovers: Value(_isTransport ? base.stopovers : null),
           runStops: Value(_isTransport ? base.runStops : null),
         ),
@@ -756,6 +759,16 @@ class _ItemFormSheetState extends ConsumerState<ItemFormSheet> {
     return base == null || _moved(base.toLat, base.toLon, _toPosition)
         ? null
         : base.toPlaceId;
+  }
+
+  /// Whether the zones the leg was given still describe its ends: neither has
+  /// been moved in this form from where it was.
+  bool get _keepsZones {
+    final base = _current;
+    if (base == null || !_isTransport) return false;
+    return (base.fromLat == null ||
+            !_moved(base.fromLat, base.fromLon, _fromPosition)) &&
+        (base.toLat == null || !_moved(base.toLat, base.toLon, _toPosition));
   }
 
   /// The entry [id] as the database holds it now, or null once it is gone.

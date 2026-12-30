@@ -59,18 +59,20 @@ Design notes moved out of [`AGENTS.md`](../../AGENTS.md) so they are read when t
   says nothing afterwards, since it sits in the item form's sheet and a snackbar would be
   drawn behind it. It is the line the app stores, not an imported original, which the app
   never kept: an original kept as a document (`attachments.md`) opens as itself.
-- **A bundle stamps only the format version the trip actually needs**, so an older app keeps
-  reading what it can: v2 for a trip with decisions, v3 for one using a currency the old
-  four-value enum never had, v7 for one with an entry ending two or more days after it starts
-  (a one-night entry also writes the `spansNextDay` an older app reads correctly, so it forces
-  nothing). That is why a cost's currency is written under the *old enum name*
-  (`eur`) when its code is one of those four and as the plain code (`JPY`) otherwise —
-  `bundleCurrencyToken` / `bundleCurrencyCode` in `trip_bundle.dart`, whose legacy table is
-  frozen and must not follow the enum if it grows. The currency definitions ride along in
-  `TripBundle.currencies` (used codes plus the sender's base). On import a currency is matched
-  by code and created only when missing; an existing one keeps the importer's own symbol and
-  rate, and an incoming rate is adopted **only when both databases share a base code** — a rate
-  against someone else's base would silently misprice everything.
+- **A bundle stamps only the format version the trip actually needs**, so an older app
+  keeps reading what it can: v2 for a trip with decisions, v3 for one using a currency the
+  old four-value enum never had, v7 for one with an entry ending two or more days after it
+  starts (a one-night entry also writes the `spansNextDay` an older app reads correctly, so
+  it forces nothing), v8 for one with a leg that arrives before it left by the local
+  clocks, which only its time zones explain. That is why a cost's currency is written under
+  the *old enum name* (`eur`) when its code is one of those four and as the plain code
+  (`JPY`) otherwise — `bundleCurrencyToken` / `bundleCurrencyCode` in `trip_bundle.dart`,
+  whose legacy table is frozen and must not follow the enum if it grows. The currency
+  definitions ride along in `TripBundle.currencies` (used codes plus the sender's base). On
+  import a currency is matched by code and created only when missing; an existing one keeps
+  the importer's own symbol and rate, and an incoming rate is adopted **only when both
+  databases share a base code** — a rate against someone else's base would silently
+  misprice everything.
 - **The PDF is the one export the user composes** (`trip_pdf_sections.dart`, pure): a `PdfSection`
   — itinerary, expenses, checklists — is ticked in `presentation/pdf_sections_sheet.dart` before
   the document is built, and the choice is remembered across launches as a bitmask
