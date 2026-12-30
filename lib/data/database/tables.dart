@@ -470,6 +470,18 @@ class ItineraryItems extends Table {
   /// the router was asked with. It is what lets the planner be opened on a
   /// saved tour again. Null on every entry the planner did not make.
   TextColumn get routePlan => text().nullable()();
+
+  /// The IANA zones (`Europe/Helsinki`) the leg's departure and arrival are
+  /// local time in. Both or neither: what they are for is the difference
+  /// between the two clocks, which one alone does not give.
+  ///
+  /// The times themselves stay wall-clock like every other; a zone says which
+  /// clock, and changes no time. Null on a leg nobody gave zones, which is read
+  /// as before. They are the router's own names, so one may be called after
+  /// another city of the same zone (`Europe/Berlin` for Stockholm): name an end
+  /// by its place, never by its zone.
+  TextColumn get fromTimeZone => text().nullable()();
+  TextColumn get toTimeZone => text().nullable()();
 }
 
 /// A single cost. Attached to exactly one of: a single itinerary item (via

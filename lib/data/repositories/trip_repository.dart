@@ -426,6 +426,11 @@ class TripRepository {
   );
   Future<void> setSourceTripId(int itemId, String sourceTripId) =>
       _db.itineraryDao.setSourceTripId(itemId, sourceTripId);
+  Future<void> setTimeZones(
+    int itemId, {
+    required String from,
+    required String to,
+  }) => _db.itineraryDao.setTimeZones(itemId, from: from, to: to);
   Future<void> setRunStops(int itemId, String? runStops) =>
       _db.itineraryDao.setRunStops(itemId, runStops);
   // Routes through GroupDao so deleting a grouped item also tidies its group

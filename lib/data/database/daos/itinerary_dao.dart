@@ -137,6 +137,16 @@ class ItineraryDao extends DatabaseAccessor<AppDatabase>
         ItineraryItemsCompanion(sourceTripId: Value(sourceTripId)),
       );
 
+  /// Records the time zones a leg departs and arrives in, which come together
+  /// or not at all.
+  Future<void> setTimeZones(
+    int id, {
+    required String from,
+    required String to,
+  }) => (update(itineraryItems)..where((i) => i.id.equals(id))).write(
+    ItineraryItemsCompanion(fromTimeZone: Value(from), toTimeZone: Value(to)),
+  );
+
   /// Writes just the rest of the vehicle's run around a leg (`RunStops`),
   /// targeted for the reason [setItemColor] gives: its callers hold a snapshot
   /// of the row, and the run is all they have to say.

@@ -106,7 +106,11 @@ class TripBundle {
   /// ending two or more days after it starts. A one-night entry still goes out
   /// with the `spansNextDay` an older app reads correctly, so it forces nothing;
   /// a longer one would be read as arriving the next morning, days early.
-  static const int currentFormatVersion = 7;
+  ///
+  /// v8 added [BundleItem.fromTimeZone] and [BundleItem.toTimeZone], stamped
+  /// only on a trip with a leg that arrives before it left by the local clocks:
+  /// an older app would date that arrival to the next day.
+  static const int currentFormatVersion = 8;
 
   /// Magic string identifying the payload as a Pappus trip bundle.
   ///
@@ -567,6 +571,8 @@ class BundleItem {
     this.routePlan,
     this.fromPlaceId,
     this.toPlaceId,
+    this.fromTimeZone,
+    this.toTimeZone,
     this.tracks = const [],
     this.attachments = const [],
   });
@@ -666,6 +672,12 @@ class BundleItem {
   final String? fromPlaceId;
   final String? toPlaceId;
 
+  /// The IANA zones the leg departs and arrives in, both or neither. An older
+  /// app ignores them and reads the leg as one without; where that would move
+  /// its arrival to another day, the bundle is stamped v8.
+  final String? fromTimeZone;
+  final String? toTimeZone;
+
   /// The lines this entry actually followed. Plan, not provenance — the ground
   /// covered is the same wherever the trip is read — so they travel, and `.tpt`
   /// stays the one lossless way out of the app. Empty in bundles written before
@@ -711,6 +723,8 @@ class BundleItem {
     if (routePlan != null) 'routePlan': routePlan,
     'fromPlaceId': fromPlaceId,
     'toPlaceId': toPlaceId,
+    if (fromTimeZone != null) 'fromTimeZone': fromTimeZone,
+    if (toTimeZone != null) 'toTimeZone': toTimeZone,
     // Omitted entirely when there are none, so an ordinary trip's bundle is
     // byte-for-byte what it was before tracks existed.
     if (tracks.isNotEmpty)
@@ -759,6 +773,8 @@ class BundleItem {
     routePlan: json['routePlan'] as String?,
     fromPlaceId: json['fromPlaceId'] as String?,
     toPlaceId: json['toPlaceId'] as String?,
+    fromTimeZone: json['fromTimeZone'] as String?,
+    toTimeZone: json['toTimeZone'] as String?,
     tracks: [
       for (final track in (json['tracks'] as List<dynamic>? ?? const []))
         BundleTrack.fromJson(track as Map<String, dynamic>),

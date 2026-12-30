@@ -92,6 +92,31 @@ void main() {
       expect(mapped.startMinutes, 11 * 60); // 10:00Z -> 11:00 London
       expect(mapped.endMinutes, 14 * 60); // 12:00Z -> 14:00 Berlin
       expect(mapped.endDayOffset, 0);
+      expect(mapped.timeZones, (from: 'Europe/London', to: 'Europe/Berlin'));
+      final row = mappedLegToCompanion(1, mapped);
+      expect(row.fromTimeZone.value, 'Europe/London');
+      expect(row.toTimeZone.value, 'Europe/Berlin');
+    });
+
+    test('a leg keeps no zone unless both are known', () {
+      for (final (from, to) in [
+        ('Europe/London', null),
+        (null, 'Europe/Berlin'),
+        ('Europe/London', 'Mars/Olympus'),
+      ]) {
+        final mapped = journeyToLegs(
+          _oneLeg(
+            JourneyLeg(
+              mode: TransitMode.highSpeedRail,
+              from: _point('A', DateTime.utc(2026, 7, 27, 10), from),
+              to: _point('B', DateTime.utc(2026, 7, 27, 12), to),
+              realTime: false,
+            ),
+          ),
+          resolveMode: _stubResolve,
+        ).single;
+        expect(mapped.timeZones, isNull, reason: '$from, $to');
+      }
     });
 
     test('captures real-time at import when the leg carries it', () {

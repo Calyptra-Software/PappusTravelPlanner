@@ -97,7 +97,7 @@ class AppDatabase extends _$AppDatabase {
   final String replicaId = newUid();
 
   @override
-  int get schemaVersion => 49;
+  int get schemaVersion => 50;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -564,6 +564,15 @@ class AppDatabase extends _$AppDatabase {
       if (from < 49) {
         await _storeDaysWithoutZone();
       }
+      // v50 lets a leg say which time zones its two ends are in. Nothing is
+      // backfilled: a leg imported before this learns them when its live times
+      // are refreshed.
+      if (from < 50) {
+        await _addItineraryColumnsIfMissing(m, [
+          itineraryItems.fromTimeZone,
+          itineraryItems.toTimeZone,
+        ]);
+      }
     },
     beforeOpen: (details) async {
       // Enforce ON DELETE CASCADE for itinerary items and costs.
@@ -758,7 +767,7 @@ class AppDatabase extends _$AppDatabase {
         // This recreates itinerary_items from the *current* schema, so any
         // column added to the table *after* v20 must be declared new here —
         // otherwise the copy step selects a column the old table lacks. The v24
-        // through v43 additions; extend this list when a later version adds more.
+        // through v50 additions; extend this list when a later version adds more.
         newColumns: [
           itineraryItems.endDayOffset,
           itineraryItems.fromLat,
@@ -775,6 +784,8 @@ class AppDatabase extends _$AppDatabase {
           itineraryItems.chordDisplay,
           itineraryItems.runStops,
           itineraryItems.routePlan,
+          itineraryItems.fromTimeZone,
+          itineraryItems.toTimeZone,
         ],
       ),
     );

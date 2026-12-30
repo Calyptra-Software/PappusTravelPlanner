@@ -236,6 +236,7 @@ void main() {
         'chord_display', 'location', 'lat', 'lon', 'mode', 'from_location',
         'to_location', 'from_lat', 'from_lon', 'to_lat', 'to_lon',
         'from_place_id', 'to_place_id', 'stopovers', 'run_stops', 'route_plan',
+        'from_time_zone', 'to_time_zone',
       },
       a.costs: {
         'item_id', 'group_id', 'amount_minor', 'currency', 'reason', //

@@ -450,7 +450,8 @@ class TransportSearchController {
 
   /// Reads the run around [item] off its trip's [stops] and writes it where it
   /// differs from what is stored, answering with the run; null, with what was
-  /// stored left as it was, when the two cannot be lined up.
+  /// stored left as it was, when the two cannot be lined up. The time zones of
+  /// the leg's ends are filled in from the same stops where it has none.
   Future<RunStops?> _storeRunStops(
     ItineraryItem item,
     List<TripStop> stops,
@@ -458,6 +459,20 @@ class TransportSearchController {
     final start = item.startMinutes;
     final end = item.endMinutes;
     if (start == null || end == null) return null;
+    if (item.fromTimeZone == null) {
+      final zones = zonesOfLeg(
+        stops: stops,
+        date: item.date,
+        startMinutes: start,
+        endMinutes: end,
+        endDayOffset: item.endDayOffset,
+      );
+      if (zones != null) {
+        await _ref
+            .read(repositoryProvider)
+            .setTimeZones(item.id, from: zones.from, to: zones.to);
+      }
+    }
     final run = runStopsAround(
       stops: stops,
       date: item.date,

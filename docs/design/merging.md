@@ -32,7 +32,9 @@ how the history is stored and sent, all in `features/sharing/merge/`.
   one phone needs the option that was deleted on the other. A reference a record can do
   without, like an entry's group, is dropped instead (`MergeType.detach`).
 - **Fields merge independently, so what belongs together is one field.** With an entry's
-  day and its option as two fields, two moves could combine into a place nobody chose.
+  day and its option as two fields, two moves could combine into a place nobody chose. A
+  leg's time zones belong to its planned times for the same reason: together they say on
+  which day it arrives.
 - **A field or record type this version does not know is carried along**, since it comes
   from a newer version. That is why a cleared field has to be stamped as null, not left
   out.

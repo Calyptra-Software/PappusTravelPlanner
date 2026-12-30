@@ -2634,6 +2634,28 @@ class $ItineraryItemsTable extends ItineraryItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _fromTimeZoneMeta = const VerificationMeta(
+    'fromTimeZone',
+  );
+  @override
+  late final GeneratedColumn<String> fromTimeZone = GeneratedColumn<String>(
+    'from_time_zone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _toTimeZoneMeta = const VerificationMeta(
+    'toTimeZone',
+  );
+  @override
+  late final GeneratedColumn<String> toTimeZone = GeneratedColumn<String>(
+    'to_time_zone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2668,6 +2690,8 @@ class $ItineraryItemsTable extends ItineraryItems
     stopovers,
     runStops,
     routePlan,
+    fromTimeZone,
+    toTimeZone,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2878,6 +2902,24 @@ class $ItineraryItemsTable extends ItineraryItems
         routePlan.isAcceptableOrUnknown(data['route_plan']!, _routePlanMeta),
       );
     }
+    if (data.containsKey('from_time_zone')) {
+      context.handle(
+        _fromTimeZoneMeta,
+        fromTimeZone.isAcceptableOrUnknown(
+          data['from_time_zone']!,
+          _fromTimeZoneMeta,
+        ),
+      );
+    }
+    if (data.containsKey('to_time_zone')) {
+      context.handle(
+        _toTimeZoneMeta,
+        toTimeZone.isAcceptableOrUnknown(
+          data['to_time_zone']!,
+          _toTimeZoneMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3020,6 +3062,14 @@ class $ItineraryItemsTable extends ItineraryItems
       routePlan: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}route_plan'],
+      ),
+      fromTimeZone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}from_time_zone'],
+      ),
+      toTimeZone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_time_zone'],
       ),
     );
   }
@@ -3194,6 +3244,18 @@ class ItineraryItem extends DataClass implements Insertable<ItineraryItem> {
   /// the router was asked with. It is what lets the planner be opened on a
   /// saved tour again. Null on every entry the planner did not make.
   final String? routePlan;
+
+  /// The IANA zones (`Europe/Helsinki`) the leg's departure and arrival are
+  /// local time in. Both or neither: what they are for is the difference
+  /// between the two clocks, which one alone does not give.
+  ///
+  /// The times themselves stay wall-clock like every other; a zone says which
+  /// clock, and changes no time. Null on a leg nobody gave zones, which is read
+  /// as before. They are the router's own names, so one may be called after
+  /// another city of the same zone (`Europe/Berlin` for Stockholm): name an end
+  /// by its place, never by its zone.
+  final String? fromTimeZone;
+  final String? toTimeZone;
   const ItineraryItem({
     required this.id,
     required this.tripId,
@@ -3227,6 +3289,8 @@ class ItineraryItem extends DataClass implements Insertable<ItineraryItem> {
     this.stopovers,
     this.runStops,
     this.routePlan,
+    this.fromTimeZone,
+    this.toTimeZone,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3325,6 +3389,12 @@ class ItineraryItem extends DataClass implements Insertable<ItineraryItem> {
     if (!nullToAbsent || routePlan != null) {
       map['route_plan'] = Variable<String>(routePlan);
     }
+    if (!nullToAbsent || fromTimeZone != null) {
+      map['from_time_zone'] = Variable<String>(fromTimeZone);
+    }
+    if (!nullToAbsent || toTimeZone != null) {
+      map['to_time_zone'] = Variable<String>(toTimeZone);
+    }
     return map;
   }
 
@@ -3406,6 +3476,12 @@ class ItineraryItem extends DataClass implements Insertable<ItineraryItem> {
       routePlan: routePlan == null && nullToAbsent
           ? const Value.absent()
           : Value(routePlan),
+      fromTimeZone: fromTimeZone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fromTimeZone),
+      toTimeZone: toTimeZone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(toTimeZone),
     );
   }
 
@@ -3451,6 +3527,8 @@ class ItineraryItem extends DataClass implements Insertable<ItineraryItem> {
       stopovers: serializer.fromJson<String?>(json['stopovers']),
       runStops: serializer.fromJson<String?>(json['runStops']),
       routePlan: serializer.fromJson<String?>(json['routePlan']),
+      fromTimeZone: serializer.fromJson<String?>(json['fromTimeZone']),
+      toTimeZone: serializer.fromJson<String?>(json['toTimeZone']),
     );
   }
   @override
@@ -3493,6 +3571,8 @@ class ItineraryItem extends DataClass implements Insertable<ItineraryItem> {
       'stopovers': serializer.toJson<String?>(stopovers),
       'runStops': serializer.toJson<String?>(runStops),
       'routePlan': serializer.toJson<String?>(routePlan),
+      'fromTimeZone': serializer.toJson<String?>(fromTimeZone),
+      'toTimeZone': serializer.toJson<String?>(toTimeZone),
     };
   }
 
@@ -3529,6 +3609,8 @@ class ItineraryItem extends DataClass implements Insertable<ItineraryItem> {
     Value<String?> stopovers = const Value.absent(),
     Value<String?> runStops = const Value.absent(),
     Value<String?> routePlan = const Value.absent(),
+    Value<String?> fromTimeZone = const Value.absent(),
+    Value<String?> toTimeZone = const Value.absent(),
   }) => ItineraryItem(
     id: id ?? this.id,
     tripId: tripId ?? this.tripId,
@@ -3568,6 +3650,8 @@ class ItineraryItem extends DataClass implements Insertable<ItineraryItem> {
     stopovers: stopovers.present ? stopovers.value : this.stopovers,
     runStops: runStops.present ? runStops.value : this.runStops,
     routePlan: routePlan.present ? routePlan.value : this.routePlan,
+    fromTimeZone: fromTimeZone.present ? fromTimeZone.value : this.fromTimeZone,
+    toTimeZone: toTimeZone.present ? toTimeZone.value : this.toTimeZone,
   );
   ItineraryItem copyWithCompanion(ItineraryItemsCompanion data) {
     return ItineraryItem(
@@ -3627,6 +3711,12 @@ class ItineraryItem extends DataClass implements Insertable<ItineraryItem> {
       stopovers: data.stopovers.present ? data.stopovers.value : this.stopovers,
       runStops: data.runStops.present ? data.runStops.value : this.runStops,
       routePlan: data.routePlan.present ? data.routePlan.value : this.routePlan,
+      fromTimeZone: data.fromTimeZone.present
+          ? data.fromTimeZone.value
+          : this.fromTimeZone,
+      toTimeZone: data.toTimeZone.present
+          ? data.toTimeZone.value
+          : this.toTimeZone,
     );
   }
 
@@ -3664,7 +3754,9 @@ class ItineraryItem extends DataClass implements Insertable<ItineraryItem> {
           ..write('toPlaceId: $toPlaceId, ')
           ..write('stopovers: $stopovers, ')
           ..write('runStops: $runStops, ')
-          ..write('routePlan: $routePlan')
+          ..write('routePlan: $routePlan, ')
+          ..write('fromTimeZone: $fromTimeZone, ')
+          ..write('toTimeZone: $toTimeZone')
           ..write(')'))
         .toString();
   }
@@ -3703,6 +3795,8 @@ class ItineraryItem extends DataClass implements Insertable<ItineraryItem> {
     stopovers,
     runStops,
     routePlan,
+    fromTimeZone,
+    toTimeZone,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -3739,7 +3833,9 @@ class ItineraryItem extends DataClass implements Insertable<ItineraryItem> {
           other.toPlaceId == this.toPlaceId &&
           other.stopovers == this.stopovers &&
           other.runStops == this.runStops &&
-          other.routePlan == this.routePlan);
+          other.routePlan == this.routePlan &&
+          other.fromTimeZone == this.fromTimeZone &&
+          other.toTimeZone == this.toTimeZone);
 }
 
 class ItineraryItemsCompanion extends UpdateCompanion<ItineraryItem> {
@@ -3775,6 +3871,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<ItineraryItem> {
   final Value<String?> stopovers;
   final Value<String?> runStops;
   final Value<String?> routePlan;
+  final Value<String?> fromTimeZone;
+  final Value<String?> toTimeZone;
   const ItineraryItemsCompanion({
     this.id = const Value.absent(),
     this.tripId = const Value.absent(),
@@ -3808,6 +3906,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<ItineraryItem> {
     this.stopovers = const Value.absent(),
     this.runStops = const Value.absent(),
     this.routePlan = const Value.absent(),
+    this.fromTimeZone = const Value.absent(),
+    this.toTimeZone = const Value.absent(),
   });
   ItineraryItemsCompanion.insert({
     this.id = const Value.absent(),
@@ -3842,6 +3942,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<ItineraryItem> {
     this.stopovers = const Value.absent(),
     this.runStops = const Value.absent(),
     this.routePlan = const Value.absent(),
+    this.fromTimeZone = const Value.absent(),
+    this.toTimeZone = const Value.absent(),
   }) : tripId = Value(tripId),
        date = Value(date),
        kind = Value(kind);
@@ -3878,6 +3980,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<ItineraryItem> {
     Expression<String>? stopovers,
     Expression<String>? runStops,
     Expression<String>? routePlan,
+    Expression<String>? fromTimeZone,
+    Expression<String>? toTimeZone,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3913,6 +4017,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<ItineraryItem> {
       if (stopovers != null) 'stopovers': stopovers,
       if (runStops != null) 'run_stops': runStops,
       if (routePlan != null) 'route_plan': routePlan,
+      if (fromTimeZone != null) 'from_time_zone': fromTimeZone,
+      if (toTimeZone != null) 'to_time_zone': toTimeZone,
     });
   }
 
@@ -3949,6 +4055,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<ItineraryItem> {
     Value<String?>? stopovers,
     Value<String?>? runStops,
     Value<String?>? routePlan,
+    Value<String?>? fromTimeZone,
+    Value<String?>? toTimeZone,
   }) {
     return ItineraryItemsCompanion(
       id: id ?? this.id,
@@ -3983,6 +4091,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<ItineraryItem> {
       stopovers: stopovers ?? this.stopovers,
       runStops: runStops ?? this.runStops,
       routePlan: routePlan ?? this.routePlan,
+      fromTimeZone: fromTimeZone ?? this.fromTimeZone,
+      toTimeZone: toTimeZone ?? this.toTimeZone,
     );
   }
 
@@ -4091,6 +4201,12 @@ class ItineraryItemsCompanion extends UpdateCompanion<ItineraryItem> {
     if (routePlan.present) {
       map['route_plan'] = Variable<String>(routePlan.value);
     }
+    if (fromTimeZone.present) {
+      map['from_time_zone'] = Variable<String>(fromTimeZone.value);
+    }
+    if (toTimeZone.present) {
+      map['to_time_zone'] = Variable<String>(toTimeZone.value);
+    }
     return map;
   }
 
@@ -4128,7 +4244,9 @@ class ItineraryItemsCompanion extends UpdateCompanion<ItineraryItem> {
           ..write('toPlaceId: $toPlaceId, ')
           ..write('stopovers: $stopovers, ')
           ..write('runStops: $runStops, ')
-          ..write('routePlan: $routePlan')
+          ..write('routePlan: $routePlan, ')
+          ..write('fromTimeZone: $fromTimeZone, ')
+          ..write('toTimeZone: $toTimeZone')
           ..write(')'))
         .toString();
   }
@@ -14651,6 +14769,8 @@ typedef $$ItineraryItemsTableCreateCompanionBuilder =
       Value<String?> stopovers,
       Value<String?> runStops,
       Value<String?> routePlan,
+      Value<String?> fromTimeZone,
+      Value<String?> toTimeZone,
     });
 typedef $$ItineraryItemsTableUpdateCompanionBuilder =
     ItineraryItemsCompanion Function({
@@ -14686,6 +14806,8 @@ typedef $$ItineraryItemsTableUpdateCompanionBuilder =
       Value<String?> stopovers,
       Value<String?> runStops,
       Value<String?> routePlan,
+      Value<String?> fromTimeZone,
+      Value<String?> toTimeZone,
     });
 
 final class $$ItineraryItemsTableReferences
@@ -14971,6 +15093,16 @@ class $$ItineraryItemsTableFilterComposer
 
   ColumnFilters<String> get routePlan => $composableBuilder(
     column: $table.routePlan,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fromTimeZone => $composableBuilder(
+    column: $table.fromTimeZone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get toTimeZone => $composableBuilder(
+    column: $table.toTimeZone,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15291,6 +15423,16 @@ class $$ItineraryItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get fromTimeZone => $composableBuilder(
+    column: $table.fromTimeZone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toTimeZone => $composableBuilder(
+    column: $table.toTimeZone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$TripsTableOrderingComposer get tripId {
     final $$TripsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -15499,6 +15641,16 @@ class $$ItineraryItemsTableAnnotationComposer
 
   GeneratedColumn<String> get routePlan =>
       $composableBuilder(column: $table.routePlan, builder: (column) => column);
+
+  GeneratedColumn<String> get fromTimeZone => $composableBuilder(
+    column: $table.fromTimeZone,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get toTimeZone => $composableBuilder(
+    column: $table.toTimeZone,
+    builder: (column) => column,
+  );
 
   $$TripsTableAnnotationComposer get tripId {
     final $$TripsTableAnnotationComposer composer = $composerBuilder(
@@ -15738,6 +15890,8 @@ class $$ItineraryItemsTableTableManager
                 Value<String?> stopovers = const Value.absent(),
                 Value<String?> runStops = const Value.absent(),
                 Value<String?> routePlan = const Value.absent(),
+                Value<String?> fromTimeZone = const Value.absent(),
+                Value<String?> toTimeZone = const Value.absent(),
               }) => ItineraryItemsCompanion(
                 id: id,
                 tripId: tripId,
@@ -15771,6 +15925,8 @@ class $$ItineraryItemsTableTableManager
                 stopovers: stopovers,
                 runStops: runStops,
                 routePlan: routePlan,
+                fromTimeZone: fromTimeZone,
+                toTimeZone: toTimeZone,
               ),
           createCompanionCallback:
               ({
@@ -15806,6 +15962,8 @@ class $$ItineraryItemsTableTableManager
                 Value<String?> stopovers = const Value.absent(),
                 Value<String?> runStops = const Value.absent(),
                 Value<String?> routePlan = const Value.absent(),
+                Value<String?> fromTimeZone = const Value.absent(),
+                Value<String?> toTimeZone = const Value.absent(),
               }) => ItineraryItemsCompanion.insert(
                 id: id,
                 tripId: tripId,
@@ -15839,6 +15997,8 @@ class $$ItineraryItemsTableTableManager
                 stopovers: stopovers,
                 runStops: runStops,
                 routePlan: routePlan,
+                fromTimeZone: fromTimeZone,
+                toTimeZone: toTimeZone,
               ),
           withReferenceMapper: (p0) => p0
               .map(
