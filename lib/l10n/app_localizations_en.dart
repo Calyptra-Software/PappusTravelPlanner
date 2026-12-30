@@ -277,6 +277,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mergeChangesTitle => 'Changes from the file';
 
   @override
+  String get mergeRefuseHint =>
+      'What you leave out is also undone for the others once you send them the trip.';
+
+  @override
+  String get mergeTakeAll => 'Take all';
+
+  @override
+  String get mergeTakeNone => 'Take none';
+
+  @override
   String get mergeKeptTitle => 'Kept although deleted';
 
   @override

@@ -7,6 +7,7 @@ import '../../../features/sharing/merge/trip_changes.dart';
 import '../../../features/sharing/merge/trip_entries.dart';
 import '../../../features/sharing/merge/trip_history.dart';
 import '../../../features/sharing/merge/trip_merge.dart';
+import '../../../features/sharing/merge/trip_refusals.dart';
 import '../../../features/sharing/merge/trip_tidy.dart';
 import '../../../features/sharing/trip_bundle.dart';
 import '../app_database.dart';
@@ -22,6 +23,7 @@ class TripMergeOffer {
     required this.title,
     required this.conflicts,
     required this.changes,
+    required this.refusals,
     required this.kept,
     required this.entries,
     required this.currencies,
@@ -37,6 +39,9 @@ class TripMergeOffer {
 
   /// What else the merge does here.
   final List<TripChange> changes;
+
+  /// Which of [changes] can only be refused together.
+  final TripRefusals refusals;
 
   /// What one side deleted and stays, since the other has edited it.
   final List<MergeRestoration> kept;
@@ -126,15 +131,24 @@ class TripMergeDao extends DatabaseAccessor<AppDatabase>
   Future<TripMergeOffer?> offerFor(TripBundle bundle) {
     _sharing.checkVersion(bundle);
     return transaction(() async {
-      final merge = await _merge(bundle, const {});
+      final merge = await _merge(bundle, const {}, const {});
       if (merge == null) return null;
-      final (:local, :history, :result, :merged, tripId: _, doc: _, files: _) =
-          merge;
+      final (
+        :local,
+        :history,
+        :result,
+        :merged,
+        :refusals,
+        tripId: _,
+        doc: _,
+        files: _,
+      ) = merge;
       return TripMergeOffer(
         tripId: merge.tripId,
         title: local.bundle.trip.title,
         conflicts: result.conflicts,
-        changes: tripChanges(local.entries, merged),
+        changes: tripChanges(refusals.before, merged),
+        refusals: refusals,
         kept: [
           for (final kept in result.restorations)
             if (merged.containsKey(kept.recordId)) kept,
@@ -157,24 +171,34 @@ class TripMergeDao extends DatabaseAccessor<AppDatabase>
 
   /// Merges [bundle] into the trip here that it is a copy of. Where both changed
   /// the same detail, the version here is kept, or the one from the file for the
-  /// conflicts in [theirs].
+  /// conflicts in [theirs]. The changes in [refused] are taken back, which is an
+  /// edit like any other and reaches the others with the next file.
   ///
   /// Rows are changed in place, so that what is not part of a shared trip (its
   /// tags, what is folded away) stays as it is.
   ///
-  /// Returns what undoes the merge, and whether it changed anything here.
+  /// Returns what undoes the merge, and whether there was anything to merge.
   Future<({TripBeforeMerge before, bool changed})> mergeTrip(
     TripBundle bundle, {
     Set<ConflictKey> theirs = const {},
+    Set<ChangeKey> refused = const {},
   }) {
     _sharing.checkVersion(bundle);
     return transaction(() async {
-      final merge = await _merge(bundle, theirs);
+      final merge = await _merge(bundle, theirs, refused);
       if (merge == null) {
         throw StateError('This trip is not here to be merged with.');
       }
-      final (:tripId, :local, :history, :doc, :files, :merged, result: _) =
-          merge;
+      final (
+        :tripId,
+        :local,
+        :history,
+        :result,
+        :doc,
+        :files,
+        :merged,
+        refusals: _,
+      ) = merge;
       final before = await _snapshot(tripId, local, merged);
       final rowIds = await _TripWriter(
         this,
@@ -203,7 +227,14 @@ class TripMergeDao extends DatabaseAccessor<AppDatabase>
             TripRowKind.values.byName(merged[uid]!.type).key(rowId): uid,
         },
       );
-      return (before: before, changed: !_sameEntries(local.entries, merged));
+      return (
+        before: before,
+        // Deciding against everything new is worth an undo, too.
+        changed:
+            refused.isNotEmpty ||
+            result.conflicts.isNotEmpty ||
+            !_sameEntries(local.entries, merged),
+      );
     });
   }
 
@@ -217,9 +248,14 @@ class TripMergeDao extends DatabaseAccessor<AppDatabase>
       MergeDoc doc,
       Map<String, _File?> files,
       Map<String, MergeEntry> merged,
+      TripRefusals refusals,
     })?
   >
-  _merge(TripBundle bundle, Set<ConflictKey> theirs) async {
+  _merge(
+    TripBundle bundle,
+    Set<ConflictKey> theirs,
+    Set<ChangeKey> refused,
+  ) async {
     final read = await _sharing.readHistory(bundle);
     final tripId = read?.tripId;
     if (read == null || tripId == null) return null;
@@ -247,6 +283,10 @@ class TripMergeDao extends DatabaseAccessor<AppDatabase>
       for (final MapEntry(key: id, value: file) in files.entries)
         if (file == null) id,
     });
+    final merged = tidyTrip(doc.liveEntries(tripMergeSchema));
+    // What needs tidying here already, like a run left empty, is not a change
+    // from the file.
+    final refusals = TripRefusals(tidyTrip(local.entries), merged);
     return (
       tripId: tripId,
       local: local,
@@ -254,7 +294,8 @@ class TripMergeDao extends DatabaseAccessor<AppDatabase>
       result: result,
       doc: doc,
       files: files,
-      merged: tidyTrip(doc.liveEntries(tripMergeSchema)),
+      merged: refused.isEmpty ? merged : tidyTrip(refusals.apply(refused)),
+      refusals: refusals,
     );
   }
 

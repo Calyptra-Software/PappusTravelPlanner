@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../features/sharing/trip_bundle.dart';
 import '../database/app_database.dart';
+import '../../features/sharing/merge/trip_refusals.dart' show ChangeKey;
 import '../database/daos/trip_merge_dao.dart'
     show ConflictKey, TripBeforeMerge, TripMergeOffer;
 import '../database/tables.dart';
@@ -718,11 +719,12 @@ class TripRepository {
       _db.tripMergeDao.offerFor(bundle);
 
   /// Merges [bundle] into the trip here that it is a copy of, taking the file's
-  /// side of the conflicts in [theirs].
+  /// side of the conflicts in [theirs] and leaving out the changes in [refused].
   Future<({TripBeforeMerge before, bool changed})> mergeTrip(
     TripBundle bundle, {
     Set<ConflictKey> theirs = const {},
-  }) => _db.tripMergeDao.mergeTrip(bundle, theirs: theirs);
+    Set<ChangeKey> refused = const {},
+  }) => _db.tripMergeDao.mergeTrip(bundle, theirs: theirs, refused: refused);
 
   /// Whether the trip was edited since the merge that [before] undoes.
   Future<bool> editedSinceMerge(TripBeforeMerge before) =>

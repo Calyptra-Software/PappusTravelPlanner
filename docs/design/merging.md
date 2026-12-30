@@ -74,6 +74,14 @@ history is stored and sent, and `trip_tidy.dart` makes the result a valid plan, 
   called here, since that says which one is about to change; a new title is one of the
   changes. Conflicts start on this side's version. A new order is not listed, nor what comes
   or goes with its owner.
+- **Refusing a change is an edit that takes it back** (`trip_refusals.dart`), so it reaches
+  the others with the next file, which the overview says. Leaving the copies different
+  instead would have the same file ask again forever. Undo is the way to think again.
+- **Changes that need each other are refused together**, and the ticks show it: a new entry
+  goes with its costs, a deleted decision comes back with its options and entries, a run
+  that was dissolved with its members. `TripRefusals` works on the merged plan, which is
+  tidied again after. What tidying does to this side's own plan is not a change from the
+  file and not listed, nor is the new day of an entry whose decision moved.
 - **An undo restores rows and history, it is not an edit** (`TripMergeDao.undoMerge`). An
   edit would reach the others and take back there what they had changed. As if the file had
   never come, it can be merged again. Edits made after the merge are dropped, which the app

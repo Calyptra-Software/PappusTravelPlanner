@@ -5,16 +5,23 @@ import '../../../data/database/daos/trip_merge_dao.dart'
 import '../../../l10n/app_localizations.dart';
 import '../merge/trip_changes.dart';
 import '../merge/trip_merge.dart';
+import '../merge/trip_refusals.dart' show ChangeKey;
 import 'merge_labels.dart';
 
 /// What to do with a file holding a trip that is here already.
 class MergeTripChoice {
-  const MergeTripChoice.copy() : theirs = null;
-  const MergeTripChoice.merge(Set<ConflictKey> this.theirs);
+  const MergeTripChoice.copy() : theirs = null, refused = const {};
+  const MergeTripChoice.merge(
+    Set<ConflictKey> this.theirs, {
+    this.refused = const {},
+  });
 
   /// The conflicts in which the file's version counts, or null to import the
   /// file as a trip of its own.
   final Set<ConflictKey>? theirs;
+
+  /// The changes from the file that are not wanted.
+  final Set<ChangeKey> refused;
 }
 
 /// Shows what merging the file into the trip [offer] names would do, and asks
@@ -43,6 +50,7 @@ class _MergeTripScreen extends StatefulWidget {
 
 class _MergeTripScreenState extends State<_MergeTripScreen> {
   final Set<ConflictKey> _theirs = {};
+  Set<ChangeKey> _refused = {};
 
   static ConflictKey _key(MergeConflict conflict) =>
       (recordId: conflict.recordId, field: conflict.field);
@@ -53,6 +61,34 @@ class _MergeTripScreenState extends State<_MergeTripScreen> {
       side == MergeSide.remote ? _theirs.addAll(keys) : _theirs.removeAll(keys);
     },
   );
+
+  void _take(ChangeKey change, bool take) => setState(() {
+    final refusals = widget.offer.refusals;
+    _refused = take
+        ? refusals.allow(_refused, change)
+        : refusals.withLinked({..._refused, change});
+  });
+
+  /// A tick for each detail of [change], the first under the record's name.
+  Iterable<Widget> _ticks(TripChange change, MergeLabels labels) {
+    final details = labels.change(change);
+    return [
+      for (final (index, MapEntry(:key, :value)) in details.entries.indexed)
+        CheckboxListTile(
+          value: !_refused.contains(key),
+          onChanged: (take) => _take(key, take!),
+          secondary: index > 0
+              ? const SizedBox(width: 24)
+              : Icon(switch (change.kind) {
+                  TripChangeKind.added => Icons.add,
+                  TripChangeKind.changed => Icons.edit_outlined,
+                  TripChangeKind.deleted => Icons.delete_outline,
+                }),
+          title: index > 0 ? null : Text(labels.name(change.recordId)),
+          subtitle: Text(value),
+        ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +101,9 @@ class _MergeTripScreenState extends State<_MergeTripScreen> {
       isRoutine: widget.isRoutine,
     );
     final conflicts = offer.conflicts;
+    final changes = {
+      for (final change in offer.changes) ...labels.change(change).keys,
+    };
     final nothing =
         conflicts.isEmpty && offer.changes.isEmpty && offer.kept.isEmpty;
 
@@ -107,16 +146,29 @@ class _MergeTripScreenState extends State<_MergeTripScreen> {
       ],
       if (offer.changes.isNotEmpty) ...[
         _Heading(l10n.mergeChangesTitle),
-        for (final change in offer.changes)
-          ListTile(
-            leading: Icon(switch (change.kind) {
-              TripChangeKind.added => Icons.add,
-              TripChangeKind.changed => Icons.edit_outlined,
-              TripChangeKind.deleted => Icons.delete_outline,
-            }),
-            title: Text(labels.name(change.recordId)),
-            subtitle: Text(labels.change(change).join('\n')),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(l10n.mergeRefuseHint),
+        ),
+        if (changes.length > 1)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Wrap(
+              children: [
+                TextButton(
+                  onPressed: () => setState(() => _refused = {}),
+                  child: Text(l10n.mergeTakeAll),
+                ),
+                TextButton(
+                  onPressed: () => setState(
+                    () => _refused = offer.refusals.withLinked(changes),
+                  ),
+                  child: Text(l10n.mergeTakeNone),
+                ),
+              ],
+            ),
           ),
+        for (final change in offer.changes) ..._ticks(change, labels),
       ],
       if (offer.kept.isNotEmpty) ...[
         _Heading(l10n.mergeKeptTitle),
@@ -153,8 +205,10 @@ class _MergeTripScreenState extends State<_MergeTripScreen> {
                 child: Text(l10n.mergeTripAsCopy),
               ),
               FilledButton(
-                onPressed: () =>
-                    Navigator.pop(context, MergeTripChoice.merge(_theirs)),
+                onPressed: () => Navigator.pop(
+                  context,
+                  MergeTripChoice.merge(_theirs, refused: _refused),
+                ),
                 child: Text(l10n.mergeTripAction),
               ),
             ],

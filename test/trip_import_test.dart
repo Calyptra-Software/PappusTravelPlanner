@@ -165,6 +165,19 @@ void main() {
       expect(await titles(), ['Roma']);
     });
 
+    testWidgets('can be merged without a change', (tester) async {
+      await pumpImporter(tester, await changedFile());
+      await tester.tap(find.text('import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Title: Rome → Roma'));
+      await tester.pump();
+      await tester.tap(find.text('Merge'));
+      await tester.pumpAndSettle();
+      expect(await titles(), ['Rome']);
+      // To think again.
+      expect(find.text('Undo'), findsOneWidget);
+    });
+
     testWidgets('can be imported beside it', (tester) async {
       await pumpImporter(tester, await changedFile());
       await tester.tap(find.text('import'));

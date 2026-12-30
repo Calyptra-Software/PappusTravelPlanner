@@ -7,8 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travelplanner/data/database/app_database.dart';
 import 'package:travelplanner/data/database/daos/trip_merge_dao.dart';
 import 'package:travelplanner/data/database/tables.dart';
+import 'package:travelplanner/features/sharing/merge/trip_changes.dart';
 import 'package:travelplanner/features/sharing/merge/trip_entries.dart';
 import 'package:travelplanner/features/sharing/merge/trip_merge.dart';
+import 'package:travelplanner/features/sharing/merge/trip_refusals.dart';
 import 'package:travelplanner/features/sharing/merge/trip_tidy.dart';
 import 'package:travelplanner/features/sharing/trip_bundle.dart';
 
@@ -335,6 +337,214 @@ void main() {
     });
   });
 
+  group('refusing a change', () {
+    /// Merges what a shares without what [isRefused] picks by the kind, the
+    /// type and the field of a change, and returns everything refused with it.
+    Future<Set<String>> refuse(bool Function(String change) isRefused) async {
+      final file = await a.share();
+      final offer = (await b.db.tripMergeDao.offerFor(file))!;
+      final names = {
+        for (final c in offer.changes)
+          for (final field
+              in c.kind == TripChangeKind.changed ? c.fields : const {null})
+            (
+              recordId: c.recordId,
+              field: field,
+            ): '${c.kind.name} ${c.type} ${field ?? offer.entries[c.recordId]!.fields['title'] ?? ''}'
+                .trim(),
+      };
+      final refused = offer.refusals.withLinked([
+        for (final MapEntry(:key, :value) in names.entries)
+          if (isRefused(value)) key,
+      ]);
+      expect(refused, isNotEmpty);
+      final merge = await b.db.tripMergeDao.mergeTrip(file, refused: refused);
+      expect(merge.changed, isTrue);
+      b.undo = merge.before;
+      await b._expectSound();
+      return {for (final key in refused) ?names[key]};
+    }
+
+    test('keeps the old value on both sides, and only that', () async {
+      await a.edit(
+        'Colosseum',
+        const ItineraryItemsCompanion(
+          notes: Value('A'),
+          startMinutes: Value(660),
+        ),
+      );
+      final file = await a.share();
+      expect(await refuse((c) => c.endsWith('notes')), {'changed item notes'});
+      expect((await b.item('Colosseum')).notes, isNull);
+      expect((await b.item('Colosseum')).startMinutes, 660);
+      // Decided, so the same file does not ask again.
+      expect((await b.db.tripMergeDao.offerFor(file))!.changes, isEmpty);
+      final back = (await a.db.tripMergeDao.offerFor(await b.share()))!;
+      expect(back.conflicts, isEmpty);
+      await exchange();
+      expect((await a.item('Colosseum')).notes, isNull);
+    });
+
+    test('brings a deleted entry back with its lines and costs', () async {
+      final before = await b.dump();
+      await a.db.groupDao.deleteItem((await a.item('Colosseum')).id);
+      await refuse((c) => c.startsWith('deleted'));
+      expect(await b.dump(), before);
+      await exchange();
+      expect((await a.item('Colosseum')).groupId, isNotNull);
+      final tickets = await (a.db.select(
+        a.db.costs,
+      )..where((c) => c.reason.equals('Tickets'))).get();
+      expect(tickets, hasLength(1));
+    });
+
+    test('keeps a photo, file and all', () async {
+      await a.db.delete(a.db.attachments).go();
+      await refuse((c) => c == 'deleted attachment');
+      expect(await b.db.select(b.db.attachmentBlobs).get(), hasLength(1));
+      await exchange();
+      final blob = await a.db.select(a.db.attachmentBlobs).getSingle();
+      expect(blob.bytes, [1, 2, 3]);
+      expect(
+        (await a.db.select(a.db.trips).getSingle()).coverAttachmentId,
+        blob.attachmentId,
+      );
+    });
+
+    test('leaves out a new entry with its cost, or only the cost', () async {
+      Future<void> dinner(String title) async => a.db.costDao.addCost(
+        CostsCompanion.insert(
+          itemId: Value(await a.add(title)),
+          amountMinor: 300,
+          currency: eurId,
+          reason: title,
+        ),
+      );
+      await dinner('Dinner');
+      expect(await refuse((c) => c == 'added item Dinner'), {
+        'added item Dinner',
+        'added cost',
+      });
+      expect(await b.db.select(b.db.costs).get(), hasLength(2));
+      await exchange();
+      await dinner('Lunch');
+      expect(await refuse((c) => c == 'added cost'), {'added cost'});
+      expect((await b.item('Lunch')).title, 'Lunch');
+      expect(await b.db.select(b.db.costs).get(), hasLength(2));
+      await exchange();
+    });
+
+    test('of a new decision leaves its entries where they were', () async {
+      final walk = await a.add('Walk');
+      await exchange();
+      await a.db.alternativeDao.createSetFromItem(walk);
+      final before = await b.dump();
+      await refuse((c) => c == 'added decision');
+      expect(await b.dump(), before);
+      await exchange();
+    });
+
+    test('brings a decision back with its options and entries', () async {
+      final before = await b.dump();
+      await a.db.alternativeDao.keepOnly(
+        (await a.db.select(a.db.alternatives).get()).first.id,
+      );
+      await refuse((c) => c == 'deleted decision');
+      expect(await b.dump(), before);
+      expect(await b.chosen(), ['Beach']);
+      await exchange();
+    });
+
+    test('brings a dissolved run back with its members', () async {
+      final before = await b.dump();
+      await a.db.groupDao.dissolveGroup((await a.item('Train')).groupId!);
+      await refuse((c) => c == 'deleted group');
+      expect(await b.dump(), before);
+      await exchange();
+    });
+
+    test('of a deleted cost brings back the entry it is for', () async {
+      await a.db.groupDao.deleteItem((await a.item('Colosseum')).id);
+      expect(
+        await refuse((c) => c == 'deleted cost'),
+        containsAll(['deleted cost', 'deleted item Colosseum']),
+      );
+      expect((await b.item('Colosseum')).title, 'Colosseum');
+      await exchange();
+    });
+
+    test('of a new run takes its new entries without it', () async {
+      final bus = await a.add('Bus');
+      await a.db.groupDao.groupItems(bus, await a.add('Walk'));
+      expect(await refuse((c) => c == 'added group'), {'added group'});
+      expect((await b.item('Bus')).groupId, isNull);
+      expect((await b.item('Walk')).groupId, isNull);
+      await exchange();
+    });
+
+    test('of one entry of a run keeps the run out of an option', () async {
+      final before = await b.dump();
+      final beach = (await a.item('Beach')).alternativeId!;
+      await a.db.groupDao.moveGroup(
+        (await a.item('Train')).groupId!,
+        day: DateTime(2026, 5, 1),
+        alternativeId: beach,
+      );
+      var first = true;
+      await refuse((c) {
+        final hit = first && c == 'changed item place';
+        if (hit) first = false;
+        return hit;
+      });
+      expect(await b.dump(), before);
+      await exchange();
+    });
+
+    test('of a day moves a decision back as a whole', () async {
+      final day = Value(DateTime(2026, 5, 3));
+      await a.db
+          .update(a.db.alternativeSets)
+          .write(AlternativeSetsCompanion(date: day));
+      for (final title in ['Museum', 'Beach']) {
+        await a.edit(title, ItineraryItemsCompanion(date: day));
+      }
+      // The entries in it are not listed one by one.
+      expect(await refuse((_) => true), {'changed decision place'});
+      expect((await b.item('Beach')).date, DateTime(2026, 5, 1));
+      await exchange();
+    });
+
+    test('can be undone, even if nothing was left', () async {
+      await a.add('Dinner');
+      final file = await a.share();
+      final before = await b.dump();
+      await refuse((_) => true);
+      expect(await b.dump(), before);
+      await b.db.tripMergeDao.undoMerge(b.undo);
+      expect((await b.db.tripMergeDao.offerFor(file))!.changes, isNotEmpty);
+    });
+
+    test('allowing one again allows what it needs', () async {
+      await a.db.costDao.addCost(
+        CostsCompanion.insert(
+          itemId: Value(await a.add('Dinner')),
+          amountMinor: 300,
+          currency: eurId,
+          reason: 'Dinner',
+        ),
+      );
+      final offer = (await b.db.tripMergeDao.offerFor(await a.share()))!;
+      ChangeKey key(String type) => (
+        recordId: offer.changes.firstWhere((c) => c.type == type).recordId,
+        field: null,
+      );
+      final all = offer.refusals.withLinked([key('item')]);
+      expect(all, {key('item'), key('cost')});
+      expect(offer.refusals.allow(all, key('cost')), isEmpty);
+      expect(offer.refusals.allow(all, key('item')), {key('cost')});
+    });
+  });
+
   group('undoing a merge', () {
     test('brings back what it deleted, files included', () async {
       await a.db.delete(a.db.attachments).go();
@@ -568,6 +778,15 @@ class _Device {
     Random? random,
   ]) async {
     final offer = (await db.tripMergeDao.offerFor(file))!;
+    final changes = [
+      for (final c in offer.changes)
+        if (c.kind == TripChangeKind.changed)
+          for (final field in c.fields) (recordId: c.recordId, field: field)
+        else
+          (recordId: c.recordId, field: null),
+    ];
+    if (random != null) await _expectRefusable(file, offer, changes, random);
+    final refusing = random?.nextInt(3) == 0;
     final (:before, :changed) = await db.tripMergeDao.mergeTrip(
       file,
       theirs: {
@@ -575,11 +794,43 @@ class _Device {
           if (random?.nextBool() ?? prefer == MergeSide.remote)
             (recordId: c.recordId, field: c.field),
       },
+      refused: offer.refusals.withLinked([
+        for (final change in changes)
+          if (refusing && random!.nextInt(3) == 0) change,
+      ]),
     );
     undo = before;
     expect(before.tripId, trip);
     await _expectSound();
     return changed;
+  }
+
+  /// What is refused does not happen, and refusing everything changes nothing.
+  Future<void> _expectRefusable(
+    TripBundle file,
+    TripMergeOffer offer,
+    List<ChangeKey> changes,
+    Random random,
+  ) async {
+    final refusals = offer.refusals;
+    final before = refusals.before;
+    Map<String, MergeEntry> without(Iterable<ChangeKey> refused) =>
+        tidyTrip(refusals.apply(refusals.withLinked(refused)));
+    // A new order alone is not listed, so it stays.
+    Map<String, Object?> unordered(Map<String, MergeEntry> plan) => {
+      for (final MapEntry(:key, :value) in plan.entries)
+        key: {...value.fields}..remove('order'),
+    };
+    expect(unordered(without(changes)), unordered(before));
+
+    for (final (:recordId, :field) in changes) {
+      final plan = without([(recordId: recordId, field: field)]);
+      if (field == null) {
+        expect(plan.containsKey(recordId), before.containsKey(recordId));
+      } else {
+        expect(plan[recordId]!.fields[field], before[recordId]!.fields[field]);
+      }
+    }
   }
 
   /// Everything a merge can touch, rows and all.

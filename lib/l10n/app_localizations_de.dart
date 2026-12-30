@@ -281,6 +281,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mergeChangesTitle => 'Änderungen aus der Datei';
 
   @override
+  String get mergeRefuseHint =>
+      'Was du abwählst, wird auch bei den anderen zurückgenommen, sobald du ihnen die Reise schickst.';
+
+  @override
+  String get mergeTakeAll => 'Alle übernehmen';
+
+  @override
+  String get mergeTakeNone => 'Keine übernehmen';
+
+  @override
   String get mergeKeptTitle => 'Trotz Löschung behalten';
 
   @override
