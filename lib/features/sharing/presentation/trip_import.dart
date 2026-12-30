@@ -7,8 +7,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../data/database/tables.dart' show TripKind;
+import '../application/last_merge.dart';
 import '../trip_bundle.dart';
-import 'merge_trip_dialog.dart';
+import 'merge_trip_screen.dart';
+import 'undo_merge.dart';
 
 /// Desktop platforms use file_selector (like the database open in settings) so
 /// the chooser parents to the app window on Linux; mobile/web use file_picker.
@@ -53,33 +56,57 @@ Future<void> importTripBytes(
   final l10n = AppLocalizations.of(context);
   final router = GoRouter.of(context);
   final messenger = ScaffoldMessenger.of(context);
+  final container = ProviderScope.containerOf(context, listen: false);
   try {
-    final repository = ref.read(repositoryProvider);
+    final repository = container.read(repositoryProvider);
     final bundle = TripBundle.decode(bytes);
     final offer = await repository.mergeOffer(bundle);
     var choice = const MergeTripChoice.copy();
     if (offer != null) {
       if (!context.mounted) return;
-      final chosen = await showMergeTripDialog(context, offer);
+      final chosen = await showMergeTrip(
+        context,
+        offer,
+        isRoutine: bundle.trip.kind == TripKind.routine,
+      );
       if (chosen == null) return;
       choice = chosen;
     }
 
     final int id;
-    final String message;
-    if (choice.prefer case final prefer?) {
-      final merged = await repository.mergeTrip(bundle, prefer: prefer);
-      id = merged.tripId;
-      message = merged.changed
-          ? l10n.mergeTripSuccess
-          : l10n.mergeTripUnchanged;
+    final SnackBar message;
+    if (choice.theirs case final theirs?) {
+      final (:before, :changed) = await repository.mergeTrip(
+        bundle,
+        theirs: theirs,
+      );
+      id = before.tripId;
+      if (changed) {
+        container.read(lastMergeProvider.notifier).remember(before);
+      }
+      message = changed
+          ? SnackBar(
+              content: Text(l10n.mergeTripSuccess),
+              // It may not time out, so it needs another way to be closed (see
+              // the message after creating a trip from a routine).
+              showCloseIcon: true,
+              action: SnackBarAction(
+                label: l10n.undo,
+                onPressed: () {
+                  final context =
+                      router.routerDelegate.navigatorKey.currentContext;
+                  if (context != null) undoLastMerge(context, container);
+                },
+              ),
+            )
+          : SnackBar(content: Text(l10n.mergeTripUnchanged));
     } else {
       id = await repository.importBundle(bundle);
-      message = l10n.importTripSuccess;
+      message = SnackBar(content: Text(l10n.importTripSuccess));
     }
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(message);
     router.go('/trip/$id');
   } on IncompatibleBundleException {
     messenger.showSnackBar(SnackBar(content: Text(l10n.importTripTooNew)));

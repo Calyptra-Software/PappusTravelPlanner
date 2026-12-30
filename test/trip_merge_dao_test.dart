@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travelplanner/data/database/app_database.dart';
+import 'package:travelplanner/data/database/daos/trip_merge_dao.dart';
 import 'package:travelplanner/data/database/tables.dart';
 import 'package:travelplanner/features/sharing/merge/trip_entries.dart';
 import 'package:travelplanner/features/sharing/merge/trip_merge.dart';
@@ -50,11 +51,10 @@ void main() {
     await a.edit('Colosseum', const ItineraryItemsCompanion(notes: Value('A')));
     await b.edit('Colosseum', const ItineraryItemsCompanion(notes: Value('B')));
     final before = await b.db.select(b.db.tripHistories).getSingle();
-    expect(await b.db.tripMergeDao.offerFor(await a.share()), (
-      tripId: b.trip,
-      title: 'Rome',
-      conflicts: 1,
-    ));
+    final offer = (await b.db.tripMergeDao.offerFor(await a.share()))!;
+    expect((offer.tripId, offer.title), (b.trip, 'Rome'));
+    expect(offer.conflicts.single.field, 'notes');
+    expect(offer.changes, isEmpty);
     expect(await b.db.select(b.db.tripHistories).getSingle(), before);
     expect((await b.item('Colosseum')).notes, 'B');
   });
@@ -169,7 +169,7 @@ void main() {
       await b.receive(await a.share(), side);
       expect((await b.item('Colosseum')).notes, notes);
       final file = await b.share();
-      expect((await a.db.tripMergeDao.offerFor(file))!.conflicts, 0);
+      expect((await a.db.tripMergeDao.offerFor(file))!.conflicts, isEmpty);
       await a.receive(file);
       expect((await a.item('Colosseum')).notes, notes);
     });
@@ -266,6 +266,134 @@ void main() {
       throwsFormatException,
     );
     expect((await b.db.sharingDao.exportTrip(b.trip))!.encode(), before);
+  });
+
+  test('of several conflicts each is settled on its own', () async {
+    for (final (device, name) in [(a, 'A'), (b, 'B')]) {
+      await device.edit(
+        'Colosseum',
+        ItineraryItemsCompanion(notes: Value(name), location: Value(name)),
+      );
+    }
+    final file = await a.share();
+    final offer = (await b.db.tripMergeDao.offerFor(file))!;
+    expect(offer.conflicts, hasLength(2));
+    final notes = offer.conflicts.firstWhere((c) => c.field == 'notes');
+    await b.db.tripMergeDao.mergeTrip(
+      file,
+      theirs: {(recordId: notes.recordId, field: 'notes')},
+    );
+    final item = await b.item('Colosseum');
+    expect((item.notes, item.location), ('A', 'B'));
+  });
+
+  group('the overview', () {
+    Future<List<String>> overview() async {
+      final offer = (await b.db.tripMergeDao.offerFor(await a.share()))!;
+      return [
+        for (final c in offer.changes)
+          '${c.kind.name} ${c.type} ${c.fields.join(',')}'.trim(),
+      ];
+    }
+
+    test('lists what is new, changed and deleted', () async {
+      await a.db
+          .update(a.db.trips)
+          .write(const TripsCompanion(title: Value('Roma')));
+      await a.edit(
+        'Colosseum',
+        const ItineraryItemsCompanion(notes: Value('A')),
+      );
+      await a.add('Dinner');
+      await a.deleteTicket();
+      await a.db.tripDao.addParticipant(a.trip, 'Carol');
+      expect(await overview(), [
+        'changed trip title',
+        'added participant',
+        'changed item notes',
+        'added item',
+        'deleted cost',
+      ]);
+    });
+
+    test('leaves out the order and what goes with its owner', () async {
+      final train = await a.item('Train');
+      await a.edit('Train', const ItineraryItemsCompanion(sortOrder: Value(9)));
+      expect(await overview(), isEmpty);
+      await a.db.groupDao.removeFromGroup(train.id);
+      await a.db.groupDao.deleteItem(train.id);
+      expect(await overview(), isNot(contains('deleted track')));
+      expect(await overview(), contains('deleted item'));
+    });
+
+    test('says what stays although it was deleted', () async {
+      await a.db.groupDao.deleteItem((await a.item('Museum')).id);
+      await b.edit('Museum', const ItineraryItemsCompanion(notes: Value('B')));
+      final offer = (await b.db.tripMergeDao.offerFor(await a.share()))!;
+      expect(offer.kept.single.deletedBy, MergeSide.remote);
+      expect(offer.changes, isEmpty);
+    });
+  });
+
+  group('undoing a merge', () {
+    test('brings back what it deleted, files included', () async {
+      await a.db.delete(a.db.attachments).go();
+      await a.db.groupDao.deleteGroup((await a.item('Train')).groupId!);
+      await a.db.tripDao.addParticipant(a.trip, 'Carol');
+      await a.db.checklistDao.deleteChecklist(
+        (await a.db.select(a.db.checklists).getSingle()).id,
+      );
+      await b.edit(
+        'Train',
+        const ItineraryItemsCompanion(sourceTripId: Value('run')),
+      );
+      final before = await b.dump();
+      final file = await a.share();
+      await b.receive(file, MergeSide.remote);
+      expect(await b.dump(), isNot(before));
+      await b.db.tripMergeDao.undoMerge(b.undo);
+      expect(await b.dump(), before);
+      expect((await b.item('Train')).sourceTripId, 'run');
+      // As if the file had never come.
+      final offer = await b.db.tripMergeDao.offerFor(file);
+      expect(offer!.changes, isNotEmpty);
+      await exchange();
+    });
+
+    test('does not undo it for the others', () async {
+      await a.edit(
+        'Colosseum',
+        const ItineraryItemsCompanion(notes: Value('A')),
+      );
+      await b.receive(await a.share());
+      await b.db.tripMergeDao.undoMerge(b.undo);
+      await a.receive(await b.share());
+      expect((await a.item('Colosseum')).notes, 'A');
+    });
+
+    test('an edit after it is not taken for one it dropped', () async {
+      Future<void> note(String notes) =>
+          b.edit('Colosseum', ItineraryItemsCompanion(notes: Value(notes)));
+      await a.add('Dinner');
+      await b.receive(await a.share());
+      await note('Dropped');
+      final sent = await b.share();
+      await b.db.tripMergeDao.undoMerge(b.undo);
+      await note('Meant');
+      await a.receive(sent);
+      final offer = (await a.db.tripMergeDao.offerFor(await b.share()))!;
+      expect(offer.conflicts.single.remote, 'Meant');
+    });
+
+    test('is told when the trip was edited since', () async {
+      await a.add('Dinner');
+      await b.receive(await a.share());
+      expect(await b.db.tripMergeDao.editedSince(b.undo), isFalse);
+      await b.share();
+      expect(await b.db.tripMergeDao.editedSince(b.undo), isFalse);
+      await b.add('Lunch');
+      expect(await b.db.tripMergeDao.editedSince(b.undo), isTrue);
+    });
   });
 
   group('edits that do not fit together', () {
@@ -378,10 +506,21 @@ void main() {
               sent.add(await device.share());
             default:
               if (sent.isEmpty) continue;
+              final before = await device.dump();
               await device.receive(
                 sent[random.nextInt(sent.length)],
-                MergeSide.values[random.nextInt(2)],
+                MergeSide.local,
+                random,
               );
+              if (random.nextInt(3) == 0) {
+                // Edited, and even shared, before it is undone.
+                if (random.nextBool()) {
+                  await device.editAtRandom(random, step);
+                  sent.add(await device.share());
+                }
+                await device.db.tripMergeDao.undoMerge(device.undo);
+                expect(await device.dump(), before);
+              }
           }
         }
         for (var round = 0; round < 3; round++) {
@@ -418,18 +557,34 @@ class _Device {
   Future<TripBundle> share() async =>
       TripBundle.decode((await db.sharingDao.shareTrip(trip))!.encode());
 
+  /// What undoes the last [receive].
+  late TripBeforeMerge undo;
+
+  /// Merges [file], with [prefer]'s version of every conflict, or one picked at
+  /// [random] for each.
   Future<bool> receive(
     TripBundle file, [
     MergeSide prefer = MergeSide.local,
+    Random? random,
   ]) async {
-    final (:tripId, :changed) = await db.tripMergeDao.mergeTrip(
+    final offer = (await db.tripMergeDao.offerFor(file))!;
+    final (:before, :changed) = await db.tripMergeDao.mergeTrip(
       file,
-      prefer: prefer,
+      theirs: {
+        for (final c in offer.conflicts)
+          if (random?.nextBool() ?? prefer == MergeSide.remote)
+            (recordId: c.recordId, field: c.field),
+      },
     );
-    expect(tripId, trip);
+    undo = before;
+    expect(before.tripId, trip);
     await _expectSound();
     return changed;
   }
+
+  /// Everything a merge can touch, rows and all.
+  Future<List<int>> dump() async =>
+      (await db.sharingDao.exportTrip(trip))!.encode();
 
   Future<ItineraryItem> item(String title) => (db.select(
     db.itineraryItems,
@@ -468,6 +623,9 @@ class _Device {
     for (final o in await db.select(db.alternatives).get())
       if (o.chosen) o.label,
   ];
+
+  Future<void> deleteTicket() =>
+      (db.delete(db.costs)..where((c) => c.reason.equals('Tickets'))).go();
 
   Future<void> photo(List<int> bytes) async {
     final id = await db

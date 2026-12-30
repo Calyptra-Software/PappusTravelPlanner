@@ -96,7 +96,13 @@ class AppDatabase extends _$AppDatabase {
   /// New on every open rather than stored: a database file can be copied,
   /// restored or replaced without the app noticing, and two copies editing
   /// under one name would lose edits when their trips are merged.
-  final String replicaId = newUid();
+  String get replicaId => _replicaId;
+  String _replicaId = newUid();
+
+  /// Goes on under a new name. For going back to an earlier state of a trip:
+  /// edits made since may have been shared, and what is edited next must not be
+  /// stamped like them.
+  void renewReplicaId() => _replicaId = newUid();
 
   @override
   int get schemaVersion => 50;

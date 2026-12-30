@@ -247,7 +247,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get importTripFailed => 'Diese Reise konnte nicht importiert werden.';
 
   @override
-  String get mergeTripTitle => 'Reisen zusammenführen?';
+  String get mergeTripTitle => 'Reisen zusammenführen';
 
   @override
   String mergeTripMessage(String title) {
@@ -255,12 +255,12 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String mergeTripConflicts(int count) {
+  String mergeConflictsTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count Angaben wurden auf beiden Seiten geändert. Behalten:',
-      one: 'Eine Angabe wurde auf beiden Seiten geändert. Behalten:',
+      other: '$count Angaben wurden auf beiden Seiten geändert',
+      one: '1 Angabe wurde auf beiden Seiten geändert',
     );
     return '$_temp0';
   }
@@ -272,6 +272,95 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mergeKeepTheirs => 'Version aus der Datei';
 
   @override
+  String get mergeKeepAllMine => 'Alle von mir';
+
+  @override
+  String get mergeKeepAllTheirs => 'Alle aus der Datei';
+
+  @override
+  String get mergeChangesTitle => 'Änderungen aus der Datei';
+
+  @override
+  String get mergeKeptTitle => 'Trotz Löschung behalten';
+
+  @override
+  String get mergeKeptDeletedHere =>
+      'Hier gelöscht, in der Datei aber geändert';
+
+  @override
+  String get mergeKeptDeletedThere =>
+      'In der Datei gelöscht, hier aber geändert';
+
+  @override
+  String get mergeAdded => 'Neu';
+
+  @override
+  String get mergeDeleted => 'Wird gelöscht';
+
+  @override
+  String get mergeEmpty => 'Leer';
+
+  @override
+  String get mergeYes => 'Ja';
+
+  @override
+  String get mergeNo => 'Nein';
+
+  @override
+  String get mergeTypeEntry => 'Eintrag';
+
+  @override
+  String get mergeTypeGroup => 'Gruppe';
+
+  @override
+  String get mergeTypeOption => 'Option';
+
+  @override
+  String get mergeTypeCost => 'Ausgabe';
+
+  @override
+  String get mergeTypeAttachment => 'Anhang';
+
+  @override
+  String get mergeTypeChecklistItem => 'Listenpunkt';
+
+  @override
+  String get mergeTypeTrack => 'Linie auf der Karte';
+
+  @override
+  String get mergeTypeParticipant => 'Teilnehmer';
+
+  @override
+  String get mergeFieldName => 'Name';
+
+  @override
+  String get mergeFieldColor => 'Farbe';
+
+  @override
+  String get mergeFieldCover => 'Titelbild';
+
+  @override
+  String get mergeFieldTimes => 'Zeiten';
+
+  @override
+  String get mergeFieldRoute => 'Strecke';
+
+  @override
+  String get mergeFieldDisplay => 'Darstellung auf der Karte';
+
+  @override
+  String get mergeFieldSplit => 'Aufteilung';
+
+  @override
+  String get mergeFieldPosition => 'Position';
+
+  @override
+  String get mergeFieldAssignment => 'Gehört zu';
+
+  @override
+  String get mergeFieldDone => 'Abgehakt';
+
+  @override
   String get mergeTripAsCopy => 'Als Kopie importieren';
 
   @override
@@ -281,7 +370,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mergeTripSuccess => 'Reise zusammengeführt.';
 
   @override
-  String get mergeTripUnchanged => 'Die Datei enthält nichts Neues.';
+  String get mergeTripUnchanged =>
+      'Alle Änderungen aus dieser Datei wurden bereits berücksichtigt.';
+
+  @override
+  String get undo => 'Rückgängig';
+
+  @override
+  String get undoMerge => 'Zusammenführen rückgängig machen';
+
+  @override
+  String get undoMergeQuestion => 'Zusammenführen rückgängig machen?';
+
+  @override
+  String get undoMergeBody =>
+      'Du hast die Reise seitdem bearbeitet. Auch diese Änderungen gehen verloren.';
+
+  @override
+  String get undoMergeDone => 'Zusammenführen rückgängig gemacht.';
+
+  @override
+  String get undoMergeFailed =>
+      'Das Zusammenführen konnte nicht rückgängig gemacht werden.';
 
   @override
   String get fieldTitle => 'Titel';

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../../../core/format/money_format.dart';
+import '../../../features/sharing/merge/trip_changes.dart';
 import '../../../features/sharing/merge/trip_entries.dart';
 import '../../../features/sharing/merge/trip_history.dart';
 import '../../../features/sharing/merge/trip_merge.dart';
@@ -13,10 +15,86 @@ import 'sharing_dao.dart';
 
 part 'trip_merge_dao.g.dart';
 
-/// What merging a shared file into the trip it is a copy of would mean:
-/// [conflicts] is how many details both sides changed without knowing of each
-/// other's change.
-typedef TripMergeOffer = ({int tripId, String title, int conflicts});
+/// What merging a shared file into the trip here that it is a copy of would do.
+class TripMergeOffer {
+  const TripMergeOffer({
+    required this.tripId,
+    required this.title,
+    required this.conflicts,
+    required this.changes,
+    required this.kept,
+    required this.entries,
+    required this.currencies,
+  });
+
+  final int tripId;
+
+  /// What the trip is called here.
+  final String title;
+
+  /// What both sides changed without knowing of each other's change.
+  final List<MergeConflict> conflicts;
+
+  /// What else the merge does here.
+  final List<TripChange> changes;
+
+  /// What one side deleted and stays, since the other has edited it.
+  final List<MergeRestoration> kept;
+
+  /// Every record any of these speaks of, by id, to name it by.
+  final Map<String, MergeEntry> entries;
+
+  /// The currencies of both sides, by code.
+  final Map<String, CurrencyInfo> currencies;
+}
+
+/// A conflict as a choice names it.
+typedef ConflictKey = ({String recordId, String field});
+
+/// A trip as it was before a merge, for [TripMergeDao.undoMerge].
+class TripBeforeMerge {
+  const TripBeforeMerge._({
+    required this.tripId,
+    required this._merged,
+    required this._history,
+    required this._rowUids,
+    required this._trip,
+    required this._groups,
+    required this._decisions,
+    required this._options,
+    required this._items,
+    required this._tracks,
+    required this._attachments,
+    required this._files,
+    required this._costs,
+    required this._beneficiaries,
+    required this._participants,
+    required this._checklists,
+    required this._checklistItems,
+  });
+
+  final int tripId;
+
+  /// The plan the merge left, to tell whether it was edited since.
+  final Map<String, MergeEntry> _merged;
+  final TripHistory _history;
+  final Map<String, String> _rowUids;
+  final Trip _trip;
+  final List<ItemGroup> _groups;
+  final List<AlternativeSet> _decisions;
+  final List<Alternative> _options;
+  final List<ItineraryItem> _items;
+  final List<Track> _tracks;
+  final List<Attachment> _attachments;
+
+  /// The bytes of the attachments the merge deleted.
+  final List<AttachmentBlob> _files;
+  final List<Cost> _costs;
+  final List<CostBeneficiary> _beneficiaries;
+  final List<TripParticipant> _participants;
+  final List<Checklist> _checklists;
+  final List<ChecklistItem> _checklistItems;
+}
 
 /// Merges a shared trip into the copy of it in this database
 /// (`docs/design/merging.md`).
@@ -43,64 +121,61 @@ class TripMergeDao extends DatabaseAccessor<AppDatabase>
 
   SharingDao get _sharing => attachedDatabase.sharingDao;
 
-  /// The trip here that [bundle] is a copy of, or null when there is none to
-  /// merge it with. Changes nothing.
+  /// What merging [bundle] would do, or null when it is not a copy of any trip
+  /// here. Changes nothing.
   Future<TripMergeOffer?> offerFor(TripBundle bundle) {
     _sharing.checkVersion(bundle);
     return transaction(() async {
-      final read = await _sharing.readHistory(bundle);
-      final tripId = read?.tripId;
-      if (read == null || tripId == null) return null;
-      final local = (await _sharing.currentCopy(tripId, files: false))!;
-      final result = mergeDocs(
-        local.history.doc,
-        read.history.doc,
-        schema: tripMergeSchema,
-      );
-      return (
-        tripId: tripId,
+      final merge = await _merge(bundle, const {});
+      if (merge == null) return null;
+      final (:local, :history, :result, :merged, tripId: _, doc: _, files: _) =
+          merge;
+      return TripMergeOffer(
+        tripId: merge.tripId,
         title: local.bundle.trip.title,
-        conflicts: result.conflicts.length,
+        conflicts: result.conflicts,
+        changes: tripChanges(local.entries, merged),
+        kept: [
+          for (final kept in result.restorations)
+            if (merged.containsKey(kept.recordId)) kept,
+        ],
+        entries: {
+          ...history.doc.liveEntries(tripMergeSchema),
+          ...merged,
+          ...local.entries,
+        },
+        currencies: {
+          for (final c in [
+            ...bundle.currencyBook.currencies,
+            ...local.bundle.currencyBook.currencies,
+          ])
+            c.code: c,
+        },
       );
     });
   }
 
-  /// Merges [bundle] into the trip here that it is a copy of, with [prefer]'s
-  /// value wherever both changed the same detail. Returns whether that changed
-  /// anything here.
+  /// Merges [bundle] into the trip here that it is a copy of. Where both changed
+  /// the same detail, the version here is kept, or the one from the file for the
+  /// conflicts in [theirs].
   ///
   /// Rows are changed in place, so that what is not part of a shared trip (its
   /// tags, what is folded away) stays as it is.
-  Future<({int tripId, bool changed})> mergeTrip(
+  ///
+  /// Returns what undoes the merge, and whether it changed anything here.
+  Future<({TripBeforeMerge before, bool changed})> mergeTrip(
     TripBundle bundle, {
-    required MergeSide prefer,
+    Set<ConflictKey> theirs = const {},
   }) {
     _sharing.checkVersion(bundle);
     return transaction(() async {
-      final read = await _sharing.readHistory(bundle);
-      final tripId = read?.tripId;
-      if (read == null || tripId == null) {
+      final merge = await _merge(bundle, theirs);
+      if (merge == null) {
         throw StateError('This trip is not here to be merged with.');
       }
-      final local = (await _sharing.currentCopy(tripId, files: false))!;
-      final result = mergeDocs(
-        local.history.doc,
-        read.history.doc,
-        schema: tripMergeSchema,
-      );
-      var doc = result.resolve({
-        for (final conflict in result.conflicts) conflict: prefer,
-      }, replica: attachedDatabase.replicaId);
-
-      // As on import, a file that cannot be read is unknown here rather than
-      // deleted.
-      final files = _newFiles(doc, local, bundle);
-      doc = doc.forget({
-        for (final MapEntry(key: id, value: file) in files.entries)
-          if (file == null) id,
-      });
-
-      final merged = tidyTrip(doc.liveEntries(tripMergeSchema));
+      final (:tripId, :local, :history, :doc, :files, :merged, result: _) =
+          merge;
+      final before = await _snapshot(tripId, local, merged);
       final rowIds = await _TripWriter(
         this,
         tripId: tripId,
@@ -108,7 +183,7 @@ class TripMergeDao extends DatabaseAccessor<AppDatabase>
         after: merged,
         rowIds: {
           for (final MapEntry(key: row, value: uid) in local.rowUids.entries)
-            uid: int.parse(row.substring(row.indexOf(':') + 1)),
+            uid: _rowId(row),
         },
         incoming: bundle,
         files: files,
@@ -116,7 +191,7 @@ class TripMergeDao extends DatabaseAccessor<AppDatabase>
       await _sharing.writeHistory(
         tripId,
         TripHistory(
-          uid: read.history.uid,
+          uid: history.uid,
           doc: doc.stamp(
             merged,
             replica: attachedDatabase.replicaId,
@@ -128,9 +203,228 @@ class TripMergeDao extends DatabaseAccessor<AppDatabase>
             TripRowKind.values.byName(merged[uid]!.type).key(rowId): uid,
         },
       );
-      return (tripId: tripId, changed: !_sameEntries(local.entries, merged));
+      return (before: before, changed: !_sameEntries(local.entries, merged));
     });
   }
+
+  /// Merges without writing anything. Null when the trip is not here.
+  Future<
+    ({
+      int tripId,
+      TripCopy local,
+      TripHistory history,
+      MergeResult result,
+      MergeDoc doc,
+      Map<String, _File?> files,
+      Map<String, MergeEntry> merged,
+    })?
+  >
+  _merge(TripBundle bundle, Set<ConflictKey> theirs) async {
+    final read = await _sharing.readHistory(bundle);
+    final tripId = read?.tripId;
+    if (read == null || tripId == null) return null;
+    final local = (await _sharing.currentCopy(tripId, files: false))!;
+    final result = mergeDocs(
+      local.history.doc,
+      read.history.doc,
+      schema: tripMergeSchema,
+    );
+    final resolved = result.resolve({
+      for (final conflict in result.conflicts)
+        conflict:
+            theirs.contains((
+              recordId: conflict.recordId,
+              field: conflict.field,
+            ))
+            ? MergeSide.remote
+            : MergeSide.local,
+    }, replica: attachedDatabase.replicaId);
+
+    // As on import, a file that cannot be read is unknown here rather than
+    // deleted.
+    final files = _newFiles(resolved, local, bundle);
+    final doc = resolved.forget({
+      for (final MapEntry(key: id, value: file) in files.entries)
+        if (file == null) id,
+    });
+    return (
+      tripId: tripId,
+      local: local,
+      history: read.history,
+      result: result,
+      doc: doc,
+      files: files,
+      merged: tidyTrip(doc.liveEntries(tripMergeSchema)),
+    );
+  }
+
+  /// Whether the trip was edited after the merge [before] undoes.
+  Future<bool> editedSince(TripBeforeMerge before) async {
+    final now = await _sharing.currentCopy(before.tripId, files: false);
+    return now == null || !_sameEntries(now.entries, before._merged);
+  }
+
+  /// Puts the trip back to what it was [before] a merge, dropping whatever was
+  /// edited since.
+  ///
+  /// The history goes back too, as if the file had never come. An edit undoing
+  /// the merge would instead reach the others as one, and take back there what
+  /// they had changed.
+  Future<void> undoMerge(TripBeforeMerge before) => transaction(() async {
+    final now = await _sharing.currentCopy(before.tripId, files: false);
+    if (now == null) throw StateError('The trip is gone.');
+
+    // Rows are written with their nulls, and updated rather than replaced:
+    // replacing would delete what hangs on them. Deletions come last, as in a
+    // merge.
+    Future<void> put<T extends Table, D>(
+      TableInfo<T, D> table,
+      Iterable<Insertable<D>> rows,
+    ) async {
+      for (final row in rows) {
+        await into(table).insertOnConflictUpdate(row);
+      }
+    }
+
+    await (update(trips)..where((t) => t.id.equals(before.tripId))).write(
+      before._trip
+          .toCompanion(false)
+          // Not touched by a merge, and the routine may be gone by now.
+          .copyWith(fromRoutineId: const Value.absent()),
+    );
+    await put(itemGroups, before._groups.map((r) => r.toCompanion(false)));
+    await put(
+      alternativeSets,
+      before._decisions.map((r) => r.toCompanion(false)),
+    );
+    await put(alternatives, before._options.map((r) => r.toCompanion(false)));
+    await put(itineraryItems, before._items.map((r) => r.toCompanion(false)));
+    await put(tracks, before._tracks.map((r) => r.toCompanion(false)));
+    await put(costs, before._costs.map((r) => r.toCompanion(false)));
+    await put(checklists, before._checklists.map((r) => r.toCompanion(false)));
+    await put(
+      checklistItems,
+      before._checklistItems.map((r) => r.toCompanion(false)),
+    );
+
+    // A file deleted by hand since is not kept anywhere.
+    final here = {
+      ..._rowIds(now.rowUids, TripRowKind.attachment),
+      for (final file in before._files) file.attachmentId,
+    };
+    await put(
+      attachments,
+      before._attachments
+          .where((r) => here.contains(r.id))
+          .map((r) => r.toCompanion(false)),
+    );
+    await put(attachmentBlobs, before._files);
+
+    await (delete(
+      costBeneficiaries,
+    )..where((b) => b.costId.isIn([for (final c in before._costs) c.id]))).go();
+    await put(costBeneficiaries, before._beneficiaries);
+    await (delete(
+      tripParticipants,
+    )..where((p) => p.tripId.equals(before.tripId))).go();
+    await put(tripParticipants, before._participants);
+
+    await _deleteRows(
+      now.rowUids.keys.where((row) => !before._rowUids.containsKey(row)),
+    );
+    await _sharing.writeHistory(
+      before.tripId,
+      before._history,
+      before._rowUids,
+    );
+    attachedDatabase.renewReplicaId();
+  });
+
+  Future<TripBeforeMerge> _snapshot(
+    int tripId,
+    TripCopy local,
+    Map<String, MergeEntry> merged,
+  ) async {
+    Future<List<D>> rows<T extends Table, D>(
+      TableInfo<T, D> table,
+      TripRowKind kind,
+    ) =>
+        (select(table)..where(
+              (_) => const CustomExpression<int>(
+                'id',
+              ).isIn(_rowIds(local.rowUids, kind)),
+            ))
+            .get();
+
+    final costRows = await rows(costs, TripRowKind.cost);
+    return TripBeforeMerge._(
+      tripId: tripId,
+      merged: merged,
+      history: local.history,
+      rowUids: local.rowUids,
+      trip: await (select(
+        trips,
+      )..where((t) => t.id.equals(tripId))).getSingle(),
+      groups: await rows(itemGroups, TripRowKind.group),
+      decisions: await rows(alternativeSets, TripRowKind.decision),
+      options: await rows(alternatives, TripRowKind.option),
+      items: await rows(itineraryItems, TripRowKind.item),
+      tracks: await rows(tracks, TripRowKind.track),
+      attachments: await rows(attachments, TripRowKind.attachment),
+      files:
+          await (select(attachmentBlobs)..where(
+                (b) => b.attachmentId.isIn(
+                  _rowIds({
+                    for (final MapEntry(key: row, value: uid)
+                        in local.rowUids.entries)
+                      if (!merged.containsKey(uid)) row: uid,
+                  }, TripRowKind.attachment),
+                ),
+              ))
+              .get(),
+      costs: costRows,
+      beneficiaries: await (select(
+        costBeneficiaries,
+      )..where((b) => b.costId.isIn([for (final c in costRows) c.id]))).get(),
+      participants: await (select(
+        tripParticipants,
+      )..where((p) => p.tripId.equals(tripId))).get(),
+      checklists: await rows(checklists, TripRowKind.checklist),
+      checklistItems: await rows(checklistItems, TripRowKind.checklistItem),
+    );
+  }
+
+  /// Deletes the rows named by [TripRowKind.key]. What hangs on them goes with
+  /// them.
+  Future<void> _deleteRows(Iterable<String> rows) async {
+    for (final row in rows.toList()) {
+      final kind = TripRowKind.values.byName(
+        row.substring(0, row.indexOf(':')),
+      );
+      final TableInfo table = switch (kind) {
+        TripRowKind.group => itemGroups,
+        TripRowKind.decision => alternativeSets,
+        TripRowKind.option => alternatives,
+        TripRowKind.item => itineraryItems,
+        TripRowKind.track => tracks,
+        TripRowKind.attachment => attachments,
+        TripRowKind.cost => costs,
+        TripRowKind.checklist => checklists,
+        TripRowKind.checklistItem => checklistItems,
+      };
+      await (delete(
+        table,
+      )..where((_) => CustomExpression<bool>('id = ${_rowId(row)}'))).go();
+    }
+  }
+
+  static int _rowId(String row) =>
+      int.parse(row.substring(row.indexOf(':') + 1));
+
+  static List<int> _rowIds(Map<String, String> rowUids, TripRowKind kind) => [
+    for (final row in rowUids.keys)
+      if (row.startsWith('${kind.name}:')) _rowId(row),
+  ];
 
   /// The attachments [doc] has and [local] has not, by id. Null for one whose
   /// file cannot be read.
@@ -562,32 +856,11 @@ class _TripWriter {
     );
   }
 
-  Future<void> _delete() async {
-    final gone = {
-      for (final MapEntry(key: uid, value: entry) in before.entries)
-        if (!after.containsKey(uid) && rowIds.containsKey(uid)) uid: entry.type,
-    };
-    for (final kind in TripRowKind.values) {
-      final table = switch (kind) {
-        TripRowKind.group => dao.itemGroups,
-        TripRowKind.decision => dao.alternativeSets,
-        TripRowKind.option => dao.alternatives,
-        TripRowKind.item => dao.itineraryItems,
-        TripRowKind.track => dao.tracks,
-        TripRowKind.attachment => dao.attachments,
-        TripRowKind.cost => dao.costs,
-        TripRowKind.checklist => dao.checklists,
-        TripRowKind.checklistItem => dao.checklistItems,
-      };
-      for (final MapEntry(key: uid, value: type) in gone.entries) {
-        if (type != kind.type) continue;
-        final rowId = rowIds.remove(uid);
-        await (dao.delete(
-          table as TableInfo,
-        )..where((_) => CustomExpression<bool>('id = $rowId'))).go();
-      }
-    }
-  }
+  Future<void> _delete() => dao._deleteRows([
+    for (final MapEntry(key: uid, value: entry) in before.entries)
+      if (!after.containsKey(uid) && rowIds.containsKey(uid))
+        TripRowKind.values.byName(entry.type).key(rowIds.remove(uid)!),
+  ]);
 
   (int?, int?) _target(_Fields f) =>
       (_row(f['on']['item']), _row(f['on']['group']));

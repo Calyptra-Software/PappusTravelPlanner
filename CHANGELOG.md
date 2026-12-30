@@ -6,8 +6,9 @@ exact commits.
 ## Unreleased
 
 - **Edit a trip together.** When you open a shared trip file of a trip you already have, the
-  app can now merge the changes from both sides instead of importing a copy. This needs a
-  file shared with this version or later.
+  app can now merge the changes from both sides instead of importing a copy. It shows what
+  will change first, and you can undo it. This needs a file shared with this version or
+  later.
 - **Arrival after an early or late start.** On a route from the route planner, an actual
   start time you enter now moves the expected arrival with it, on the journey screen and in
   *Navigate*, instead of stretching or squeezing the time the route takes.

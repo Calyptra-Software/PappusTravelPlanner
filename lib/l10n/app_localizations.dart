@@ -448,7 +448,7 @@ abstract class AppLocalizations {
   /// No description provided for @mergeTripTitle.
   ///
   /// In en, this message translates to:
-  /// **'Merge trips?'**
+  /// **'Merge trips'**
   String get mergeTripTitle;
 
   /// No description provided for @mergeTripMessage.
@@ -457,11 +457,11 @@ abstract class AppLocalizations {
   /// **'“{title}” is already here. Merging brings the changes from the file into it.'**
   String mergeTripMessage(String title);
 
-  /// No description provided for @mergeTripConflicts.
+  /// No description provided for @mergeConflictsTitle.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{One detail was changed on both sides. Keep:} other{{count} details were changed on both sides. Keep:}}'**
-  String mergeTripConflicts(int count);
+  /// **'{count, plural, =1{1 detail was changed on both sides} other{{count} details were changed on both sides}}'**
+  String mergeConflictsTitle(int count);
 
   /// No description provided for @mergeKeepMine.
   ///
@@ -474,6 +474,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The version from the file'**
   String get mergeKeepTheirs;
+
+  /// No description provided for @mergeKeepAllMine.
+  ///
+  /// In en, this message translates to:
+  /// **'All mine'**
+  String get mergeKeepAllMine;
+
+  /// No description provided for @mergeKeepAllTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'All from the file'**
+  String get mergeKeepAllTheirs;
+
+  /// No description provided for @mergeChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes from the file'**
+  String get mergeChangesTitle;
+
+  /// No description provided for @mergeKeptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept although deleted'**
+  String get mergeKeptTitle;
+
+  /// No description provided for @mergeKeptDeletedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted here, but changed in the file'**
+  String get mergeKeptDeletedHere;
+
+  /// No description provided for @mergeKeptDeletedThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted in the file, but changed here'**
+  String get mergeKeptDeletedThere;
+
+  /// No description provided for @mergeAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get mergeAdded;
+
+  /// No description provided for @mergeDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be deleted'**
+  String get mergeDeleted;
+
+  /// No description provided for @mergeEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get mergeEmpty;
+
+  /// No description provided for @mergeYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get mergeYes;
+
+  /// No description provided for @mergeNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get mergeNo;
+
+  /// No description provided for @mergeTypeEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get mergeTypeEntry;
+
+  /// No description provided for @mergeTypeGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get mergeTypeGroup;
+
+  /// No description provided for @mergeTypeOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Option'**
+  String get mergeTypeOption;
+
+  /// No description provided for @mergeTypeCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get mergeTypeCost;
+
+  /// No description provided for @mergeTypeAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment'**
+  String get mergeTypeAttachment;
+
+  /// No description provided for @mergeTypeChecklistItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist item'**
+  String get mergeTypeChecklistItem;
+
+  /// No description provided for @mergeTypeTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Line on the map'**
+  String get mergeTypeTrack;
+
+  /// No description provided for @mergeTypeParticipant.
+  ///
+  /// In en, this message translates to:
+  /// **'Participant'**
+  String get mergeTypeParticipant;
+
+  /// No description provided for @mergeFieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get mergeFieldName;
+
+  /// No description provided for @mergeFieldColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get mergeFieldColor;
+
+  /// No description provided for @mergeFieldCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover photo'**
+  String get mergeFieldCover;
+
+  /// No description provided for @mergeFieldTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Times'**
+  String get mergeFieldTimes;
+
+  /// No description provided for @mergeFieldRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get mergeFieldRoute;
+
+  /// No description provided for @mergeFieldDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Display on the map'**
+  String get mergeFieldDisplay;
+
+  /// No description provided for @mergeFieldSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get mergeFieldSplit;
+
+  /// No description provided for @mergeFieldPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get mergeFieldPosition;
+
+  /// No description provided for @mergeFieldAssignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Belongs to'**
+  String get mergeFieldAssignment;
+
+  /// No description provided for @mergeFieldDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked off'**
+  String get mergeFieldDone;
 
   /// No description provided for @mergeTripAsCopy.
   ///
@@ -496,8 +670,44 @@ abstract class AppLocalizations {
   /// No description provided for @mergeTripUnchanged.
   ///
   /// In en, this message translates to:
-  /// **'The file has nothing new.'**
+  /// **'All changes in this file have already been taken into account.'**
   String get mergeTripUnchanged;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @undoMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo merge'**
+  String get undoMerge;
+
+  /// No description provided for @undoMergeQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the merge?'**
+  String get undoMergeQuestion;
+
+  /// No description provided for @undoMergeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have edited the trip since then. Those changes will be lost too.'**
+  String get undoMergeBody;
+
+  /// No description provided for @undoMergeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge undone.'**
+  String get undoMergeDone;
+
+  /// No description provided for @undoMergeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not undo the merge.'**
+  String get undoMergeFailed;
 
   /// No description provided for @fieldTitle.
   ///
