@@ -52,6 +52,7 @@ void main() {
   final modes = [
     TransportModeRow(id: 1, builtinKey: 'walk', sortOrder: 0),
     TransportModeRow(id: 6, builtinKey: 'train', sortOrder: 1),
+    TransportModeRow(id: 7, builtinKey: 'flight', sortOrder: 2),
   ];
 
   final stops = encodeStopovers(const [
@@ -922,6 +923,207 @@ void main() {
       expect(find.text('Previous day · Sun, Aug 2'), findsOneWidget);
       await save(tester);
       expect((await reread(leg.id)).endDayOffset, -1);
+    });
+
+    group('time zones', () {
+      const hint = 'Different time zone at the destination?';
+
+      Future<void> tapText(WidgetTester tester, String text) async {
+        await tester.ensureVisible(find.text(text).last);
+        await tester.pump();
+        await tester.tap(find.text(text).last);
+        await tester.pumpAndSettle();
+      }
+
+      /// Types [query] into the open zone search and takes [city].
+      Future<void> pickZone(
+        WidgetTester tester,
+        String query,
+        String city,
+      ) async {
+        await tester.enterText(
+          find.widgetWithText(TextField, 'City or country'),
+          query,
+        );
+        await tester.pump();
+        await tester.tap(find.widgetWithText(ListTile, city).first);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> pickTime(
+        WidgetTester tester,
+        String shown,
+        int hour,
+        int minute,
+      ) async {
+        await tapText(tester, shown);
+        await tester.tap(find.byIcon(Icons.keyboard_outlined));
+        await tester.pumpAndSettle();
+        final fields = find.descendant(
+          of: find.byType(Dialog),
+          matching: find.byType(TextField),
+        );
+        await tester.enterText(fields.at(0), '$hour');
+        await tester.enterText(fields.at(1), '$minute');
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('explain an arrival before the departure', (tester) async {
+        final leg = await handLeg(start: 8 * 60, end: 10 * 60);
+        await open(tester, leg);
+        expect(find.text('Planned · 2h'), findsOneWidget);
+        expect(find.text(hint), findsNothing);
+
+        await pickTime(tester, '10:00', 7, 55);
+        expect(find.text('Next day · Tue, Aug 4'), findsOneWidget);
+        expect(find.text('Planned · 23h 55m'), findsOneWidget);
+
+        await tapTooltip(tester, 'Time zones');
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, 'Departs · UTC+02:00'));
+        await tester.pumpAndSettle();
+        await pickZone(tester, 'finl', 'Helsinki');
+        await tester.tap(find.widgetWithText(ListTile, 'Arrives · UTC+02:00'));
+        await tester.pumpAndSettle();
+        await pickZone(tester, 'stock', 'Stockholm');
+        expect(find.text('08:00 – 07:55 · 55m'), findsOneWidget);
+        await tapText(tester, 'Apply');
+
+        // The next day was the form's own guess, so it goes with its reason.
+        expect(find.text('Same day'), findsOneWidget);
+        expect(find.text('Planned · 55m'), findsOneWidget);
+        expect(find.textContaining('(\u22121h)'), findsOneWidget);
+        expect(find.text(hint), findsNothing);
+        await save(tester);
+
+        final saved = await reread(leg.id);
+        expect(saved.fromTimeZone, 'Europe/Helsinki');
+        expect(saved.toTimeZone, 'Europe/Stockholm');
+        expect(saved.startMinutes, 8 * 60);
+        expect(saved.endMinutes, 7 * 60 + 55);
+        expect(saved.endDayOffset, 0);
+      }, skip: DateTime(2026, 8, 3).timeZoneOffset.inHours != 2);
+
+      testWidgets('a day the user set stays', (tester) async {
+        final leg = await handLeg(
+          start: 8 * 60,
+          end: 7 * 60 + 55,
+          endDayOffset: 1,
+          fromTimeZone: 'Europe/Helsinki',
+          toTimeZone: 'Europe/Stockholm',
+        );
+        await open(tester, leg);
+        expect(find.text('Planned · 24h 55m'), findsOneWidget);
+
+        await tapTooltip(tester, 'Remove time zones');
+        expect(find.text('Planned · 23h 55m'), findsOneWidget);
+        await save(tester);
+
+        final saved = await reread(leg.id);
+        expect(saved.fromTimeZone, isNull);
+        expect(saved.toTimeZone, isNull);
+        expect(saved.endDayOffset, 1);
+      });
+
+      testWidgets('removed, they leave no arrival before the departure', (
+        tester,
+      ) async {
+        final leg = await handLeg(
+          start: 8 * 60,
+          end: 7 * 60 + 55,
+          fromTimeZone: 'Europe/Helsinki',
+          toTimeZone: 'Europe/Stockholm',
+        );
+        await open(tester, leg);
+        await tapTooltip(tester, 'Remove time zones');
+        expect(find.text('Next day · Tue, Aug 4'), findsOneWidget);
+      });
+
+      testWidgets('are left alone by a look at them', (tester) async {
+        final leg = await handLeg(
+          start: 8 * 60,
+          end: 10 * 60,
+          fromTimeZone: 'Europe/Berlin',
+          toTimeZone: 'Europe/Berlin',
+        );
+        await open(tester, leg);
+        // One clock at both ends is nothing to mention.
+        expect(find.byTooltip('Remove time zones'), findsNothing);
+
+        await tapTooltip(tester, 'Time zones');
+        await tester.pumpAndSettle();
+        // The leg's own name for the end, not the zone's city.
+        expect(find.widgetWithText(ListTile, 'Vienna'), findsOneWidget);
+        expect(find.text('Berlin'), findsNothing);
+        await tapText(tester, 'Apply');
+        await save(tester);
+        expect((await reread(leg.id)).toTimeZone, 'Europe/Berlin');
+      });
+
+      testWidgets('a flight is asked about while its times are changed', (
+        tester,
+      ) async {
+        final leg = (await handLeg(
+          start: 8 * 60,
+          end: 10 * 60,
+        )).copyWith(mode: const Value(7));
+        await open(tester, leg);
+        await tester.pump();
+        expect(find.text(hint), findsNothing);
+
+        await pickTime(tester, '10:00', 11, 0);
+        expect(find.text(hint), findsOneWidget);
+
+        // The question leads to the destination first, then to both ends.
+        await tapText(tester, hint);
+        expect(find.text('Time zone at the destination'), findsOneWidget);
+        await pickZone(tester, 'united k', 'London');
+        expect(find.text('Time zones'), findsOneWidget);
+        expect(find.widgetWithText(ListTile, 'London'), findsOneWidget);
+        await tapText(tester, 'Cancel');
+        expect(find.text(hint), findsOneWidget);
+      });
+
+      testWidgets('a new leg sets off from where the last one arrived', (
+        tester,
+      ) async {
+        final last = await handLeg(
+          start: 8 * 60,
+          end: 9 * 60,
+          fromTimeZone: 'Europe/London',
+          toTimeZone: 'America/New_York',
+        );
+        await tester.pumpWidget(
+          wrap(
+            ItemFormSheet(tripId: 1, kind: ItemKind.transport, day: day),
+            items: [last],
+          ),
+        );
+        await tester.pump();
+        await tapTooltip(tester, 'Time zones');
+        await tester.pumpAndSettle();
+        expect(find.text('Departs · UTC\u221204:00'), findsOneWidget);
+        await tester.tap(find.text('Arrives · UTC\u221204:00'));
+        await tester.pumpAndSettle();
+        expect(find.text('Already used'), findsOneWidget);
+        await pickZone(tester, 'chicago', 'Chicago');
+        await tapText(tester, 'Apply');
+        expect(find.text('New York → Chicago (\u22121h)'), findsOneWidget);
+        await tapText(tester, 'Add');
+
+        final added = (await repo.itemsFor(1)).last;
+        expect(added.fromTimeZone, 'America/New_York');
+        expect(added.toTimeZone, 'America/Chicago');
+      });
+
+      testWidgets('a place has none', (tester) async {
+        await tester.pumpWidget(
+          wrap(ItemFormSheet(tripId: 1, kind: ItemKind.place, day: day)),
+        );
+        await tester.pump();
+        expect(find.byTooltip('Time zones'), findsNothing);
+      });
     });
 
     testWidgets('an end before its start on the same day is refused', (

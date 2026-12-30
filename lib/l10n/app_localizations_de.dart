@@ -418,6 +418,34 @@ class AppLocalizationsDe extends AppLocalizations {
   String get endDayLaterButton => 'Einen Tag später';
 
   @override
+  String get timeZones => 'Zeitzonen';
+
+  @override
+  String get timeZoneFrom => 'Zeitzone am Start';
+
+  @override
+  String get timeZoneTo => 'Zeitzone am Ziel';
+
+  @override
+  String get timeZoneHint => 'Andere Zeitzone am Ziel?';
+
+  @override
+  String get timeZoneSearch => 'Stadt oder Land';
+
+  @override
+  String get timeZoneNoMatch =>
+      'Keine Treffer. Such nach dem Land oder einer größeren Stadt.';
+
+  @override
+  String get timeZonesUsed => 'Bereits verwendet';
+
+  @override
+  String get timeZonesApply => 'Übernehmen';
+
+  @override
+  String get timeZonesRemove => 'Zeitzonen entfernen';
+
+  @override
   String get endBeforeStart =>
       'Das Ende liegt vor dem Beginn. Ist es an einem späteren Tag?';
 

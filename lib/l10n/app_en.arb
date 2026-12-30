@@ -167,6 +167,42 @@
   },
   "endDayEarlier": "One day earlier",
   "endDayLaterButton": "One day later",
+  "timeZones": "Time zones",
+  "@timeZones": {
+    "description": "Title of the sheet with the time zones a transport leg departs and arrives in, and tooltip of the button that opens it."
+  },
+  "timeZoneFrom": "Time zone at departure",
+  "@timeZoneFrom": {
+    "description": "Title of the search for the time zone a transport leg departs in."
+  },
+  "timeZoneTo": "Time zone at the destination",
+  "@timeZoneTo": {
+    "description": "Title of the search for the time zone a transport leg arrives in."
+  },
+  "timeZoneHint": "Different time zone at the destination?",
+  "@timeZoneHint": {
+    "description": "Button in the form of a transport leg that may arrive in another time zone, such as a flight."
+  },
+  "timeZoneSearch": "City or country",
+  "@timeZoneSearch": {
+    "description": "Label of the search field for a time zone."
+  },
+  "timeZoneNoMatch": "No matches. Try the country or a larger city.",
+  "@timeZoneNoMatch": {
+    "description": "Shown when no time zone matches the search. Time zones are named after a few cities only."
+  },
+  "timeZonesUsed": "Already used",
+  "@timeZonesUsed": {
+    "description": "Heading over the time zones this trip already uses, and the device's, at the top of the list."
+  },
+  "timeZonesApply": "Apply",
+  "@timeZonesApply": {
+    "description": "Button that takes over the time zones chosen for a transport leg."
+  },
+  "timeZonesRemove": "Remove time zones",
+  "@timeZonesRemove": {
+    "description": "Tooltip of the button that removes the time zones of a transport leg."
+  },
   "endBeforeStart": "The end is before the start. Is it on a later day?",
   "continuationArrives": "Arrives {time}",
   "@continuationArrives": {

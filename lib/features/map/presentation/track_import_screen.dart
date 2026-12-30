@@ -943,14 +943,3 @@ class _ActualTimesSheetState extends State<_ActualTimesSheet> {
     );
   }
 }
-
-/// An offset from UTC as the picker names it: "UTC+02:00", "UTC−03:30", "UTC".
-@visibleForTesting
-String formatUtcOffset(int minutes) {
-  if (minutes == 0) return 'UTC';
-  final sign = minutes > 0 ? '+' : '\u2212';
-  final abs = minutes.abs();
-  final h = (abs ~/ 60).toString().padLeft(2, '0');
-  final m = (abs % 60).toString().padLeft(2, '0');
-  return 'UTC$sign$h:$m';
-}

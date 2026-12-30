@@ -271,8 +271,8 @@ license page: Roboto is under Apache-2.0 (`assets/fonts/Roboto-LICENSE.txt`), th
 Icons font under CC BY 4.0 (`assets/licenses/MaterialIcons_LICENSE.txt`), and the four
 transport glyphs come from Apache-2.0 and CC0 sources
 (`assets/fonts/TransportGlyphs-ATTRIBUTION.txt`). The names and symbols of the currency
-catalog come from the Unicode CLDR, under the Unicode License v3
-(`assets/licenses/cldr-LICENSE.txt`).
+catalog and the city and country names of the time zones come from the Unicode CLDR, under
+the Unicode License v3 (`assets/licenses/cldr-LICENSE.txt`).
 
 ## Disclaimer
 
