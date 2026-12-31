@@ -27,6 +27,13 @@ class _SharedFolderSyncState extends ConsumerState<SharedFolderSync> {
 
   SharedFolders get _folders => ref.read(sharedFoldersProvider.notifier);
 
+  bool get _isVisible => switch (WidgetsBinding.instance.lifecycleState) {
+    AppLifecycleState.hidden ||
+    AppLifecycleState.paused ||
+    AppLifecycleState.detached => false,
+    _ => true,
+  };
+
   @override
   void initState() {
     super.initState();
@@ -43,7 +50,10 @@ class _SharedFolderSyncState extends ConsumerState<SharedFolderSync> {
         return AppExitResponse.exit;
       },
     );
-    _timer = Timer.periodic(_interval, (_) => _folders.refresh());
+    _timer = Timer.periodic(_interval, (_) {
+      // A phone keeps the app alive while it records a track, for one.
+      if (_isVisible) _folders.refresh();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _folders.refresh();
     });

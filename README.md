@@ -106,6 +106,9 @@ For macOS and iOS, which have no release builds, or to build any of the four you
 - **Settle-up** — paid versus fair share, a minimal set of payments to square up, and
   settlements you can book back once they are paid.
 - **Checklists** per trip, movable and copyable to the next one.
+- **Edit a trip together** — merge the changes others made into your copy, after seeing what
+  they are. Send each other `.tpt` files, or connect the trip with a shared folder, for
+  example with Syncthing (Android, Linux and Windows).
 - **Share and export** — a lossless `.tpt` bundle for another user of the app (attachments
   included), a printable PDF with the sections you tick, or an `.ics` file for whatever
   calendar you already use.

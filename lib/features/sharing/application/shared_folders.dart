@@ -20,7 +20,7 @@ class SharedFolderStatus {
     this.pending = const [],
   });
 
-  /// What [openFolder] takes. On a desktop that is the path.
+  /// What [openFolder] takes. [folderLabel] makes it readable.
   final String location;
 
   /// When the folder was last read, or null if it was not since the start.
@@ -120,10 +120,21 @@ class SharedFolders extends Notifier<Map<int, SharedFolderStatus>> {
   /// Leaves the files in the folder: the others may not have read them yet.
   Future<void> disconnect(int tripId) async {
     final uid = await ref.read(repositoryProvider).uidOfTrip(tripId);
-    _links.remove(uid);
+    final location = _links.remove(uid)?.folder;
     _syncs.remove(uid);
     await _store();
     state = {...state}..remove(tripId);
+    if (location != null) await releaseUnused(location);
+  }
+
+  /// Gives up the access to the folder at [location] unless a trip is in it.
+  Future<void> releaseUnused(String location) async {
+    if (_links.values.any((link) => link.folder == location)) return;
+    try {
+      await releaseFolder(location);
+    } catch (_) {
+      // Access that is kept does no harm.
+    }
   }
 
   /// To be called when [changes] were merged into [tripId].

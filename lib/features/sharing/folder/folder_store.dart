@@ -49,3 +49,9 @@ bool get sharedFoldersSupported => platformSupportsSharedFolders;
 Future<String?> pickFolder() => pickPlatformFolder();
 
 FolderStore openFolder(String location) => openPlatformFolder(location);
+
+/// What to call the folder at [location] in front of the user.
+String folderLabel(String location) => platformFolderLabel(location);
+
+/// Gives up the access to a folder that [pickFolder] returned.
+Future<void> releaseFolder(String location) => releasePlatformFolder(location);
