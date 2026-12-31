@@ -148,6 +148,35 @@
   "mergeTripSuccess": "Trip merged.",
   "mergeTripUnchanged": "All changes in this file have already been taken into account.",
   "undo": "Undo",
+  "mergeFolderMessage": "Others have changed “{title}”.",
+  "@mergeFolderMessage": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "mergeFolderRefuseHint": "What you leave out is also undone for the others.",
+  "sharedFolder": "Shared folder",
+  "sharedFolderIntro": "Keep this trip up to date with others through a folder you all have access to, for example with Syncthing. The others open the trip from that folder.",
+  "sharedFolderPrivacy": "The files in it are not encrypted. Anyone with access to the folder can read the whole trip, including photos and expenses.",
+  "sharedFolderPick": "Choose folder…",
+  "sharedFolderCheck": "Check now",
+  "sharedFolderStop": "Disconnect",
+  "sharedFolderStopNote": "If you disconnect, the files in the folder stay there.",
+  "sharedFolderUnavailable": "The shared folder cannot be reached.",
+  "sharedFolderTooNew": "A file in the shared folder needs a newer version of the app.",
+  "sharedFolderFailed": "The shared folder could not be read or written.",
+  "sharedFolderChanges": "There are changes from others.",
+  "sharedFolderReview": "View",
+  "sharedFolderOpen": "Open trip from folder",
+  "sharedFolderEmpty": "There is no trip in this folder yet.",
+  "sharedFolderChoose": "Which trip?",
+  "sharedFolderHere": "Already here",
+  "sharedFolderChecked": "Last checked: {time}",
+  "@sharedFolderChecked": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
   "undoMerge": "Undo merge",
   "undoMergeQuestion": "Undo the merge?",
   "undoMergeBody": "You have edited the trip since then. Those changes will be lost too.",

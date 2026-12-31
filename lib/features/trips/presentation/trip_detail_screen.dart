@@ -39,6 +39,8 @@ import '../../itinerary/widgets/alternative_card.dart';
 import '../../itinerary/widgets/itinerary_timeline.dart';
 import '../../itinerary/widgets/transport_mode.dart';
 import '../../sharing/application/last_merge.dart';
+import '../../sharing/folder/folder_store.dart' show sharedFoldersSupported;
+import '../../sharing/presentation/shared_folder_sheet.dart';
 import '../../sharing/presentation/undo_merge.dart';
 import '../../sharing/application/pdf_sections_provider.dart';
 import '../../sharing/presentation/pdf_sections_sheet.dart';
@@ -67,6 +69,7 @@ enum _TripAction {
   pdf,
   ics,
   gpx,
+  sharedFolder,
   undoMerge,
   delete,
 }
@@ -696,6 +699,8 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   _exportIcs(context, ref, title);
                 case _TripAction.gpx:
                   _exportGpx(context, ref, title);
+                case _TripAction.sharedFolder:
+                  showSharedFolderSheet(context, tripId: tripId, title: title);
                 case _TripAction.undoMerge:
                   undoLastMerge(
                     context,
@@ -742,6 +747,12 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
               // line needs no dates to be a line, and a commute's route is
               // exactly the kind of thing worth opening somewhere else.
               _menuItem(_TripAction.gpx, Icons.timeline, l10n.exportGpx),
+              if (sharedFoldersSupported)
+                _menuItem(
+                  _TripAction.sharedFolder,
+                  Icons.folder_shared_outlined,
+                  l10n.sharedFolder,
+                ),
               if (ref.read(lastMergeProvider)?.tripId == tripId)
                 _menuItem(_TripAction.undoMerge, Icons.undo, l10n.undoMerge),
               _menuItem(
@@ -793,6 +804,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                       items: items,
                       intoRoutine: trip.kind == TripKind.routine,
                     ),
+                  SharedFolderBanner(tripId: tripId),
                   _TripHeader(
                     trip: trip,
                     accent: accent,

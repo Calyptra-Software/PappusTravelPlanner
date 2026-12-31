@@ -86,20 +86,7 @@ Future<void> importTripBytes(
         container.read(lastMergeProvider.notifier).remember(before);
       }
       message = changed
-          ? SnackBar(
-              content: Text(l10n.mergeTripSuccess),
-              // It may not time out, so it needs another way to be closed (see
-              // the message after creating a trip from a routine).
-              showCloseIcon: true,
-              action: SnackBarAction(
-                label: l10n.undo,
-                onPressed: () {
-                  final context =
-                      router.routerDelegate.navigatorKey.currentContext;
-                  if (context != null) undoLastMerge(context, container);
-                },
-              ),
-            )
+          ? mergedMessage(l10n, router, container)
           : SnackBar(content: Text(l10n.mergeTripUnchanged));
     } else {
       id = await repository.importBundle(bundle);

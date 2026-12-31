@@ -379,6 +379,73 @@ class AppLocalizationsZh extends AppLocalizations {
   String get undo => 'Undo';
 
   @override
+  String mergeFolderMessage(String title) {
+    return 'Others have changed “$title”.';
+  }
+
+  @override
+  String get mergeFolderRefuseHint =>
+      'What you leave out is also undone for the others.';
+
+  @override
+  String get sharedFolder => 'Shared folder';
+
+  @override
+  String get sharedFolderIntro =>
+      'Keep this trip up to date with others through a folder you all have access to, for example with Syncthing. The others open the trip from that folder.';
+
+  @override
+  String get sharedFolderPrivacy =>
+      'The files in it are not encrypted. Anyone with access to the folder can read the whole trip, including photos and expenses.';
+
+  @override
+  String get sharedFolderPick => 'Choose folder…';
+
+  @override
+  String get sharedFolderCheck => 'Check now';
+
+  @override
+  String get sharedFolderStop => 'Disconnect';
+
+  @override
+  String get sharedFolderStopNote =>
+      'If you disconnect, the files in the folder stay there.';
+
+  @override
+  String get sharedFolderUnavailable => 'The shared folder cannot be reached.';
+
+  @override
+  String get sharedFolderTooNew =>
+      'A file in the shared folder needs a newer version of the app.';
+
+  @override
+  String get sharedFolderFailed =>
+      'The shared folder could not be read or written.';
+
+  @override
+  String get sharedFolderChanges => 'There are changes from others.';
+
+  @override
+  String get sharedFolderReview => 'View';
+
+  @override
+  String get sharedFolderOpen => 'Open trip from folder';
+
+  @override
+  String get sharedFolderEmpty => 'There is no trip in this folder yet.';
+
+  @override
+  String get sharedFolderChoose => 'Which trip?';
+
+  @override
+  String get sharedFolderHere => 'Already here';
+
+  @override
+  String sharedFolderChecked(String time) {
+    return 'Last checked: $time';
+  }
+
+  @override
   String get undoMerge => 'Undo merge';
 
   @override

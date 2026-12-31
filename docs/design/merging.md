@@ -4,10 +4,11 @@ Read this for combining two copies of one trip that were edited on different dev
 file such a copy travels in is the trip bundle ([`sharing.md`](sharing.md)).
 
 **Status: opening a file of a trip that is here already offers to merge it**, with an
-overview first and an undo after. Files are exchanged by hand. `trip_merge.dart` is the
-merge, `trip_entries.dart` says what a trip looks like to it, `trip_history.dart` is how the
-history is stored and sent, and `trip_tidy.dart` makes the result a valid plan, all in
-`features/sharing/merge/`. `TripMergeDao` writes it into the rows.
+overview first and an undo after. Files are exchanged by hand or, on Linux and Windows,
+through a shared folder (below). `trip_merge.dart` is the merge, `trip_entries.dart` says
+what a trip looks like to it, `trip_history.dart` is how the history is stored and sent, and
+`trip_tidy.dart` makes the result a valid plan, all in `features/sharing/merge/`.
+`TripMergeDao` writes it into the rows.
 
 - **The unit is a trip, passed around as whole files.** A shared database file cannot work:
   a file syncer or cloud folder keeps one version of it and drops the other, and it would
@@ -100,3 +101,38 @@ history is stored and sent, and `trip_tidy.dart` makes the result a valid plan, 
 - `trip_merge_test.dart` plays random histories, with stale files and repeated deliveries,
   and checks that every device ends in the same, complete trip. Extend its model when a
   record type gets a rule of its own.
+
+## Shared folders
+
+A trip can be connected with a folder that something else keeps the same on every device.
+The app knows files, not services: Syncthing, a cloud client and a USB stick all look alike,
+and none of them needs code or a host in `SECURITY.md`. All of it is in
+`features/sharing/folder/`, behind `FolderStore`.
+
+- **Every device writes one file per trip and only reads the others'.** No file has two
+  writers, so a syncer has nothing to resolve. A copy it puts beside a file all the same
+  (`.sync-conflict-…`) is read like another device's.
+- **A folder belongs to a trip, not to the app**, so that family and friends do not see each
+  other's trips. Several trips can share one folder.
+- **Attachments are files of their own, written once** (`pappus-photos/`). Inside the trip's
+  file, every edit would transfer every photo again, once per device. One is deleted when
+  this device has deleted it and no other file mentions it.
+- **Changes wait until somebody has looked at them.** The banner on the trip opens the same
+  overview as an imported file, with its conflicts, ticks and undo. Only what the overview
+  would not list (a new order, that somebody has agreed) is merged without asking.
+- **A file is written only when its content differs.** Otherwise two devices would answer
+  each other forever.
+- **Order of arrival is not guaranteed.** A file that cannot be read is tried again, never
+  reported, since it is most likely half there. A photo that is missing is unknown, not
+  deleted, and its file is looked at again until it has come.
+- **A device reads its own file once per start.** It is ahead of the database after a backup
+  was restored, and must not be overwritten then.
+- **Ids from a file become file names here**, and anybody with access to the folder can write
+  them, so only ids of the form this app makes are used (`isSafeUid`).
+- **The connection is a setting of the device, not in the database**: a copied database
+  would have two devices write the same file.
+- **Nothing runs in the background.** The app looks at start, on return, when a trip is
+  opened and once a minute while it is open; it writes shortly after an edit and before it
+  closes. Deleting a trip or disconnecting leaves its files, as others may not have read
+  them yet.
+- `folder_sync_test.dart` runs several databases against a real folder.

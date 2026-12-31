@@ -387,6 +387,74 @@ class AppLocalizationsDe extends AppLocalizations {
   String get undo => 'Rückgängig';
 
   @override
+  String mergeFolderMessage(String title) {
+    return '„$title“ wurde von anderen geändert.';
+  }
+
+  @override
+  String get mergeFolderRefuseHint =>
+      'Was du abwählst, wird auch bei den anderen zurückgenommen.';
+
+  @override
+  String get sharedFolder => 'Gemeinsamer Ordner';
+
+  @override
+  String get sharedFolderIntro =>
+      'Halte diese Reise mit anderen auf dem gleichen Stand, über einen Ordner, auf den ihr alle Zugriff habt, zum Beispiel mit Syncthing. Die anderen öffnen die Reise aus diesem Ordner.';
+
+  @override
+  String get sharedFolderPrivacy =>
+      'Die Dateien darin sind nicht verschlüsselt. Wer Zugriff auf den Ordner hat, kann die ganze Reise lesen, auch Fotos und Ausgaben.';
+
+  @override
+  String get sharedFolderPick => 'Ordner auswählen…';
+
+  @override
+  String get sharedFolderCheck => 'Jetzt nachsehen';
+
+  @override
+  String get sharedFolderStop => 'Verbindung trennen';
+
+  @override
+  String get sharedFolderStopNote =>
+      'Wenn du die Verbindung trennst, bleiben die Dateien im Ordner.';
+
+  @override
+  String get sharedFolderUnavailable =>
+      'Der gemeinsame Ordner ist nicht erreichbar.';
+
+  @override
+  String get sharedFolderTooNew =>
+      'Eine Datei im gemeinsamen Ordner braucht eine neuere Version der App.';
+
+  @override
+  String get sharedFolderFailed =>
+      'Der gemeinsame Ordner konnte nicht gelesen oder beschrieben werden.';
+
+  @override
+  String get sharedFolderChanges => 'Es gibt Änderungen von anderen.';
+
+  @override
+  String get sharedFolderReview => 'Ansehen';
+
+  @override
+  String get sharedFolderOpen => 'Reise aus Ordner öffnen';
+
+  @override
+  String get sharedFolderEmpty => 'In diesem Ordner ist noch keine Reise.';
+
+  @override
+  String get sharedFolderChoose => 'Welche Reise?';
+
+  @override
+  String get sharedFolderHere => 'Schon vorhanden';
+
+  @override
+  String sharedFolderChecked(String time) {
+    return 'Zuletzt nachgesehen: $time';
+  }
+
+  @override
   String get undoMerge => 'Zusammenführen rückgängig machen';
 
   @override

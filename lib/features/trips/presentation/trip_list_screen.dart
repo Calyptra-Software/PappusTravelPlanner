@@ -9,6 +9,8 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../data/database/app_database.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../costs/application/currency_providers.dart';
+import '../../sharing/folder/folder_store.dart' show sharedFoldersSupported;
+import '../../sharing/presentation/shared_folder_sheet.dart';
 import '../../sharing/presentation/trip_import.dart';
 import '../../transport_search/presentation/connection_search_sheet.dart';
 import '../../transport_search/presentation/journey_destination.dart';
@@ -27,7 +29,14 @@ import '../widgets/trip_card.dart';
 
 /// Actions folded into the overview app bar's overflow menu to keep the title
 /// from being crowded out on narrow screens.
-enum _OverflowAction { connections, routines, stats, import, settings }
+enum _OverflowAction {
+  connections,
+  routines,
+  stats,
+  import,
+  sharedFolder,
+  settings,
+}
 
 /// What the overview's "+" offers: a trip, a routine, or a trip made from one.
 enum _NewAction { trip, routine, fromRoutine }
@@ -252,6 +261,8 @@ class _TripListScreenState extends ConsumerState<TripListScreen> {
         context.push('/stats');
       case _OverflowAction.import:
         pickAndImportTrip(context, ref);
+      case _OverflowAction.sharedFolder:
+        openTripFromFolder(context);
       case _OverflowAction.settings:
         context.push('/settings');
     }
@@ -302,6 +313,12 @@ class _TripListScreenState extends ConsumerState<TripListScreen> {
       (_OverflowAction.routines, Icons.repeat, l10n.routinesTitle),
       (_OverflowAction.stats, Icons.bar_chart, l10n.statsAllTripsOpen),
       (_OverflowAction.import, Icons.file_download_outlined, l10n.importTrip),
+      if (sharedFoldersSupported)
+        (
+          _OverflowAction.sharedFolder,
+          Icons.folder_shared_outlined,
+          l10n.sharedFolderOpen,
+        ),
       (_OverflowAction.settings, Icons.settings_outlined, l10n.settingsTitle),
     ];
     // Seven icons crowd the title off a phone's app bar but fit comfortably on

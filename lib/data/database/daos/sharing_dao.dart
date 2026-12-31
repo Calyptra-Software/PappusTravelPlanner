@@ -427,6 +427,48 @@ class SharingDao extends DatabaseAccessor<AppDatabase> with _$SharingDaoMixin {
     return copy.bundle.withHistory(copy.history.encode(entries: copy.entries));
   });
 
+  /// [shareTrip] for a shared folder, where attachments are files of their own:
+  /// the bundle comes without their bytes, and with the row of each by its id
+  /// across devices, and the ids of those that were deleted.
+  Future<
+    ({TripBundle bundle, Map<String, int> attachments, Set<String> deleted})?
+  >
+  shareForFolder(String tripUid) => transaction(() async {
+    final tripId = await tripIdOf(tripUid);
+    if (tripId == null) return null;
+    final copy = (await currentCopy(tripId, files: false))!;
+    await writeHistory(tripId, copy.history, copy.rowUids);
+    const attachment = TripRowKind.attachment;
+    return (
+      bundle: copy.bundle.withHistory(
+        copy.history.encode(entries: copy.entries),
+      ),
+      attachments: {
+        for (final MapEntry(key: row, value: uid) in copy.rowUids.entries)
+          if (row.startsWith('${attachment.name}:'))
+            uid: int.parse(row.substring(attachment.name.length + 1)),
+      },
+      deleted: {
+        for (final MapEntry(key: uid, value: record)
+            in copy.history.doc.records.entries)
+          if (record.type == attachment.type && !record.live) uid,
+      },
+    );
+  });
+
+  /// The trip here that is [uid] across devices.
+  Future<int?> tripIdOf(String uid) async => (await (select(
+    tripHistories,
+  )..where((h) => h.uid.equals(uid))).getSingleOrNull())?.tripId;
+
+  /// The id across devices of [tripId], which it gets here if it has none.
+  Future<String?> uidOfTrip(int tripId) => transaction(() async {
+    final copy = await currentCopy(tripId, files: false);
+    if (copy == null) return null;
+    await writeHistory(tripId, copy.history, copy.rowUids);
+    return copy.history.uid;
+  });
+
   /// The trip [tripId] as it is now, with its history brought up to date. Only
   /// reads; [writeHistory] keeps the result. See [exportTrip] for [files].
   Future<TripCopy?> currentCopy(int tripId, {bool files = true}) async {
