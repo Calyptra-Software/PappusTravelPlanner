@@ -45,6 +45,9 @@ class MainActivity : FlutterActivity() {
     /** The camera app, asked for one photograph. */
     private var camera: CameraCapture? = null
 
+    /** The folder a trip is shared through. */
+    private var sharedFolder: SharedFolderBridge? = null
+
     /** The text-to-speech engine, while navigation says its cues. */
     private var speech: Speech? = null
 
@@ -73,6 +76,7 @@ class MainActivity : FlutterActivity() {
         mediaLocation = MediaLocationBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         notifications = NotificationPermission(this, flutterEngine.dartExecutor.binaryMessenger)
         camera = CameraCapture(this, flutterEngine.dartExecutor.binaryMessenger)
+        sharedFolder = SharedFolderBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         DocumentOpener(this, flutterEngine.dartExecutor.binaryMessenger)
         ScreenAwake(this, flutterEngine.dartExecutor.binaryMessenger)
         speech = Speech(this, flutterEngine.dartExecutor.binaryMessenger)
@@ -105,6 +109,7 @@ class MainActivity : FlutterActivity() {
         // Lets a copy already under way finish; nothing new is accepted.
         copier.shutdown()
         speech?.dispose()
+        sharedFolder?.dispose()
         super.onDestroy()
     }
 
@@ -127,6 +132,7 @@ class MainActivity : FlutterActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         camera?.onActivityResult(requestCode, resultCode)
+        sharedFolder?.onActivityResult(requestCode, resultCode, data)
     }
 
     /** The trip file referenced by [intent], or null. */

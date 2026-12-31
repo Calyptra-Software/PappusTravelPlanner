@@ -135,4 +135,12 @@ and none of them needs code or a host in `SECURITY.md`. All of it is in
   opened and once a minute while it is open; it writes shortly after an edit and before it
   closes. Deleting a trip or disconnecting leaves its files, as others may not have read
   them yet.
+- **On Android the folder is a grant, not a path** (`SharedFolderBridge.kt`). *All files
+  access* would allow paths, but it opens the whole storage and Google Play restricts it.
+  Whoever serves the folder decides what works in it: Syncthing's folders are ordinary
+  storage, while a cloud app may not offer its folders in the dialog at all. A rename cannot
+  replace a file there, so a trip's file is overwritten in place, which is safe because half
+  of one does not decode. A photo is renamed into place, because half of one would be taken
+  for whole. A listing that is still loading counts as unreachable, never as empty.
+- The bridge has no test of its own; try a change to it on a device or an emulator.
 - `folder_sync_test.dart` runs several databases against a real folder.

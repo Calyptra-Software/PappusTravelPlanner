@@ -5,14 +5,27 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 import 'folder_store.dart';
+import 'saf_folder.dart';
 
 bool get platformSupportsSharedFolders =>
     defaultTargetPlatform == TargetPlatform.linux ||
-    defaultTargetPlatform == TargetPlatform.windows;
+    defaultTargetPlatform == TargetPlatform.windows ||
+    _isAndroid;
 
-Future<String?> pickPlatformFolder() => getDirectoryPath();
+bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
-FolderStore openPlatformFolder(String location) => DiskFolder(location);
+Future<String?> pickPlatformFolder() =>
+    _isAndroid ? SafFolder.pick() : getDirectoryPath();
+
+FolderStore openPlatformFolder(String location) =>
+    _isAndroid ? SafFolder(location) : DiskFolder(location);
+
+String platformFolderLabel(String location) =>
+    _isAndroid ? SafFolder(location).label : location;
+
+Future<void> releasePlatformFolder(String location) async {
+  if (_isAndroid) await SafFolder(location).release();
+}
 
 /// A folder of the file system.
 class DiskFolder implements FolderStore {

@@ -55,8 +55,10 @@ Anything beyond that — a crash that leaves the database inconsistent, an impor
 that writes outside the trip it was told to create, a value that ends up
 somewhere it is not escaped — is worth reporting.
 
-**It exchanges trips through a folder, where you set one up.** On Linux and Windows a trip
-can be connected with a folder that others can access too (`lib/features/sharing/folder/`).
+**It exchanges trips through a folder, where you set one up.** On Android, Linux and
+Windows a trip can be connected with a folder that others can access too
+(`lib/features/sharing/folder/`). On Android you pick it in the system's dialog, which gives
+the app access to that one folder until you disconnect and needs no permission.
 The app then writes that trip there, with its photos and files, **unencrypted**, and reads
 the `.tpt` files of other devices from it. It contacts nobody for this: whatever keeps the
 folder the same on several devices is another program of your choice. Anyone who can read the

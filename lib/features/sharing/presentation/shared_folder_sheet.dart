@@ -36,10 +36,18 @@ class _SharedFolderSheet extends ConsumerWidget {
   final int tripId;
   final String title;
 
-  Future<void> _pick(WidgetRef ref) async {
+  Future<void> _pick(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final folders = ref.read(sharedFoldersProvider.notifier);
-    final location = await pickFolder();
-    if (location != null) await folders.connect(tripId, location, title);
+    try {
+      final location = await pickFolder();
+      if (location != null) await folders.connect(tripId, location, title);
+    } catch (_) {
+      // Behind the sheet it would not be seen.
+      if (context.mounted) Navigator.pop(context);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.sharedFolderFailed)));
+    }
   }
 
   @override
@@ -66,7 +74,7 @@ class _SharedFolderSheet extends ConsumerWidget {
                 alignment: Alignment.centerRight,
                 child: FilledButton.icon(
                   icon: const Icon(Icons.folder_open),
-                  onPressed: () => _pick(ref),
+                  onPressed: () => _pick(context, ref),
                   label: Text(l10n.sharedFolderPick),
                 ),
               ),
@@ -74,7 +82,7 @@ class _SharedFolderSheet extends ConsumerWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.folder_shared_outlined),
-                title: Text(status.location),
+                title: Text(folderLabel(status.location)),
                 subtitle: checked == null
                     ? null
                     : Text(
@@ -215,7 +223,13 @@ Future<void> openTripFromFolder(BuildContext context) async {
   final router = GoRouter.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
-  final location = await pickFolder();
+  final String? location;
+  try {
+    location = await pickFolder();
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.sharedFolderFailed)));
+    return;
+  }
   if (location == null) return;
   try {
     final store = container.read(folderOpenerProvider)(location);
@@ -267,5 +281,9 @@ Future<void> openTripFromFolder(BuildContext context) async {
     );
   } catch (_) {
     messenger.showSnackBar(SnackBar(content: Text(l10n.importTripFailed)));
+  } finally {
+    await container
+        .read(sharedFoldersProvider.notifier)
+        .releaseUnused(location);
   }
 }
