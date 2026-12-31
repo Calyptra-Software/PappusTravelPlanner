@@ -232,6 +232,42 @@ void main() {
     await close(tester);
   }, variant: desktop);
 
+  testWidgets('a trip deleted and opened again misses nothing', (tester) async {
+    await shareFromOther();
+    final thirdDb = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(thirdDb.close);
+    final repository = TripRepository(thirdDb);
+    await repository.importBundle((await tripsInFolder(folder)).single.bundle);
+    final third = FolderSync(
+      repository: repository,
+      store: folder,
+      tripUid: other.tripUid,
+      fileName: newTripFileName('Rome', other.tripUid),
+    );
+
+    await pumpApp(tester);
+    await tap(tester, 'open');
+    await renameThere('Roma');
+    await tap(tester, 'sheet');
+    await tap(tester, 'Check now');
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tap(tester, 'View');
+    await tap(tester, 'Merge');
+    expect(await titles(), ['Roma']);
+
+    // The file written last is of a device that does not know the new title.
+    await third.write();
+    await mine.tripDao.deleteTrip(1);
+    GoRouter.of(tester.element(find.text('trip 1'))).go('/');
+    await tester.pumpAndSettle();
+    await tap(tester, 'open');
+    expect(find.text('trip 2'), findsOneWidget);
+    expect(await titles(), ['Rome']);
+    expect(find.text('There are changes from others.'), findsOneWidget);
+    await close(tester);
+  }, variant: desktop);
+
   testWidgets('asks which trip, and says when there is none', (tester) async {
     await pumpApp(tester);
     await tap(tester, 'open');
@@ -240,8 +276,18 @@ void main() {
     await shareFromOther();
     await tap(tester, 'open');
     expect(find.text('Which trip?'), findsOneWidget);
+    expect(find.text('Already here'), findsNothing);
     await tap(tester, 'Lima');
     expect(await titles(), ['Lima']);
+
+    GoRouter.of(tester.element(find.text('trip 1'))).go('/');
+    await tester.pumpAndSettle();
+    await tap(tester, 'open');
+    expect(find.text('Already here'), findsOneWidget);
+    // Opening it once more makes no second one.
+    await tap(tester, 'Lima');
+    expect(await titles(), ['Lima']);
+    expect(folder.files, hasLength(3));
     await close(tester);
   }, variant: desktop);
 }

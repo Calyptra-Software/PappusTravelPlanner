@@ -440,6 +440,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sharedFolderChoose => 'Which trip?';
 
   @override
+  String get sharedFolderHere => 'Already here';
+
+  @override
   String sharedFolderChecked(String time) {
     return 'Last checked: $time';
   }

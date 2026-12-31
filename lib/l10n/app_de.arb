@@ -138,6 +138,7 @@
   "sharedFolderOpen": "Reise aus Ordner öffnen",
   "sharedFolderEmpty": "In diesem Ordner ist noch keine Reise.",
   "sharedFolderChoose": "Welche Reise?",
+  "sharedFolderHere": "Schon vorhanden",
   "sharedFolderChecked": "Zuletzt nachgesehen: {time}",
   "undoMerge": "Zusammenführen rückgängig machen",
   "undoMergeQuestion": "Zusammenführen rückgängig machen?",

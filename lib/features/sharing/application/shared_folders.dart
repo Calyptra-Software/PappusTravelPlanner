@@ -108,8 +108,10 @@ class SharedFolders extends Notifier<Map<int, SharedFolderStatus>> {
     if (uid == null) return;
     if (_links[uid]?.folder != location) {
       _links[uid] = (folder: location, file: newTripFileName(title, uid));
-      _syncs.remove(uid);
     }
+    // The trip may have been deleted and imported again since, so nothing read
+    // before counts as known.
+    _syncs.remove(uid);
     await _store();
     _listen();
     await refresh();

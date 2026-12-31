@@ -170,6 +170,7 @@
   "sharedFolderOpen": "Open trip from folder",
   "sharedFolderEmpty": "There is no trip in this folder yet.",
   "sharedFolderChoose": "Which trip?",
+  "sharedFolderHere": "Already here",
   "sharedFolderChecked": "Last checked: {time}",
   "@sharedFolderChecked": {
     "placeholders": {

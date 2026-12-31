@@ -799,6 +799,12 @@ abstract class AppLocalizations {
   /// **'Which trip?'**
   String get sharedFolderChoose;
 
+  /// No description provided for @sharedFolderHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Already here'**
+  String get sharedFolderHere;
+
   /// No description provided for @sharedFolderChecked.
   ///
   /// In en, this message translates to:

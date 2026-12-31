@@ -220,6 +220,11 @@ Future<void> openTripFromFolder(BuildContext context) async {
   try {
     final store = container.read(folderOpenerProvider)(location);
     final trips = await tripsInFolder(store);
+    final repository = container.read(repositoryProvider);
+    final here = {
+      for (final trip in trips)
+        if (await repository.tripIdOf(trip.uid) != null) trip.uid,
+    };
     if (!context.mounted) return;
     final FolderTrip? trip;
     if (trips.isEmpty) {
@@ -234,9 +239,13 @@ Future<void> openTripFromFolder(BuildContext context) async {
           title: Text(l10n.sharedFolderChoose),
           children: [
             for (final trip in trips)
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, trip),
-                child: Text(trip.title),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                title: Text(trip.title),
+                subtitle: here.contains(trip.uid)
+                    ? Text(l10n.sharedFolderHere)
+                    : null,
+                onTap: () => Navigator.pop(context, trip),
               ),
           ],
         ),
@@ -244,7 +253,6 @@ Future<void> openTripFromFolder(BuildContext context) async {
     }
     if (trip == null) return;
 
-    final repository = container.read(repositoryProvider);
     final (bundle, _) = await addFiles(store, trip.bundle);
     final tripId =
         await repository.tripIdOf(trip.uid) ??

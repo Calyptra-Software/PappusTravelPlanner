@@ -118,6 +118,46 @@ void main() {
     expect((await a.db.select(a.db.trips).getSingle()).title, 'Roma');
   });
 
+  test('two trips in one folder do not get in each other\'s way', () async {
+    final (a2, b2) = (_Device(folder, a.db), _Device(folder, b.db));
+    a2.trip = await createSharedTrip(a.db);
+    final uid = (await a.repository.uidOfTrip(a2.trip))!;
+    a2.connect(uid, 'Rome');
+    await a2.sync.write();
+    final trips = await tripsInFolder(DiskFolder(folder.path));
+    expect({for (final trip in trips) trip.uid}, {a.sync.tripUid, uid});
+    final found = trips.firstWhere((trip) => trip.uid == uid);
+    b2.trip = await b.repository.importBundle(
+      (await addFiles(DiskFolder(folder.path), found.bundle)).$1,
+    );
+    b2.connect(uid, 'Rome');
+    await b2.exchange();
+    expect(files(kFolderPhotos), hasLength(2));
+
+    Future<void> rename(_Device device, String title) =>
+        (device.db.update(device.db.trips)
+              ..where((t) => t.id.equals(device.trip)))
+            .write(TripsCompanion(title: Value(title)));
+    await rename(a, 'Roma');
+    await rename(b2, 'Rom');
+    // A photo of one trip is not taken for a leftover of the other.
+    await (a.db.delete(
+      a.db.attachments,
+    )..where((r) => r.tripId.equals(a.trip))).go();
+    for (var round = 0; round < 3; round++) {
+      for (final device in [a, a2, b, b2]) {
+        await device.exchange();
+      }
+    }
+    expect(await a.entries(), await b.entries());
+    expect(await a2.entries(), await b2.entries());
+    Future<String> title(_Device device) async =>
+        (await device.repository.findTrip(device.trip))!.title;
+    expect((await title(b), await title(a2)), ('Roma', 'Rom'));
+    expect(files(), hasLength(4));
+    expect(files(kFolderPhotos), hasLength(1));
+  });
+
   test('a new photo arrives, and one deleted by all is cleared away', () async {
     final photo = await a.photo([7, 8], preview: [9]);
     await a.sync.write();
@@ -290,7 +330,8 @@ void main() {
 }
 
 class _Device {
-  _Device(this.folder);
+  _Device(this.folder, [AppDatabase? db])
+    : db = db ?? AppDatabase.forTesting(NativeDatabase.memory());
 
   /// A device whose user opens the trip in [folder].
   static Future<_Device> joining(Directory folder) async {
@@ -306,7 +347,7 @@ class _Device {
   }
 
   final Directory folder;
-  final db = AppDatabase.forTesting(NativeDatabase.memory());
+  final AppDatabase db;
   late final repository = TripRepository(db);
   late int trip;
   late FolderSync sync;
